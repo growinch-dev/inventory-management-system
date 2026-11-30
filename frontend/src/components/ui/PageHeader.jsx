@@ -5,6 +5,7 @@ import Button from './Button';
 const PageHeader = ({
   title,
   subtitle,
+  description, // alias of subtitle
   backButton = false,
   backTo,
   actions,
@@ -38,15 +39,16 @@ const PageHeader = ({
           <h1 className="text-2xl font-heading font-bold text-secondary">
             {title}
           </h1>
-          {subtitle && (
-            <p className="text-gray-500 mt-1">{subtitle}</p>
+          {(subtitle || description) && (
+            <p className="text-gray-500 mt-1">{subtitle || description}</p>
           )}
-          {children}
         </div>
       </div>
-      {actions && (
-        <div className="flex items-center gap-3">
+      {/* Buttons go on the right; children are treated as extra actions */}
+      {(actions || children) && (
+        <div className="flex flex-wrap items-center gap-3">
           {actions}
+          {children}
         </div>
       )}
     </div>

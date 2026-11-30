@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { ImportButton } from '../components/ImportModal';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import {
   Plus,
@@ -124,9 +125,12 @@ const Products = () => {
         title={t('products.title')}
         subtitle={t('products.subtitle')}
         actions={
-          <Button onClick={handleAddProduct} icon={Plus}>
-            {t('products.addProduct')}
-          </Button>
+          <>
+            <ImportButton module="products" onImported={fetchProducts} />
+            <Button onClick={handleAddProduct} icon={Plus}>
+              {t('products.addProduct')}
+            </Button>
+          </>
         }
       />
 

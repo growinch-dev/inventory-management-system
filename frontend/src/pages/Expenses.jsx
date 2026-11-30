@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { ImportButton } from '../components/ImportModal';
 import toast from 'react-hot-toast';
 import { expensesAPI } from '../services/api';
 import { Plus, Edit2, Trash2, Search, Filter, Calendar, IndianRupee } from 'lucide-react';
@@ -189,10 +190,13 @@ const Expenses = () => {
           <h1 className="text-2xl font-bold text-primary-900">Expenses</h1>
           <p className="text-sm text-primary-600 mt-1">Track all business expenses and costs</p>
         </div>
-        <Button onClick={handleAddExpense} className="flex items-center gap-2">
-          <Plus className="w-4 h-4" />
-          Add Expense
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <ImportButton module="expenses" onImported={fetchExpenses} />
+          <Button onClick={handleAddExpense} className="flex items-center gap-2">
+            <Plus className="w-4 h-4" />
+            Add Expense
+          </Button>
+        </div>
       </div>
 
       {/* Stats Cards */}

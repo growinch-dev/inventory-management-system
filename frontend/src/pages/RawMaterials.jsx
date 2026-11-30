@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { ImportButton } from '../components/ImportModal';
 import { Plus, Package, AlertTriangle, Edit, Trash2, X } from 'lucide-react';
 import { PageHeader, Button, Table, Badge, SearchFilter, Modal, Input, Select } from '../components/ui';
 import { productsAPI, suppliersAPI } from '../services/api';
@@ -214,6 +215,7 @@ const RawMaterials = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Raw Materials" description="Manage raw materials inventory">
+        <ImportButton module="raw-materials" onImported={fetchMaterials} />
         <Button onClick={handleAdd} icon={Plus}>Add Raw Material</Button>
       </PageHeader>
 

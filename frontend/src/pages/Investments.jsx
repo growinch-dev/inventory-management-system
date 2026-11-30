@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { ImportButton } from '../components/ImportModal';
 import { Plus, TrendingUp, Trash2, X, IndianRupee } from 'lucide-react';
 import { investmentsAPI } from '../services/api';
 import toast from 'react-hot-toast';
@@ -77,6 +78,7 @@ const Investments = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Investments" description="Capital, owner contributions and loans into the business">
+        <ImportButton module="investments" onImported={load} />
         <Button onClick={() => { setForm(emptyForm); setShowModal(true); }} icon={Plus}>Add Investment</Button>
       </PageHeader>
 

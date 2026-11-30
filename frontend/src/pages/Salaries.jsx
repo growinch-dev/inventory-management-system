@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { ImportButton } from '../components/ImportModal';
 import { Plus, Wallet, Trash2, X, Users } from 'lucide-react';
 import { salariesAPI } from '../services/api';
 import toast from 'react-hot-toast';
@@ -70,6 +71,7 @@ const Salaries = () => {
   return (
     <div className="space-y-6">
       <PageHeader title="Salary Payments" description="Record salary paid to employees">
+        <ImportButton module="salaries" onImported={load} />
         <Button onClick={() => { setForm(emptyForm); setShowModal(true); }} icon={Plus}>Add Payment</Button>
       </PageHeader>
 

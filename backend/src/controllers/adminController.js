@@ -1,5 +1,17 @@
 const Tenant = require('../models/Tenant');
 const User = require('../models/User');
+const Invoice = require('../models/Invoice');
+const Product = require('../models/Product');
+const StockMovement = require('../models/StockMovement');
+const Payment = require('../models/Payment');
+const PurchaseOrder = require('../models/PurchaseOrder');
+const Production = require('../models/Production');
+
+// Latest createdAt per tenant for a model, as { tenantId: Date }
+const latestByTenant = async (Model) => {
+  const rows = await Model.aggregate([{ $group: { _id: '$tenant', last: { $max: '$createdAt' } } }]);
+  return Object.fromEntries(rows.map((r) => [String(r._id), r.last]));
+};
 
 // Slugs that collide with app routes / reserved words — cannot be customer slugs.
 const RESERVED_SLUGS = new Set([
@@ -20,13 +32,42 @@ exports.getTenants = async (req, res, next) => {
   try {
     const tenants = await Tenant.find().sort({ createdAt: -1 }).lean();
 
-    // User counts per tenant in one query.
+    // User counts + most recent login per tenant.
     const counts = await User.aggregate([
-      { $group: { _id: '$tenant', count: { $sum: 1 } } },
+      { $sort: { lastLogin: -1 } },
+      {
+        $group: {
+          _id: '$tenant',
+          count: { $sum: 1 },
+          lastLogin: { $max: '$lastLogin' },
+          lastLoginBy: { $first: { $cond: [{ $ifNull: ['$lastLogin', false] }, '$email', null] } },
+        },
+      },
     ]);
-    const countMap = Object.fromEntries(counts.map((c) => [String(c._id), c.count]));
+    const countMap = Object.fromEntries(counts.map((c) => [String(c._id), c]));
 
-    const data = tenants.map((t) => ({
+    // Most recent record created in any main module = "last activity".
+    const latest = await Promise.all([Invoice, Product, StockMovement, Payment, PurchaseOrder, Production].map(latestByTenant));
+
+    // Business volume in the last 30 days.
+    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const [inv30, products] = await Promise.all([
+      Invoice.aggregate([
+        { $match: { createdAt: { $gte: since }, status: { $ne: 'cancelled' } } },
+        { $group: { _id: '$tenant', count: { $sum: 1 }, amount: { $sum: '$grandTotal' } } },
+      ]),
+      Product.aggregate([{ $group: { _id: '$tenant', count: { $sum: 1 } } }]),
+    ]);
+    const inv30Map = Object.fromEntries(inv30.map((r) => [String(r._id), r]));
+    const productMap = Object.fromEntries(products.map((r) => [String(r._id), r.count]));
+
+    const data = tenants.map((t) => {
+      const key = String(t._id);
+      const u = countMap[key] || {};
+      const lastActivity = latest.map((m) => m[key]).filter(Boolean).sort((a, b) => b - a)[0] || null;
+      const lastSeen = [u.lastLogin, lastActivity].filter(Boolean).sort((a, b) => b - a)[0];
+      const days = lastSeen ? (Date.now() - new Date(lastSeen)) / 86400000 : Infinity;
+      return {
       id: t._id,
       name: t.name,
       slug: t.slug,
@@ -34,9 +75,18 @@ exports.getTenants = async (req, res, next) => {
       phone: t.phone,
       isActive: t.isActive,
       createdAt: t.createdAt,
-      userCount: countMap[String(t._id)] || 0,
+      userCount: u.count || 0,
       subscriptionPlan: t.subscription?.plan,
-    }));
+      lastLogin: u.lastLogin || null,
+      lastLoginBy: u.lastLoginBy || null,
+      lastActivity,
+      invoicesLast30Days: inv30Map[key]?.count || 0,
+      salesLast30Days: Math.round(inv30Map[key]?.amount || 0),
+      productCount: productMap[key] || 0,
+      // active: seen in last 7 days, idle: 8-30 days, inactive: >30 days or never
+      usageStatus: days <= 7 ? 'active' : days <= 30 ? 'idle' : 'inactive',
+      };
+    });
 
     res.status(200).json({ success: true, count: data.length, data });
   } catch (error) {

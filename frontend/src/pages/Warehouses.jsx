@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { ImportButton } from '../components/ImportModal';
 import { Link } from 'react-router-dom';
 import {
   Plus,
@@ -321,9 +322,12 @@ const Warehouses = () => {
         title={t('warehouses.title')}
         subtitle={t('warehouses.subtitle')}
         actions={
-          <Button onClick={() => openModal()} icon={Plus}>
-            {t('warehouses.addWarehouse')}
-          </Button>
+          <>
+            <ImportButton module="warehouses" onImported={fetchWarehouses} />
+            <Button onClick={() => openModal()} icon={Plus}>
+              {t('warehouses.addWarehouse')}
+            </Button>
+          </>
         }
       />
 

@@ -298,7 +298,7 @@ const POS = () => {
   };
 
   return (
-    <div className="flex flex-col lg:flex-row gap-4 lg:h-[calc(100vh-8rem)]">
+    <div className="flex flex-col lg:flex-row gap-4 lg:h-[calc(100vh-11rem)] lg:min-h-[420px]">
       {/* Left Panel - Products */}
       <div className="flex-1 min-w-0 min-h-[420px] flex flex-col bg-white rounded-xl border border-secondary-200 overflow-hidden">
         {/* Search Header */}
@@ -502,6 +502,7 @@ const POS = () => {
 
       {/* Right Panel - Checkout */}
       <div className="w-full lg:w-96 flex-shrink-0 flex flex-col bg-white rounded-xl border border-secondary-200 overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-y-auto">
         {/* Customer Section */}
         <div className="p-4 border-b border-secondary-100">
           <div className="flex items-center justify-between mb-2">
@@ -568,7 +569,7 @@ const POS = () => {
         </div>
 
         {/* Totals Section */}
-        <div className="flex-1 p-4 space-y-3">
+        <div className="p-4 space-y-3">
           <div className="flex justify-between text-secondary-600">
             <span>Subtotal</span>
             <span>₹{subtotal.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
@@ -583,16 +584,18 @@ const POS = () => {
             <span>Tax (GST)</span>
             <span>₹{totalTax.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
           </div>
-          <div className="border-t border-secondary-200 pt-3 flex justify-between text-xl font-bold text-secondary">
-            <span>Total</span>
-            <span className="text-primary">₹{grandTotal.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
-          </div>
         </div>
 
-        {/* Payment Buttons */}
-        <div className="p-4 border-t border-secondary-100 space-y-3">
+        </div>
+
+        {/* Total + payment buttons: always visible at the bottom of the panel */}
+        <div className="flex-shrink-0 px-4 pt-3 pb-4 border-t border-secondary-200 bg-white space-y-3">
+          <div className="flex items-baseline justify-between font-bold text-secondary">
+            <span className="text-lg">Total</span>
+            <span className="text-2xl text-primary">₹{grandTotal.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
+          </div>
           <Button
-            className="w-full h-14 text-lg"
+            className="w-full h-12 text-base"
             onClick={() => {
               if (cart.length === 0) {
                 toast.error('Cart is empty');

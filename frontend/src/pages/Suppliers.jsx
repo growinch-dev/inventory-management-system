@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { ImportButton } from '../components/ImportModal';
 import {
   Plus,
   Search,
@@ -205,9 +206,12 @@ const Suppliers = () => {
         title={t('suppliers.title')}
         subtitle={t('suppliers.subtitle')}
         actions={
-          <Button onClick={() => openModal()} icon={Plus}>
-            {t('suppliers.addSupplier')}
-          </Button>
+          <>
+            <ImportButton module="suppliers" onImported={fetchSuppliers} />
+            <Button onClick={() => openModal()} icon={Plus}>
+              {t('suppliers.addSupplier')}
+            </Button>
+          </>
         }
       />
 

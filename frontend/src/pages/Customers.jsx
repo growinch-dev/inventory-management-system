@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { ImportButton } from '../components/ImportModal';
 import {
   Plus,
   Users,
@@ -169,9 +170,12 @@ const Customers = () => {
         title={t('customers.title')}
         subtitle={t('customers.subtitle')}
         actions={
-          <Button onClick={() => openModal()} icon={Plus}>
-            {t('customers.addCustomer')}
-          </Button>
+          <>
+            <ImportButton module="customers" onImported={fetchCustomers} />
+            <Button onClick={() => openModal()} icon={Plus}>
+              {t('customers.addCustomer')}
+            </Button>
+          </>
         }
       />
 

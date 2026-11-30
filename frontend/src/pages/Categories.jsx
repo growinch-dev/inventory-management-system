@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { ImportButton } from '../components/ImportModal';
 import { Plus, Edit2, Trash2, Search, X } from 'lucide-react';
 import api from '../services/api';
 import toast from 'react-hot-toast';
@@ -152,10 +153,13 @@ const Categories = () => {
           <h1 className="text-2xl font-bold text-primary-900">Product Categories</h1>
           <p className="text-sm text-primary-600 mt-1">Manage product categories for your inventory</p>
         </div>
-        <Button onClick={() => setShowModal(true)}>
-          <Plus className="w-4 h-4 mr-2" />
-          Add Category
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <ImportButton module="categories" onImported={fetchCategories} />
+          <Button onClick={() => setShowModal(true)}>
+            <Plus className="w-4 h-4 mr-2" />
+            Add Category
+          </Button>
+        </div>
       </div>
 
       {/* Search */}

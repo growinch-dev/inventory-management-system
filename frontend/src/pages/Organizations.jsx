@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Building2, Copy, Check, ExternalLink, X, Users } from 'lucide-react';
+import { Plus, Building2, Copy, Check, ExternalLink, X, Users, Clock, FileText, Package, LogIn } from 'lucide-react';
 import { adminAPI } from '../services/api';
 import useAuthStore from '../store/authStore';
 import toast from 'react-hot-toast';
@@ -12,6 +12,25 @@ const emptyForm = {
   adminEmail: '',
   adminPassword: '',
   phone: '',
+};
+
+// "3 hours ago", "2 days ago", "never"
+const timeAgo = (date) => {
+  if (!date) return 'never';
+  const s = Math.max(0, (Date.now() - new Date(date).getTime()) / 1000);
+  if (s < 60) return 'just now';
+  const units = [['year', 31536000], ['month', 2592000], ['day', 86400], ['hour', 3600], ['minute', 60]];
+  for (const [name, secs] of units) {
+    const n = Math.floor(s / secs);
+    if (n >= 1) return `${n} ${name}${n > 1 ? 's' : ''} ago`;
+  }
+  return 'just now';
+};
+
+const USAGE = {
+  active: { label: 'Using', variant: 'success', hint: 'Seen in the last 7 days' },
+  idle: { label: 'Idle', variant: 'warning', hint: 'Last seen 8–30 days ago' },
+  inactive: { label: 'Not using', variant: 'danger', hint: 'No login or activity for 30+ days' },
 };
 
 const Organizations = () => {
@@ -90,6 +109,18 @@ const Organizations = () => {
         <Button onClick={openModal} icon={Plus}>Add Customer</Button>
       </PageHeader>
 
+      {!loading && tenants.length > 0 && (
+        <div className="grid grid-cols-3 gap-3">
+          {Object.entries(USAGE).map(([key, u]) => (
+            <Card key={key} padding="md" title={u.hint}>
+              <p className="text-xs text-secondary-500">{u.label}</p>
+              <p className="text-2xl font-bold text-secondary mt-1">{tenants.filter((t) => t.usageStatus === key).length}</p>
+              <p className="text-xs text-secondary-400 mt-0.5 hidden sm:block">{u.hint}</p>
+            </Card>
+          ))}
+        </div>
+      )}
+
       {loading ? (
         <LoadingSpinner.Container className="h-64" />
       ) : tenants.length === 0 ? (
@@ -114,8 +145,40 @@ const Organizations = () => {
                     <h3 className="font-semibold text-secondary truncate" title={t.name}>{t.name}</h3>
                     <p className="text-xs text-secondary-500">{t.email}</p>
                   </div>
-                  <Badge variant={t.isActive ? 'success' : 'gray'}>{t.isActive ? 'Active' : 'Inactive'}</Badge>
+                  <div className="flex flex-col items-end gap-1">
+                    <Badge variant={(USAGE[t.usageStatus] || USAGE.inactive).variant} title={(USAGE[t.usageStatus] || USAGE.inactive).hint}>
+                      {(USAGE[t.usageStatus] || USAGE.inactive).label}
+                    </Badge>
+                    {!t.isActive && <Badge variant="gray">Disabled</Badge>}
+                  </div>
                 </div>
+                <dl className="mb-3 space-y-1.5 text-xs text-secondary-600">
+                  <div className="flex items-center gap-1.5" title={t.lastLogin ? new Date(t.lastLogin).toLocaleString('en-IN') : ''}>
+                    <LogIn size={13} className="text-secondary-400" />
+                    <dt className="text-secondary-500">Last login:</dt>
+                    <dd className="font-medium text-secondary truncate">
+                      {timeAgo(t.lastLogin)}{t.lastLoginBy ? ` · ${t.lastLoginBy}` : ''}
+                    </dd>
+                  </div>
+                  <div className="flex items-center gap-1.5" title={t.lastActivity ? new Date(t.lastActivity).toLocaleString('en-IN') : ''}>
+                    <Clock size={13} className="text-secondary-400" />
+                    <dt className="text-secondary-500">Last entry:</dt>
+                    <dd className="font-medium text-secondary">{timeAgo(t.lastActivity)}</dd>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <FileText size={13} className="text-secondary-400" />
+                    <dt className="text-secondary-500">Last 30 days:</dt>
+                    <dd className="font-medium text-secondary">
+                      {t.invoicesLast30Days} invoice{t.invoicesLast30Days === 1 ? '' : 's'}
+                      {t.salesLast30Days > 0 ? ` · ₹${t.salesLast30Days.toLocaleString('en-IN')}` : ''}
+                    </dd>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Package size={13} className="text-secondary-400" />
+                    <dt className="text-secondary-500">Products:</dt>
+                    <dd className="font-medium text-secondary">{t.productCount}</dd>
+                  </div>
+                </dl>
                 <div className="flex items-center gap-2 bg-secondary-50 rounded-lg px-3 py-2 text-sm">
                   <span className="truncate font-mono text-secondary-700 flex-1" title={url}>/{t.slug}</span>
                   <button onClick={() => copy(url, t.id)} className="text-secondary-400 hover:text-primary" title="Copy login link">

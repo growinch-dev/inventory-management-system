@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { ImportButton } from '../components/ImportModal';
 import {
   Plus,
   Building2,
@@ -168,6 +169,7 @@ const Vendors = () => {
         title="Vendors"
         description="Manage your raw material suppliers and vendors"
       >
+        <ImportButton module="vendors" onImported={fetchVendors} />
         <Button onClick={() => openModal()} icon={Plus}>
           Add Vendor
         </Button>
