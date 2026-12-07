@@ -475,11 +475,13 @@ const DeliveryChallanForm = () => {
                 setShowProductDropdown(true);
               }}
               onFocus={() => setShowProductDropdown(true)}
+              // close when clicking elsewhere (delay lets a click on a list item register first)
+              onBlur={() => setTimeout(() => setShowProductDropdown(false), 200)}
               placeholder="Search and add products..."
               icon={Search}
             />
             {showProductDropdown && productSearch && (
-              <div className="absolute z-10 w-full mt-1 bg-white border border-secondary-200 rounded-lg shadow-lg max-h-60 overflow-auto">
+              <div className={`absolute z-10 w-full mt-1 bg-white border border-secondary-200 rounded-lg shadow-lg max-h-60 overflow-auto ${filteredProducts.length === 0 ? 'pointer-events-none' : ''}`}>
                 {filteredProducts.length === 0 ? (
                   <div className="p-4 text-center text-secondary-500">
                     No products found

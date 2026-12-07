@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:" />
+<title>GrowInch License Generator</title>
+<style>
+  :root { --bg:#F4F6FA; --surface:#FFFFFF; --fg:#16202C; --muted:#64707E; --line:#DDE3EA; --accent:#1F6FD1; --accent-soft:#E7F0FB; --ok:#2E8B1E; --ok-soft:#E8F5E1; --bad:#C62828; --bad-soft:#FDECEC; --warn:#A35C00; --code:#EEF2F7; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", system-ui, sans-serif; font-size:14px; background:var(--bg); color:var(--fg); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 24px; background:var(--surface); border-bottom:1px solid var(--line); }
+  header .brand { display:flex; align-items:center; gap:10px; font-weight:600; font-size:16px; }
+  header img { width:30px; height:30px; }
+  .keybadge { font-size:12px; padding:5px 10px; border-radius:99px; background:var(--ok-soft); color:var(--ok); }
+  .keybadge.missing { background:var(--bad-soft); color:var(--bad); }
+  nav.tabs { display:flex; gap:4px; padding:0 24px; background:var(--surface); border-bottom:1px solid var(--line); }
+  nav.tabs button { border:0; background:none; padding:12px 14px; font:inherit; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; }
+  nav.tabs button.active { color:var(--accent); border-bottom-color:var(--accent); font-weight:600; }
+  main { padding:24px; max-width:1100px; margin:0 auto; }
+  .grid { display:grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap:20px; align-items:start; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  h2 { font-size:16px; margin:0 0 14px; }
+  label { display:block; font-size:12.5px; font-weight:600; margin:12px 0 5px; }
+  input, textarea, select { width:100%; padding:9px 11px; font:inherit; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--fg); }
+  input:focus, textarea:focus, select:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(31,111,209,.15); }
+  .mono { font-family: Consolas, "Courier New", monospace; }
+  .row { display:flex; gap:12px; } .row > * { flex:1; min-width:0; }
+  .hint { font-size:12px; color:var(--muted); margin-top:4px; }
+  .check { display:flex; align-items:center; gap:8px; font-weight:400; margin-top:8px; }
+  .check input { width:auto; }
+  button.primary, button.secondary { padding:10px 16px; font:600 14px "Segoe UI", sans-serif; border-radius:8px; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border:1px solid var(--accent); }
+  button.secondary { background:#fff; color:var(--fg); border:1px solid var(--line); }
+  button:disabled { opacity:.55; cursor:default; }
+  .actions { display:flex; gap:10px; margin-top:18px; flex-wrap:wrap; }
+  .msg { margin-top:12px; padding:10px 12px; border-radius:8px; font-size:13px; }
+  .msg.bad { background:var(--bad-soft); color:var(--bad); } .msg.ok { background:var(--ok-soft); color:var(--ok); }
+  .keybox { background:var(--code); border-radius:8px; padding:12px; font-family:Consolas, monospace; font-size:12px; word-break:break-all; max-height:160px; overflow:auto; }
+  dl { display:grid; grid-template-columns: 110px 1fr; gap:6px 12px; margin:0 0 14px; font-size:13px; }
+  dt { color:var(--muted); } dd { margin:0; font-weight:500; word-break:break-word; }
+  .empty { color:var(--muted); text-align:center; padding:40px 10px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+  td button { padding:4px 10px; font-size:12px; }
+  .pill { font-size:11.5px; padding:2px 8px; border-radius:99px; background:var(--ok-soft); color:var(--ok); white-space:nowrap; }
+  .pill.exp { background:var(--bad-soft); color:var(--bad); }
+  .nokey { text-align:center; padding:50px 20px; }
+  .nokey p { color:var(--muted); max-width:520px; margin:8px auto 20px; line-height:1.5; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="build/icon.png" alt="" /> GrowInch License Generator</div>
+  <span id="keyBadge" class="keybadge missing">Private key not loaded</span>
+</header>
+<nav class="tabs">
+  <button data-tab="create" class="active">Create licence</button>
+  <button data-tab="history">Issued licences</button>
+  <button data-tab="check">Check a key</button>
+</nav>
+
+<main>
+  <!-- No key -->
+  <section id="noKey" class="card nokey" hidden>
+    <h2>Load the GrowInch private key</h2>
+    <p>Licences are signed with <b>growinch-license-private.pem</b>. Select it once; it is then remembered on this computer.
+       Keep this file secret: anyone who has it can create licences.</p>
+    <button class="primary" id="loadKey">Select private key file…</button>
+    <div id="loadMsg"></div>
+  </section>
+
+  <!-- Create -->
+  <section id="tab-create" class="grid" hidden>
+    <form class="card" id="form">
+      <h2>New licence</h2>
+      <label for="customer">Customer (company name) *</label>
+      <input id="customer" required placeholder="e.g. SBR Packaged Drinking Water" />
+      <label for="email">Customer email</label>
+      <input id="email" type="email" placeholder="owner@company.com" />
+      <label for="machineId">Machine ID of the client's server *</label>
+      <input id="machineId" class="mono" placeholder="XXXX-XXXX-XXXX-XXXX" />
+      <div class="hint">Shown on the client's GrowInch activation screen. The licence works only on that computer.</div>
+      <label class="check"><input type="checkbox" id="anyMachine" /> Any computer (not recommended)</label>
+      <div class="row">
+        <div>
+          <label for="validity">Valid for</label>
+          <select id="validity">
+            <option value="1y">1 year</option>
+            <option value="2y">2 years</option>
+            <option value="3m">3 months (trial)</option>
+            <option value="lifetime">Lifetime</option>
+            <option value="custom">Until a date…</option>
+          </select>
+        </div>
+        <div id="customWrap" hidden>
+          <label for="expires">Expiry date</label>
+          <input id="expires" type="date" />
+        </div>
+        <div>
+          <label for="maxUsers">Users allowed</label>
+          <input id="maxUsers" type="number" min="0" value="0" />
+          <div class="hint">0 = unlimited</div>
+        </div>
+      </div>
+      <label for="notes">Notes (internal)</label>
+      <input id="notes" placeholder="Invoice no., sales person…" />
+      <div class="actions"><button class="primary" type="submit">Generate licence</button></div>
+      <div id="formMsg"></div>
+    </form>
+
+    <div class="card" id="result">
+      <h2>Licence key</h2>
+      <div id="resultEmpty" class="empty">Fill in the form and click <b>Generate licence</b>.</div>
+      <div id="resultBody" hidden>
+        <dl id="resultDetails"></dl>
+        <div class="keybox" id="resultKey"></div>
+        <div class="actions">
+          <button class="primary" id="copyKey" type="button">Copy key</button>
+          <button class="secondary" id="saveKey" type="button">Save .lic file…</button>
+        </div>
+        <div id="resultMsg"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- History -->
+  <section id="tab-history" class="card" hidden>
+    <h2>Issued licences</h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Licence ID</th><th>Customer</th><th>Machine ID</th><th>Issued</th><th>Valid until</th><th>Users</th><th></th></tr></thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </div>
+    <div id="historyEmpty" class="empty" hidden>No licences issued yet.</div>
+  </section>
+
+  <!-- Check -->
+  <section id="tab-check" class="grid" hidden>
+    <div class="card">
+      <h2>Check a licence key</h2>
+      <label for="checkKey">Licence key</label>
+      <textarea id="checkKey" rows="7" class="mono" placeholder="GI1.…"></textarea>
+      <div class="actions"><button class="primary" id="checkBtn" type="button">Check</button></div>
+    </div>
+    <div class="card"><h2>Result</h2><div id="checkOut" class="empty">Paste a key and click Check.</div></div>
+  </section>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const fmt = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Lifetime');
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const msg = (el, text, kind) => { el.innerHTML = text ? `<div class="msg ${kind}">${esc(text)}</div>` : ''; };
+  let current = null; let state = null; let tab = 'create';
+
+  function detailsHtml(d) {
+    return `<dt>Licence ID</dt><dd class="mono">${esc(d.id)}</dd>
+      <dt>Customer</dt><dd>${esc(d.customer)}</dd>
+      ${d.email ? `<dt>Email</dt><dd>${esc(d.email)}</dd>` : ''}
+      <dt>Machine ID</dt><dd class="mono">${esc(d.machineId)}</dd>
+      <dt>Issued</dt><dd>${fmt(d.issued)}</dd>
+      <dt>Valid until</dt><dd>${fmt(d.expires)}</dd>
+      <dt>Users</dt><dd>${d.maxUsers ? d.maxUsers : 'Unlimited'}</dd>
+      ${d.notes ? `<dt>Notes</dt><dd>${esc(d.notes)}</dd>` : ''}`;
+  }
+
+  async function refresh() {
+    state = await window.lg.state();
+    const b = $('keyBadge');
+    b.textContent = state.keyLoaded ? `Key loaded · ${state.fingerprint}` : 'Private key not loaded';
+    b.className = 'keybadge' + (state.keyLoaded ? '' : ' missing');
+    b.title = state.keySource || '';
+    $('noKey').hidden = state.keyLoaded;
+    show(tab);
+    const rows = state.history;
+    $('historyEmpty').hidden = rows.length > 0;
+    $('historyBody').innerHTML = rows.map((h, i) => {
+      const exp = h.expires && new Date(h.expires) < new Date();
+      return `<tr><td class="mono">${esc(h.id)}</td><td>${esc(h.customer)}</td><td class="mono">${esc(h.machineId)}</td>
+        <td>${fmt(h.issued)}</td><td><span class="pill ${exp ? 'exp' : ''}">${fmt(h.expires)}</span></td>
+        <td>${h.maxUsers || '∞'}</td><td><button class="secondary" data-copy="${i}">Copy key</button></td></tr>`;
+    }).join('');
+  }
+  function show(name) {
+    tab = name;
+    document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+    ['create', 'history', 'check'].forEach((t) => { $('tab-' + t).hidden = t !== name || (t === 'create' && !state?.keyLoaded); });
+  }
+
+  document.querySelectorAll('nav.tabs button').forEach((b) => b.addEventListener('click', () => show(b.dataset.tab)));
+  $('loadKey').onclick = async () => {
+    const r = await window.lg.loadKey();
+    if (r.reason) msg($('loadMsg'), r.reason, 'bad');
+    await refresh();
+  };
+  $('validity').onchange = () => { $('customWrap').hidden = $('validity').value !== 'custom'; };
+  $('anyMachine').onchange = () => { $('machineId').disabled = $('anyMachine').checked; };
+
+  $('form').onsubmit = async (e) => {
+    e.preventDefault();
+    msg($('formMsg'), '');
+    const r = await window.lg.generate({
+      customer: $('customer').value, email: $('email').value, machineId: $('machineId').value,
+      anyMachine: $('anyMachine').checked, validity: $('validity').value, expires: $('expires').value,
+      maxUsers: $('maxUsers').value, notes: $('notes').value,
+    });
+    if (!r.ok) { msg($('formMsg'), r.reason, 'bad'); return; }
+    current = r;
+    $('resultEmpty').hidden = true; $('resultBody').hidden = false;
+    $('resultDetails').innerHTML = detailsHtml(r.details);
+    $('resultKey').textContent = r.key;
+    msg($('resultMsg'), 'Licence created and saved in "Issued licences".', 'ok');
+    refresh();
+  };
+  $('copyKey').onclick = async () => { await window.lg.copy(current.key); msg($('resultMsg'), 'Key copied. Paste it into an email or WhatsApp to the client.', 'ok'); };
+  $('saveKey').onclick = async () => { const r = await window.lg.save(current); if (r.ok) msg($('resultMsg'), 'Saved: ' + r.path, 'ok'); };
+  $('historyBody').onclick = async (e) => {
+    const i = e.target.dataset.copy; if (i === undefined) return;
+    await window.lg.copy(state.history[i].key); e.target.textContent = 'Copied';
+    setTimeout(() => (e.target.textContent = 'Copy key'), 1500);
+  };
+  $('checkBtn').onclick = async () => {
+    const r = await window.lg.check($('checkKey').value);
+    const out = $('checkOut');
+    if (!r.ok) { out.className = ''; out.innerHTML = `<div class="msg bad">${esc(r.reason)}</div>`; return; }
+    const status = r.genuine === false ? '<div class="msg bad">NOT genuine – this key was not signed with your GrowInch key, or it was changed.</div>'
+      : r.expired ? '<div class="msg bad">Genuine, but expired.</div>'
+      : r.genuine ? '<div class="msg ok">Genuine and valid.</div>' : '<div class="msg">Load the private key to check the signature.</div>';
+    out.className = ''; out.innerHTML = `<dl>${detailsHtml(r.details)}</dl>${status}`;
+  };
+  refresh();
+</script>
+</body>
+</html>

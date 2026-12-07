@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
+import useAuthStore from '../store/authStore';
+import { hasModule } from '../utils/modules';
 import { Save, Printer } from 'lucide-react';
 import { productsAPI, warehousesAPI, categoriesAPI } from '../services/api';
 import toast from 'react-hot-toast';
@@ -15,6 +17,8 @@ import {
 import { PRODUCT_CATEGORIES, UNITS, TAX_RATES } from '../constants';
 
 const ProductForm = () => {
+  const { user, tenant } = useAuthStore();
+  const showWarehouses = hasModule(user, tenant, 'warehouses'); // switched on per company by GrowInch
   const { id } = useParams();
   const navigate = useNavigate();
   const isEdit = Boolean(id);
@@ -352,6 +356,7 @@ const ProductForm = () => {
                 placeholder="e.g., BATCH-2024-001"
               />
 
+              {showWarehouses && (
               <Select
                 label="Warehouse"
                 value={formData.warehouseRef}
@@ -359,6 +364,7 @@ const ProductForm = () => {
                 options={warehouseOptions}
                 placeholder="Select Warehouse"
               />
+              )}
 
               <Input
                 label="Manufacturing Date"

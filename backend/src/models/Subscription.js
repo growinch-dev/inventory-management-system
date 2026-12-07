@@ -436,7 +436,7 @@ subscriptionSchema.index({ tenant: 1, status: 1 });
 subscriptionSchema.index({ 'razorpay.subscriptionId': 1 });
 paymentSchema.index({ tenant: 1, status: 1 });
 paymentSchema.index({ 'razorpay.paymentId': 1 });
-couponSchema.index({ code: 1 });
+// (code already has a unique index from the field definition)
 
 const Subscription = mongoose.model('Subscription', subscriptionSchema);
 const SubscriptionPayment = mongoose.model('SubscriptionPayment', paymentSchema);

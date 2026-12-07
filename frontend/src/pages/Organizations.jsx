@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Plus, Building2, Copy, Check, ExternalLink, X, Users, Clock, FileText, Package, LogIn } from 'lucide-react';
+import { Plus, Building2, Copy, Check, ExternalLink, X, Users, Clock, FileText, Package, LogIn, SlidersHorizontal, Eye } from 'lucide-react';
+import { MODULES, isModuleOn, setViewTenant, getViewTenant } from '../utils/modules';
 import { adminAPI } from '../services/api';
 import useAuthStore from '../store/authStore';
 import toast from 'react-hot-toast';
@@ -33,6 +34,8 @@ const USAGE = {
   inactive: { label: 'Not using', variant: 'danger', hint: 'No login or activity for 30+ days' },
 };
 
+const MODULE_GROUPS = [...new Set(MODULES.map((m) => m.group))];
+
 const Organizations = () => {
   const { user } = useAuthStore();
   const [tenants, setTenants] = useState([]);
@@ -59,6 +62,30 @@ const Organizations = () => {
       toast.error(error.response?.data?.message || 'Failed to load organizations');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const [savingModule, setSavingModule] = useState('');
+  const [moduleTenantId, setModuleTenantId] = useState(null);
+  const moduleTenant = tenants.find((x) => x.id === moduleTenantId);
+
+  // Open this company's data in every screen (Dashboard, Products, Sales, Reports...)
+  const viewCompany = (t) => {
+    setViewTenant(t.id);
+    window.location.assign('/');
+  };
+
+  const toggleModule = async (t, key) => {
+    const next = !isModuleOn(t, key);
+    try {
+      setSavingModule(`${t.id}:${key}`);
+      await adminAPI.updateModules(t.id, { [key]: next });
+      setTenants((list) => list.map((x) => (x.id === t.id ? { ...x, modules: { ...x.modules, [key]: next } } : x)));
+      toast.success(`${MODULES.find((m) => m.key === key).label} ${next ? 'switched on' : 'switched off'} for ${t.name}`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not change the module');
+    } finally {
+      setSavingModule('');
     }
   };
 
@@ -188,6 +215,27 @@ const Organizations = () => {
                     <ExternalLink size={15} />
                   </a>
                 </div>
+                <div className="mt-4 pt-3 border-t border-secondary-100">
+                  {(() => {
+                    const onCount = MODULES.filter((m) => isModuleOn(t, m.key)).length;
+                    const off = MODULES.filter((m) => !isModuleOn(t, m.key)).map((m) => m.label);
+                    return (
+                      <p className="text-xs text-secondary-600 mb-3" title={off.length ? `Off: ${off.join(', ')}` : 'All modules on'}>
+                        <span className="font-semibold text-secondary">Modules: {onCount} of {MODULES.length} on</span>
+                        {off.length > 0 && <span className="block truncate text-secondary-400">Off: {off.join(', ')}</span>}
+                      </p>
+                    );
+                  })()}
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button size="sm" variant="secondary" icon={SlidersHorizontal} onClick={() => setModuleTenantId(t.id)}>
+                      Modules
+                    </Button>
+                    <Button size="sm" icon={Eye} onClick={() => viewCompany(t)}
+                      title="Open this company's data in every screen">
+                      {getViewTenant() === t.id ? 'Viewing' : 'View data'}
+                    </Button>
+                  </div>
+                </div>
                 <div className="mt-3 flex items-center gap-1.5 text-xs text-secondary-500">
                   <Users size={13} /> {t.userCount} user{t.userCount === 1 ? '' : 's'}
                   {t.subscriptionPlan && <span className="ml-auto capitalize">{t.subscriptionPlan}</span>}
@@ -195,6 +243,61 @@ const Organizations = () => {
               </Card>
             );
           })}
+        </div>
+      )}
+
+      {/* Manage modules for one company */}
+      {moduleTenant && (
+        <div
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-modal p-4"
+          onClick={(e) => e.target === e.currentTarget && setModuleTenantId(null)}
+        >
+          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="modules-title">
+            <div className="flex items-start justify-between gap-3 p-6 border-b border-secondary-100 sticky top-0 bg-white rounded-t-2xl z-10">
+              <div className="min-w-0">
+                <h2 id="modules-title" className="text-xl font-heading font-semibold text-secondary truncate">Modules · {moduleTenant.name}</h2>
+                <p className="text-sm text-secondary-500 mt-1">
+                  Switched-off modules are hidden from this company's admin, managers and staff.
+                  You (GrowInch super admin) always see everything.
+                </p>
+              </div>
+              <button onClick={() => setModuleTenantId(null)} className="p-2 hover:bg-secondary-100 rounded-lg" aria-label="Close">
+                <X size={20} className="text-secondary-500" />
+              </button>
+            </div>
+            <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6">
+              {MODULE_GROUPS.map((group) => (
+                <section key={group}>
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-secondary-500 mb-2">{group}</h3>
+                  <div className="space-y-1">
+                    {MODULES.filter((m) => m.group === group).map((m) => {
+                      const on = isModuleOn(moduleTenant, m.key);
+                      const busy = savingModule === `${moduleTenant.id}:${m.key}`;
+                      return (
+                        <div key={m.key} className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-secondary-50">
+                          <span className={`text-sm ${on ? 'text-secondary' : 'text-secondary-400 line-through'}`}>{m.label}</span>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={on}
+                            aria-label={`${m.label} for ${moduleTenant.name}`}
+                            disabled={busy}
+                            onClick={() => toggleModule(moduleTenant, m.key)}
+                            className={`relative inline-flex h-6 w-11 flex-shrink-0 rounded-full transition-colors ${on ? 'bg-primary' : 'bg-secondary-300'} ${busy ? 'opacity-60' : ''}`}
+                          >
+                            <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : 'translate-x-0.5'}`} />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+            </div>
+            <div className="px-6 pb-6 flex justify-end">
+              <Button onClick={() => setModuleTenantId(null)}>Done</Button>
+            </div>
+          </div>
         </div>
       )}
 

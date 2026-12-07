@@ -24,6 +24,8 @@ import { dashboardAPI, transfersAPI, batchesAPI } from '../services/api';
 import toast from 'react-hot-toast';
 import { PageHeader, Card, StatCard, Badge, LoadingSpinner, EmptyState, Button } from '../components/ui';
 import { useLanguage } from '../context/LanguageContext';
+import useAuthStore from '../store/authStore';
+import { hasModule, canOpenPath } from '../utils/modules';
 
 const inr = (n, digits = 0) =>
   `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: digits, minimumFractionDigits: 0 })}`;
@@ -44,6 +46,9 @@ const Dashboard = () => {
   const { t } = useLanguage();
   const [stats, setStats] = useState(null);
   const [stockView, setStockView] = useState('finished_good');
+  const { user, tenant } = useAuthStore();
+  const showWarehouses = hasModule(user, tenant, 'warehouses');
+  const showLabels = hasModule(user, tenant, 'labels');
   const [transferStats, setTransferStats] = useState(null);
   const [expiryAlerts, setExpiryAlerts] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -51,7 +56,7 @@ const Dashboard = () => {
 
   useEffect(() => {
     fetchDashboardData();
-    fetchTransferStats();
+    if (showWarehouses) fetchTransferStats();
     fetchExpiryAlerts();
   }, []);
 
@@ -167,12 +172,16 @@ const Dashboard = () => {
             >
               {refreshing ? '' : ''}
             </Button>
-            <Button as={Link} to="/products/new" icon={Package}>
-              {t('products.addProduct')}
-            </Button>
-            <Button as={Link} to="/invoices/new" variant="secondary" icon={FileText}>
-              {t('invoices.createInvoice')}
-            </Button>
+            {canOpenPath(user, tenant, '/products') && (
+              <Button as={Link} to="/products/new" icon={Package}>
+                {t('products.addProduct')}
+              </Button>
+            )}
+            {canOpenPath(user, tenant, '/invoices') && (
+              <Button as={Link} to="/invoices/new" variant="secondary" icon={FileText}>
+                {t('invoices.createInvoice')}
+              </Button>
+            )}
           </div>
         }
       />
@@ -430,7 +439,7 @@ const Dashboard = () => {
       </div>
 
       {/* Pending Transfers Alert */}
-      {transferStats?.recent?.length > 0 && (
+      {showWarehouses && transferStats?.recent?.length > 0 && (
         <Card className="border-l-4 border-l-warning">
           <Card.Header>
             <div className="flex items-center gap-2">
@@ -551,15 +560,15 @@ const Dashboard = () => {
           <Card.Title>Quick Actions</Card.Title>
         </Card.Header>
         <Card.Content>
-          <nav className="grid grid-cols-2 sm:grid-cols-6 gap-4" aria-label="Quick actions">
+          <nav className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-4" aria-label="Quick actions">
             {[
-              { to: '/scanner', icon: QrCode, label: 'Scan QR', description: 'Quick product lookup', color: 'bg-accent-50 text-accent' },
+              showLabels && { to: '/labels', icon: QrCode, label: 'Labels & QR', description: 'Print product labels', color: 'bg-accent-50 text-accent' },
               { to: '/products/new', icon: Package, label: 'Add Product', description: 'New inventory item', color: 'bg-info-light text-info' },
               { to: '/purchase-orders/new', icon: ShoppingCart, label: 'Create PO', description: 'New purchase order', color: 'bg-purple-50 text-purple-600' },
-              { to: '/transfers', icon: ArrowRightLeft, label: 'New Transfer', description: 'Move inventory', color: 'bg-warning-light text-warning' },
+              showWarehouses && { to: '/transfers', icon: ArrowRightLeft, label: 'New Transfer', description: 'Move inventory', color: 'bg-warning-light text-warning' },
               { to: '/invoices/new', icon: FileText, label: 'Create Invoice', description: 'Bill a customer', color: 'bg-success-light text-success' },
               { to: '/movements', icon: Activity, label: 'Audit Trail', description: 'View movements', color: 'bg-primary-50 text-primary' },
-            ].map((action) => (
+            ].filter((a) => a && canOpenPath(user, tenant, a.to)).map((action) => (
               <Link
                 key={action.to}
                 to={action.to}

@@ -246,7 +246,7 @@ const emailTemplates = {
           <div style="background: white; padding: 15px; border-radius: 8px; margin: 15px 0;">
             <table style="width: 100%;">
               <tr>
-                <td style="padding: 8px 0;"><strong>Hospital:</strong></td>
+                <td style="padding: 8px 0;"><strong>Customer:</strong></td>
                 <td>${data.hospitalName}</td>
               </tr>
               <tr>
@@ -277,7 +277,7 @@ const emailTemplates = {
         </div>
       </div>
     `,
-    text: `Demo Return ${data.isOverdue ? 'Overdue' : 'Due'}: ${data.issueNumber} - Hospital: ${data.hospitalName}, ${data.daysMessage}`,
+    text: `Demo Return ${data.isOverdue ? 'Overdue' : 'Due'}: ${data.issueNumber} - Customer: ${data.hospitalName}, ${data.daysMessage}`,
   }),
 
   tender_reminder: (data) => ({
@@ -612,7 +612,7 @@ const checkDemoReturnAlerts = async () => {
         user: userId,
         type: 'demo_return',
         title: `Demo Return ${isOverdue ? 'Overdue' : 'Due'}: ${issue.issueNumber}`,
-        message: `Demo to ${issue.hospital.name} - ${daysMessage}`,
+        message: `Samples with ${issue.hospital.name} - ${daysMessage}`,
         priority: isOverdue ? 'high' : 'medium',
         referenceType: 'demo_issue',
         referenceId: issue._id,

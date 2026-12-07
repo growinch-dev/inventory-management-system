@@ -68,7 +68,7 @@ const TenderForm = () => {
     items: [],
     status: 'draft',
     priority: 'medium',
-    category: 'medical_equipment',
+    category: 'packaged_water',
     source: '',
     referenceNumber: '',
     notes: '',
@@ -334,9 +334,9 @@ const TenderForm = () => {
                   onChange={handleChange}
                   className="select w-full"
                 >
-                  <option value="medical_equipment">Medical Equipment</option>
-                  <option value="surgical_instruments">Surgical Instruments</option>
-                  <option value="hospital_furniture">Hospital Furniture</option>
+                  <option value="packaged_water">Packaged Drinking Water</option>
+                  <option value="water_cans">20L Water Cans</option>
+                  <option value="bulk_supply">Bulk Supply</option>
                   <option value="consumables">Consumables</option>
                   <option value="maintenance">Maintenance</option>
                   <option value="other">Other</option>
@@ -426,7 +426,7 @@ const TenderForm = () => {
                   <option value="government">Government</option>
                   <option value="semi_government">Semi-Government</option>
                   <option value="private">Private</option>
-                  <option value="hospital">Hospital</option>
+                  <option value="institution">Institution</option>
                   <option value="other">Other</option>
                 </select>
               </div>

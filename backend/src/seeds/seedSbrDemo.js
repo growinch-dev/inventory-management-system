@@ -289,7 +289,7 @@ async function seed() {
     { name: 'Hotel Annapoorna Residency', type: 'hotel_restaurant', city: 'Kovilpatti', pincode: '628501', street: 'Ettayapuram Road', credit: 75000 },
     { name: 'Hotel Saravana Bhavan Mess', type: 'hotel_restaurant', city: 'Thoothukudi', pincode: '628002', street: 'Palace Road', credit: 50000 },
     { name: 'Kovilpatti Match Works', type: 'corporate', city: 'Kovilpatti', pincode: '628502', street: 'Industrial Estate', credit: 150000 },
-    { name: 'Government Hospital, Kovilpatti', type: 'government', city: 'Kovilpatti', pincode: '628501', street: 'Hospital Road', credit: 200000 },
+    { name: 'Kovilpatti Municipality Office', type: 'government', city: 'Kovilpatti', pincode: '628501', street: 'Main Road', credit: 200000 },
     { name: 'Sri Lakshmi Mahal (Marriage Hall)', type: 'event', city: 'Kovilpatti', pincode: '628501', street: 'Pasuvanthanai Road', credit: 60000 },
     { name: 'Virudhunagar Fresh Mart', type: 'retailer', city: 'Virudhunagar', pincode: '626001', street: 'Aruppukottai Road', credit: 80000 },
     { name: 'Rajapalayam Water Point', type: 'retailer', city: 'Rajapalayam', pincode: '626117', street: 'Tenkasi Road', credit: 50000 },
@@ -447,7 +447,7 @@ async function seed() {
     [36, 'Thoothukudi Aqua Distributors', [['FG-500', 300], ['FG-1L', 200], ['FG-20L', 150]], 'paid', 1, 'bank_transfer', 5],
     [32, 'Sri Vinayaga Agencies', [['FG-300', 200], ['FG-500', 150]], 'paid', 1, 'upi', 3],
     [29, 'Hotel Annapoorna Residency', [['FG-20L', 120], ['FG-1L', 40]], 'paid', 1, 'cash', 0],
-    [27, 'Government Hospital, Kovilpatti', [['FG-20L', 200], ['FG-500', 60]], 'overdue', 0, 'credit', 0],
+    [27, 'Kovilpatti Municipality Office', [['FG-20L', 200], ['FG-500', 60]], 'overdue', 0, 'credit', 0],
     [24, 'Nellai Water Suppliers', [['FG-500', 250], ['FG-1L', 180], ['FG-2L', 80]], 'paid', 1, 'bank_transfer', 5],
     [22, 'Sivakasi Super Market', [['FG-300', 80], ['FG-500', 60], ['FG-5L', 40]], 'delivered', 0.5, 'upi', 0],
     [19, 'Kovilpatti Match Works', [['FG-20L', 180]], 'paid', 1, 'cheque', 0],
@@ -460,7 +460,7 @@ async function seed() {
     [5, 'Sri Vinayaga Agencies', [['FG-300', 180], ['FG-500', 200], ['FG-20L', 120]], 'delivered', 0.4, 'upi', 3],
     [4, 'Rajapalayam Water Point', [['FG-20L', 90], ['FG-5L', 30]], 'confirmed', 0, 'credit', 0],
     [2, 'Hotel Annapoorna Residency', [['FG-20L', 110]], 'confirmed', 0, 'credit', 0],
-    [1, 'Government Hospital, Kovilpatti', [['FG-20L', 180]], 'draft', 0, 'credit', 0],
+    [1, 'Kovilpatti Municipality Office', [['FG-20L', 180]], 'draft', 0, 'credit', 0],
     [0, 'Sivakasi Super Market', [['FG-300', 50]], 'cancelled', 0, 'credit', 0],
   ];
   const invoices = [];
@@ -616,7 +616,7 @@ async function seed() {
 
   // ---------------------------------------------------------------- Tenders
   const tenderDefs = [
-    { title: 'Supply of 20L packaged drinking water cans to Government Hospital, Kovilpatti (12 months)', org: 'Joint Director of Health Services, Thoothukudi', cust: 'Government Hospital, Kovilpatti', deadline: -20, status: 'awarded', items: [['FG-20L', 12000, 32]], est: 420000, quoted: 384000, final: 384000, priority: 'high' },
+    { title: 'Supply of 20L packaged drinking water cans to Kovilpatti Municipality offices (12 months)', org: 'Kovilpatti Municipality', cust: 'Kovilpatti Municipality Office', deadline: -20, status: 'awarded', items: [['FG-20L', 12000, 32]], est: 420000, quoted: 384000, final: 384000, priority: 'high' },
     { title: 'Drinking water supply for Collectorate & Taluk offices, Thoothukudi district', org: 'District Collectorate, Thoothukudi', deadline: 6, status: 'submitted', items: [['FG-20L', 8000, 33], ['FG-500', 600, 135]], est: 380000, quoted: 345000, priority: 'medium' },
     { title: 'Packaged drinking water bottles for Kovilpatti Municipality events', org: 'Kovilpatti Municipality', deadline: 14, status: 'draft', items: [['FG-300', 1500, 105], ['FG-1L', 500, 110]], est: 220000, priority: 'low' },
   ];

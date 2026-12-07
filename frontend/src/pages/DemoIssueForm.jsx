@@ -255,7 +255,7 @@ const DemoIssueForm = () => {
     <div className="space-y-6 animate-fade-in">
       <PageHeader
         title={isEditing ? 'Edit Demo Issue' : 'New Demo Issue'}
-        subtitle={isEditing ? `Editing ${formData.issueNumber || ''}` : 'Issue demo instruments to hospital'}
+        subtitle={isEditing ? `Editing ${formData.issueNumber || ''}` : 'Give samples or trial stock to a customer'}
         actions={
           <Button variant="ghost" onClick={() => navigate('/demo-issues')} icon={ArrowLeft}>
             Back
@@ -264,11 +264,11 @@ const DemoIssueForm = () => {
       />
 
       <form onSubmit={(e) => handleSubmit(e, false)} className="space-y-6">
-        {/* Hospital Details */}
+        {/* Customer Details */}
         <Card>
           <Card.Content className="p-6">
-            <Card.Title icon={Building2} subtitle="Hospital/Customer details">
-              Hospital Information
+            <Card.Title icon={Building2} subtitle="Who receives the samples">
+              Customer Information
             </Card.Title>
 
             <div className="mt-4 mb-4">
@@ -279,7 +279,7 @@ const DemoIssueForm = () => {
                 className="select w-full"
               >
                 <option value="">Select Customer (Optional)</option>
-                {customers.filter(c => ['hospital', 'clinic'].includes(c.customerType)).map(customer => (
+                {customers.map(customer => (
                   <option key={customer._id} value={customer._id}>
                     {customer.name}
                   </option>
@@ -289,7 +289,7 @@ const DemoIssueForm = () => {
 
             <FormSection>
               <div className="md:col-span-2">
-                <label className="label">Hospital Name *</label>
+                <label className="label">Customer Name *</label>
                 <input
                   type="text"
                   name="hospital.name"
@@ -308,7 +308,7 @@ const DemoIssueForm = () => {
                   value={formData.hospital.department}
                   onChange={handleChange}
                   className="input w-full"
-                  placeholder="e.g., Orthopedics"
+                  placeholder="e.g., Purchase / Stores"
                 />
               </div>
 
@@ -362,7 +362,7 @@ const DemoIssueForm = () => {
         {/* Contact Person */}
         <Card>
           <Card.Content className="p-6">
-            <Card.Title icon={User} subtitle="Hospital contact details">
+            <Card.Title icon={User} subtitle="Customer contact details">
               Contact Person
             </Card.Title>
 

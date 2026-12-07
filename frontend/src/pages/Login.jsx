@@ -6,6 +6,7 @@ import useAuthStore from '../store/authStore';
 import { tenantAPI } from '../services/api';
 import { Button, Card } from '../components/ui';
 import growinchLogo from '../assets/growinch-logo.png';
+import LicensePanel, { LicenseFooter, fetchLicenseStatus } from '../components/LicensePanel';
 
 const Login = () => {
   const [formData, setFormData] = useState({ email: '', password: '' });
@@ -19,11 +20,20 @@ const Login = () => {
   const { login, isLoading, error, clearError } = useAuthStore();
   const [branding, setBranding] = useState(null);
   const [slugInvalid, setSlugInvalid] = useState(false);
+  const [license, setLicense] = useState(null); // licence status from the server
+  const [showLicense, setShowLicense] = useState(false); // "Licence" link: renew/replace
 
-  // Animation on mount
+  // Animation on mount; signed out → desktop app hides its super-admin menu bar
   useEffect(() => {
     setMounted(true);
+    window.__growinchDesktop?.setUserRole?.(null);
   }, []);
+
+  // Licence status (client installations require an active licence before sign-in)
+  useEffect(() => {
+    fetchLicenseStatus().then(setLicense).catch(() => setLicense(null));
+  }, []);
+  const needsLicense = license?.required && !license?.active;
 
   // Load per-customer branding when visiting /:slug
   useEffect(() => {
@@ -101,7 +111,14 @@ const Login = () => {
           </p>
         </div>
 
-        {/* Login Card */}
+        {(needsLicense || showLicense) ? (
+          <LicensePanel
+            status={license}
+            onActivated={(s) => { setLicense(s); setShowLicense(false); }}
+            onCancel={needsLicense ? undefined : () => setShowLicense(false)}
+          />
+        ) : (
+        /* Login Card */
         <Card padding="lg" className="shadow-xl backdrop-blur-sm">
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* Email Field */}
@@ -206,6 +223,9 @@ const Login = () => {
             </Button>
           </form>
         </Card>
+        )}
+
+        {!needsLicense && !showLicense && <LicenseFooter status={license} onManage={() => setShowLicense(true)} />}
 
         {/* Footer */}
         <p className="text-center text-xs text-secondary-400 mt-8">

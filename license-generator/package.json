@@ -1,0 +1,50 @@
+{
+  "name": "growinch-license-generator",
+  "productName": "GrowInch License Generator",
+  "version": "1.0.1",
+  "description": "Creates licence keys for GrowInch Inventory (GrowInch office use only)",
+  "author": "GrowInch",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:msi": "electron-builder --win msi --x64"
+  },
+  "build": {
+    "appId": "com.growinch.licensegenerator",
+    "productName": "GrowInch License Generator",
+    "copyright": "Copyright © GrowInch",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "build/icon.png"
+    ],
+    "win": {
+      "target": [
+        "msi"
+      ],
+      "icon": "build/icon.png"
+    },
+    "msi": {
+      "oneClick": false,
+      "perMachine": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "GrowInch License Generator",
+      "artifactName": "GrowInch-License-Generator-Setup-${version}.msi"
+    }
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "allowScripts": {
+    "electron@33.2.1": true
+  }
+}

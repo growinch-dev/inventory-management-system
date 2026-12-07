@@ -67,7 +67,7 @@ const productSchema = new mongoose.Schema({
     },
     contact: String,
     website: String,
-    licenseNumber: String,  // For medical devices
+    licenseNumber: String,  // e.g. FSSAI / BIS licence
   },
   modelNumber: {
     type: String,

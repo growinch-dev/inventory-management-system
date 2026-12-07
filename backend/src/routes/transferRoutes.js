@@ -13,6 +13,9 @@ const { protect, authorize } = require('../middleware/auth');
 
 // All routes require authentication
 router.use(protect);
+// Creating/changing needs the "warehouses" module (switched on per company by GrowInch).
+const requireModule = require('../middleware/requireModule');
+router.use((req, res, next) => (req.method === 'GET' ? next() : requireModule('warehouses', 'Warehouse transfers')(req, res, next)));
 
 // Stats route (before :id)
 router.get('/stats', getTransferStats);

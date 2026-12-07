@@ -9,6 +9,10 @@ const tenantMiddleware = async (req, res, next) => {
   try {
     // Skip for super_admin (can access all tenants)
     if (req.user && req.user.role === 'super_admin') {
+      if (req.viewingTenant) {
+        req.tenant = await Tenant.findById(req.user.tenant);
+        req.tenantId = req.user.tenant;
+      }
       return next();
     }
 

@@ -154,10 +154,12 @@ exports.getMe = async (req, res, next) => {
     const user = await User.findById(req.user.id);
 
     // Get tenant info
+    // (a super admin viewing a company gets that company: req.user.tenant)
+    const tenantId = req.user.tenant || user.tenant;
     let tenant = null;
-    if (user.tenant) {
-      tenant = await Tenant.findById(user.tenant).select(
-        'name slug email phone address gstNumber panNumber bankDetails businessType subscription limits usage settings onboarding'
+    if (tenantId) {
+      tenant = await Tenant.findById(tenantId).select(
+        'name slug email phone address gstNumber panNumber bankDetails businessType modules subscription limits usage settings onboarding'
       );
     }
 
@@ -248,6 +250,13 @@ const sendTokenResponse = (user, statusCode, res, tenant = null) => {
       limits: tenant.limits,
       usage: tenant.usage,
       features: tenant.features,
+      modules: tenant.modules,
+      phone: tenant.phone,
+      address: tenant.address,
+      gstNumber: tenant.gstNumber,
+      panNumber: tenant.panNumber,
+      bankDetails: tenant.bankDetails,
+      settings: tenant.settings,
     };
   }
 

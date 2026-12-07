@@ -280,7 +280,7 @@ async function seed() {
 
   // ---- Tenders (2)
   for (const [title, org, deadline, status, q, price] of [
-    ['Supply of 20L drinking water cans to District Hospital', 'District Hospital, Madurai', 7, 'submitted', 3000, 32],
+    ['Supply of 20L drinking water cans to District Collectorate', 'District Collectorate, Madurai', 7, 'submitted', 3000, 32],
     ['Packaged drinking water for Corporation events', 'Madurai Corporation', 15, 'draft', 800, 105],
   ]) {
     await Tender.create({
@@ -333,7 +333,7 @@ async function seed() {
   // ---- Notifications (2)
   await Notification.create([
     { type: 'low_stock', priority: 'high', title: 'Low stock: Bottle caps', message: `${P.RM2.name} is at ${stock.RM2} pcs (reorder level ${P.RM2.reorderLevel}). PO already confirmed.`, referenceType: 'product', referenceId: P.RM2._id, referenceLink: '/raw-materials' },
-    { type: 'tender_deadline', priority: 'medium', title: 'Tender submission in 7 days', message: 'Supply of 20L drinking water cans to District Hospital', referenceType: 'tender', referenceLink: '/tenders' },
+    { type: 'tender_deadline', priority: 'medium', title: 'Tender submission in 7 days', message: 'Supply of 20L drinking water cans to District Collectorate', referenceType: 'tender', referenceLink: '/tenders' },
   ].map((n) => ({ ...n, tenant, user: by, metadata: { demoSeed: PREFIX } })));
 
   // Keep plan usage counters in line

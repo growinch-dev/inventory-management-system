@@ -9,7 +9,6 @@
     "seed:categories": "node src/seeds/seedCategories.js",
     "seed:demo": "node src/seeds/seedDemoData.js",
     "seed:superadmin": "node src/seeds/seedSuperAdmin.js",
-    "seed": "node src/seeds/seedData.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],

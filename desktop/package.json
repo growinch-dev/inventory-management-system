@@ -1,0 +1,51 @@
+{
+  "name": "growinch-desktop",
+  "productName": "GrowInch Inventory",
+  "version": "1.0.3",
+  "description": "GrowInch Inventory - Windows desktop app",
+  "author": "GrowInch",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:msi": "electron-builder --win msi --x64"
+  },
+  "build": {
+    "appId": "com.growinch.inventory",
+    "productName": "GrowInch Inventory",
+    "copyright": "Copyright © GrowInch",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "connect.html",
+      "build/icon.png"
+    ],
+    "win": {
+      "target": [
+        "msi"
+      ],
+      "icon": "build/icon.png"
+    },
+    "msi": {
+      "oneClick": false,
+      "perMachine": true,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "GrowInch Inventory",
+      "artifactName": "GrowInch-Inventory-Setup-${version}.msi"
+    }
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "allowScripts": {
+    "electron@33.2.1": true
+  }
+}

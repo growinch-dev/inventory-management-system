@@ -3,6 +3,7 @@ import { Toaster } from 'react-hot-toast';
 
 // Layouts
 import DashboardLayout from './layouts/DashboardLayout';
+import ModuleRoute from './components/ModuleRoute';
 
 // Components
 import ProtectedRoute from './components/ProtectedRoute';
@@ -171,16 +172,16 @@ function App() {
           <Route path="expenses" element={<Expenses />} />
 
           {/* Warehouses */}
-          <Route path="warehouses" element={<Warehouses />} />
+          <Route path="warehouses" element={<ModuleRoute module="warehouses"><Warehouses /></ModuleRoute>} />
 
           {/* Transfers */}
-          <Route path="transfers" element={<Transfers />} />
+          <Route path="transfers" element={<ModuleRoute module="warehouses"><Transfers /></ModuleRoute>} />
 
           {/* Stock Movements / Audit Trail */}
           <Route path="movements" element={<Movements />} />
 
           {/* Label Generator (QR/Barcode) */}
-          <Route path="labels" element={<LabelGenerator />} />
+          <Route path="labels" element={<ModuleRoute module="labels"><LabelGenerator /></ModuleRoute>} />
 
           {/* Reports */}
           <Route path="reports" element={<Reports />} />

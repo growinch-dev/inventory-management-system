@@ -166,7 +166,7 @@ const invoiceSchema = new mongoose.Schema({
   paymentReference: String,
   termsAndConditions: {
     type: String,
-    default: '1. Goods once sold will not be taken back.\n2. Subject to Delhi jurisdiction.\n3. E. & O.E.',
+    default: '1. Goods once sold will not be taken back.\n2. Subject to local jurisdiction.\n3. E. & O.E.',
   },
   notes: String,
   linkedOrder: {

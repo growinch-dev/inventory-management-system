@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { invoicesAPI, customersAPI, productsAPI } from '../services/api';
 import toast from 'react-hot-toast';
+import useAuthStore from '../store/authStore';
 import {
   PageHeader,
   Card,
@@ -141,12 +142,19 @@ const InvoiceForm = () => {
     });
   };
 
+  // Intra-state (CGST+SGST) when the customer is in the company's state; IGST otherwise.
+  const sameStateAsCompany = (customer) => {
+    const companyState = (useAuthStore.getState().tenant?.address?.state || '').trim().toLowerCase();
+    const customerState = (customer.billingAddress?.state || customer.state || '').trim().toLowerCase();
+    return !companyState || !customerState || companyState === customerState;
+  };
+
   const handleCustomerSelect = (customer) => {
     setFormData({
       ...formData,
       customer: customer._id,
       customerName: customer.name,
-      taxType: customer.state?.toLowerCase() === 'delhi' ? 'gst' : 'igst',
+      taxType: sameStateAsCompany(customer) ? 'gst' : 'igst',
     });
     setShowCustomerDropdown(false);
     setCustomerSearch('');
@@ -297,6 +305,8 @@ const InvoiceForm = () => {
                         setShowCustomerDropdown(true);
                       }}
                       onFocus={() => setShowCustomerDropdown(true)}
+                      // close when clicking elsewhere (delay lets a click on a list item register first)
+                      onBlur={() => setTimeout(() => setShowCustomerDropdown(false), 200)}
                       placeholder="Search customers..."
                       className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
                       autoComplete="off"
@@ -342,6 +352,8 @@ const InvoiceForm = () => {
                         setShowProductDropdown(true);
                       }}
                       onFocus={() => setShowProductDropdown(true)}
+                      // close when clicking elsewhere (delay lets a click on a list item register first)
+                      onBlur={() => setTimeout(() => setShowProductDropdown(false), 200)}
                       placeholder="Search products..."
                       className="w-48 sm:w-64 px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors text-sm"
                       aria-label="Search products to add"

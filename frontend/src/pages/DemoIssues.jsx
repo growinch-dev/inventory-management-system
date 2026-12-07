@@ -160,7 +160,7 @@ const DemoIssues = () => {
       ),
     },
     {
-      header: 'Hospital',
+      header: 'Customer',
       accessorKey: 'hospital.name',
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
@@ -263,8 +263,8 @@ const DemoIssues = () => {
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
       <PageHeader
-        title="Demo Instruments"
-        subtitle="Track demo equipment issued to hospitals"
+        title="Samples & Trials"
+        subtitle="Track samples and trial stock given to customers"
         actions={
           <Button onClick={() => navigate('/demo-issues/new')} icon={Plus}>
             New Demo Issue
@@ -334,7 +334,7 @@ const DemoIssues = () => {
                   type="text"
                   value={filters.search}
                   onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
-                  placeholder="Search by issue number, hospital..."
+                  placeholder="Search by issue number, customer..."
                   className="input pl-10 w-full"
                 />
               </div>

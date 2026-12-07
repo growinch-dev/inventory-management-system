@@ -759,7 +759,7 @@ exports.createFromDemoIssue = async (req, res, next) => {
       items,
       expectedReturnDate: demoIssue.expectedReturnDate,
       transportDetails,
-      purpose: `Demo instruments for ${demoIssue.hospital.name}`,
+      purpose: `Samples / trial items for ${demoIssue.hospital.name}`,
       preparedBy: req.user.id,
       createdBy: req.user.id,
       tenant: req.user.tenant,

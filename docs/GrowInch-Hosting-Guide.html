@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GrowInch Hosting Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Layout: one reading column + sticky contents/progress rail; steps are a real sequence, numbered across the whole install. */
+  :root {
+    --bg: #F5F7FA; --surface: #FFFFFF; --fg: #15202C; --muted: #5B6878; --line: #DAE1EA;
+    --accent: #1F6FD1; --accent-soft: #E6F0FC; --leaf: #3F9A17; --leaf-soft: #E9F5E1;
+    --warn: #9A5600; --warn-soft: #FFF3DD; --code: #EDF1F6; --office: #6B3FD1; --office-soft: #F0EAFC;
+    --font-display: "Segoe UI Semibold", "Segoe UI", system-ui, sans-serif;
+    --font-body: "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-mono: Consolas, "Cascadia Mono", "Courier New", monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0F151C; --surface: #161F29; --fg: #E5EBF2; --muted: #9AA7B6; --line: #283544;
+      --accent: #6CA9F0; --accent-soft: #1A2A3D; --leaf: #7FCB52; --leaf-soft: #1B2B15;
+      --warn: #F1B259; --warn-soft: #2E2413; --code: #1D2833; --office: #B49BF5; --office-soft: #251D3A; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0F151C; --surface: #161F29; --fg: #E5EBF2; --muted: #9AA7B6; --line: #283544;
+    --accent: #6CA9F0; --accent-soft: #1A2A3D; --leaf: #7FCB52; --leaf-soft: #1B2B15;
+    --warn: #F1B259; --warn-soft: #2E2413; --code: #1D2833; --office: #B49BF5; --office-soft: #251D3A; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15.5px/1.6 var(--font-body);
+         padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
+  h1, h2, h3 { font-family: var(--font-display); line-height: 1.25; margin: 0; text-wrap: balance; }
+  h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); font-weight: 700; letter-spacing: -0.01em; }
+  h2 { font-size: 1.45rem; font-weight: 650; }
+  h3 { font-size: 1.05rem; font-weight: 650; }
+  p { margin: 0; }
+  a { color: var(--accent); }
+  code { font-family: var(--font-mono); font-size: 0.9em; background: var(--code); padding: 0.1em 0.4em; border-radius: 4px; word-break: break-word; }
+  b { font-weight: 650; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+  header.doc { max-width: 1120px; margin: 0 auto 34px; display: grid; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--muted); font-weight: 600; }
+  .brand svg { width: 30px; height: 30px; }
+  .lede { color: var(--muted); max-width: 70ch; font-size: 1.05rem; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 0.88rem; color: var(--muted); }
+  .meta b { color: var(--fg); }
+
+  .wrap { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; }
+  @media (max-width: 880px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 24px; } .rail { position: static !important; } }
+  .rail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 18px); align-self: start; display: grid; gap: 14px; }
+  .progress { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; }
+  .lbl { font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 650; }
+  .bar { height: 6px; background: var(--code); border-radius: 99px; overflow: hidden; }
+  .bar span { display: block; height: 100%; width: 0; background: var(--leaf); transition: width .3s; }
+  .count { font-family: var(--font-mono); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+  .reset { justify-self: start; background: none; border: 0; padding: 0; color: var(--muted); font: inherit; font-size: 0.82rem; text-decoration: underline; cursor: pointer; }
+  nav.toc { display: grid; gap: 1px; font-size: 0.9rem; }
+  nav.toc a { color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; }
+  nav.toc a:hover { color: var(--fg); background: var(--surface); }
+  nav.toc a.done { color: var(--leaf); }
+  nav.toc .grp { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 10px 10px 2px; font-weight: 650; }
+
+  main { display: grid; gap: 46px; min-width: 0; }
+  section.part { display: grid; gap: 16px; scroll-margin-top: 20px; }
+  .part-head { display: grid; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .who { font-size: 0.76rem; letter-spacing: 0.07em; text-transform: uppercase; font-weight: 650; color: var(--accent); }
+  .who.office { color: var(--office); }
+  .part-head p { color: var(--muted); max-width: 70ch; }
+
+  ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; counter-reset: step var(--start, 0); }
+  ol.steps > li { counter-increment: step; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px 18px 64px; position: relative; display: grid; gap: 10px; min-width: 0; }
+  ol.steps > li::before { content: counter(step); position: absolute; left: 18px; top: 16px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 0.92rem; background: var(--accent-soft); color: var(--accent); }
+  ol.steps.office > li::before { background: var(--office-soft); color: var(--office); }
+  ol.steps > li.checked { border-color: color-mix(in srgb, var(--leaf) 45%, var(--line)); }
+  ol.steps > li.checked::before { content: "✓"; background: var(--leaf-soft); color: var(--leaf); }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .top h3 { padding-top: 3px; }
+  .tick { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--muted); cursor: pointer; white-space: nowrap; user-select: none; }
+  .tick input { width: 17px; height: 17px; accent-color: var(--leaf); cursor: pointer; }
+  ol.steps ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+  ol.steps p, ol.steps li li { max-width: 72ch; }
+  .result { font-size: 0.92rem; color: var(--muted); }
+  .result b { color: var(--leaf); }
+  .note, .warn { border-radius: 8px; padding: 10px 14px; font-size: 0.92rem; max-width: 76ch; }
+  .note { background: var(--accent-soft); }
+  .warn { background: var(--warn-soft); }
+  .warn b:first-child { color: var(--warn); }
+
+  .cmd { display: flex; background: var(--code); border-radius: 8px; overflow: hidden; max-width: 100%; }
+  .cmd pre { margin: 0; padding: 10px 14px; font: 0.88rem var(--font-mono); overflow-x: auto; flex: 1; min-width: 0; white-space: pre; }
+  .cmd button { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--muted); font: 600 0.8rem var(--font-body); padding: 0 14px; cursor: pointer; }
+  .cmd button:hover { color: var(--fg); }
+
+  .tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.92rem; min-width: 560px; }
+  th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); background: var(--bg); font-weight: 650; }
+  tr:last-child td { border-bottom: 0; }
+  td code { white-space: nowrap; }
+
+  .diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; }
+  .diagram svg { min-width: 620px; width: 100%; height: auto; display: block; font-family: var(--font-body); }
+  .d-box { fill: var(--surface); stroke: var(--line); }
+  .d-zone { fill: var(--accent-soft); stroke: var(--accent); }
+  .d-office { fill: var(--office-soft); stroke: var(--office); }
+  .d-app { fill: var(--surface); stroke: var(--leaf); }
+  .d-t { fill: var(--fg); font-size: 14px; font-weight: 600; }
+  .d-s { fill: var(--muted); font-size: 12px; }
+  .d-z { fill: var(--accent); font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+  .d-zo { fill: var(--office); font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+  .d-line { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+
+  .tree { font: 0.86rem/1.7 var(--font-mono); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; overflow-x: auto; white-space: pre; }
+  .tree .c { color: var(--muted); }
+  footer { max-width: 1120px; margin: 48px auto 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .bar span { transition: none; } }
+</style>
+</head>
+<body>
+<header class="doc">
+  <div class="brand">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M30 8h-6C14 8 8 15 8 24v20h9V24c0-6 3-8 8-8h5z" fill="#1F6FD1"/><rect x="38" y="8" width="9" height="9" fill="#1F6FD1"/><path d="M17 52v-8h21V30l9-4v26z" fill="#4DA81E"/></svg>
+    GrowInch Inventory
+  </div>
+  <h1>Hosting &amp; Installation Guide</h1>
+  <p class="lede">How to host GrowInch Inventory at a client: the database (MongoDB) and server run on the client's own computer, users install the GrowInch Inventory app from the MSI, and the installation is unlocked with a GrowInch licence.</p>
+  <div class="meta"><span>Version <b>1.0.3</b></span><span>Time at the client <b>about 40 minutes</b></span><span>Internet <b>only to download MongoDB</b></span></div>
+</header>
+
+<div class="wrap">
+  <aside class="rail" aria-label="Progress and contents">
+    <div class="progress">
+      <span class="lbl">Your progress</span>
+      <div class="bar" aria-hidden="true"><span id="bar"></span></div>
+      <span class="count" id="count">0 steps done</span>
+      <button class="reset" id="reset" type="button">Clear ticks</button>
+    </div>
+    <nav class="toc">
+      <a href="#overview">How it fits together</a>
+      <a href="#release">What is in the release</a>
+      <span class="grp">At the client</span>
+      <a href="#mongo" data-part="mongo">1 · Install MongoDB</a>
+      <a href="#server" data-part="server">2 · Set up the server</a>
+      <a href="#app" data-part="app">3 · App and licence</a>
+      <a href="#lan" data-part="lan">4 · Other office PCs</a>
+      <a href="#check" data-part="check">5 · Final check</a>
+      <span class="grp">GrowInch office</span>
+      <a href="#licence" data-part="licence">Issue a licence</a>
+      <a href="#modules">Super admin &amp; modules</a>
+      <a href="#build" data-part="build">Build a release</a>
+      <span class="grp">Reference</span>
+      <a href="#daily">Daily use &amp; scripts</a>
+      <a href="#seed">Database seed</a>
+      <a href="#update">Updating &amp; moving</a>
+      <a href="#settings">Settings</a>
+      <a href="#trouble">Troubleshooting</a>
+    </nav>
+  </aside>
+
+  <main>
+    <section class="part" id="overview">
+      <div class="part-head">
+        <h2>How it fits together</h2>
+        <p>One computer at the client is the <b>server</b>: it runs MongoDB and the GrowInch server and holds all the data. Everyone, including the person at the server, uses the <b>GrowInch Inventory</b> app. GrowInch creates the licence key in its own office.</p>
+      </div>
+      <div class="diagram">
+        <svg viewBox="0 0 820 290" role="img" aria-label="Client server computer runs MongoDB and the GrowInch server on port 8080; GrowInch Inventory apps connect to it; GrowInch office issues a licence key for the server's Machine ID">
+          <rect class="d-zone" x="10" y="10" width="500" height="270" rx="12" stroke-width="1.5"/>
+          <text class="d-z" x="30" y="38">CLIENT · SERVER COMPUTER</text>
+          <rect class="d-box" x="30" y="60" width="200" height="66" rx="8"/>
+          <text class="d-t" x="130" y="88" text-anchor="middle">MongoDB</text>
+          <text class="d-s" x="130" y="108" text-anchor="middle">database · Windows service</text>
+          <rect class="d-box" x="290" y="60" width="200" height="66" rx="8"/>
+          <text class="d-t" x="390" y="88" text-anchor="middle">GrowInch Server</text>
+          <text class="d-s" x="390" y="108" text-anchor="middle">localhost:8080 · licence check</text>
+          <line class="d-line" x1="232" y1="93" x2="288" y2="93"/>
+          <rect class="d-app" x="290" y="190" width="200" height="60" rx="8" stroke-width="1.5"/>
+          <text class="d-t" x="390" y="216" text-anchor="middle">GrowInch Inventory app</text>
+          <text class="d-s" x="390" y="235" text-anchor="middle">installed from MSI</text>
+          <line class="d-line" x1="390" y1="128" x2="390" y2="188"/>
+          <rect class="d-app" x="600" y="30" width="200" height="56" rx="8" stroke-width="1.5"/>
+          <text class="d-t" x="700" y="55" text-anchor="middle">Office PC</text>
+          <text class="d-s" x="700" y="73" text-anchor="middle">GrowInch Inventory app</text>
+          <path class="d-line" d="M492 93 C 545 93, 545 58, 598 58" stroke-dasharray="5 4"/>
+          <text class="d-s" x="548" y="118" text-anchor="middle">office Wi-Fi</text>
+          <rect class="d-office" x="600" y="170" width="200" height="100" rx="10" stroke-width="1.5"/>
+          <text class="d-zo" x="700" y="196" text-anchor="middle">GROWINCH OFFICE</text>
+          <text class="d-t" x="700" y="222" text-anchor="middle">License Generator</text>
+          <text class="d-s" x="700" y="242" text-anchor="middle">Machine ID in → licence key out</text>
+          <path class="d-line" d="M598 220 C 550 220, 550 220, 492 220" stroke-dasharray="2 4"/>
+          <text class="d-s" x="545" y="208" text-anchor="middle">licence key</text>
+        </svg>
+      </div>
+    </section>
+
+    <section class="part" id="release">
+      <div class="part-head">
+        <h2>What is in the release</h2>
+        <p>The release folder (<code>F:\GrowInch\inventory final bulid</code>) contains everything. Only the first two folders go to a client.</p>
+      </div>
+      <div class="tree"><span>inventory final bulid\</span>
+├─ 1-Server\
+│  ├─ GrowInch-Server-1.0.3.zip      <span class="c">→ copy to the client's server computer</span>
+│  └─ GrowInch-Server\               <span class="c">  (same content, unzipped)</span>
+├─ 2-App-Installer\
+│  └─ GrowInch-Inventory-Setup-1.0.3.msi   <span class="c">→ install on every user's PC</span>
+├─ 3-GrowInch-Office-Only\
+│  └─ GrowInch-License-Generator-Setup-1.0.1.msi   <span class="c">→ GrowInch office only, never to clients</span>
+├─ GrowInch-License-Keys (KEEP SECRET)\   <span class="c">→ licence signing key, never to clients</span>
+└─ GrowInch-Hosting-Guide.html       <span class="c">→ this guide</span></div>
+      <p class="note">The server package already contains Node.js, the server and the app screens. At the client you only install <b>MongoDB</b>; nothing else needs downloading or building.</p>
+    </section>
+
+    <!-- ========================= CLIENT ========================= -->
+    <section class="part" id="mongo" data-part>
+      <div class="part-head">
+        <span class="who">At the client · server computer</span>
+        <h2>1 · Install MongoDB</h2>
+        <p>Server computer needs: Windows 10/11 64-bit, 8 GB RAM, 10 GB free disk, an administrator login.</p>
+      </div>
+      <ol class="steps" style="--start:0">
+        <li data-step="m1">
+          <div class="top"><h3>Install MongoDB Community Server</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <ul>
+            <li>Open <a href="https://www.mongodb.com/try/download/community" target="_blank" rel="noopener">mongodb.com/try/download/community</a> → Platform <b>Windows</b>, Package <b>msi</b> → <b>Download</b>.</li>
+            <li>Run it → accept the licence → choose <b>Complete</b>.</li>
+            <li>On <b>Service Configuration</b> keep <b>Install MongoD as a Service</b> ticked and the other settings as they are.</li>
+            <li>Untick <b>Install MongoDB Compass</b> (not needed) → <b>Install</b> → <b>Finish</b>.</li>
+          </ul>
+          <p class="warn"><b>Important:</b> "Install MongoD as a Service" must stay ticked. It starts the database with Windows.</p>
+        </li>
+        <li data-step="m2">
+          <div class="top"><h3>Install MongoDB Database Tools (for backups)</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <ul>
+            <li>Open <a href="https://www.mongodb.com/try/download/database-tools" target="_blank" rel="noopener">mongodb.com/try/download/database-tools</a> → <b>Windows</b>, <b>msi</b> → install with the defaults.</li>
+          </ul>
+        </li>
+      </ol>
+    </section>
+
+    <section class="part" id="server" data-part>
+      <div class="part-head">
+        <span class="who">At the client · server computer</span>
+        <h2>2 · Set up the GrowInch server</h2>
+        <p>Each script opens a black window. Wait for <b>[OK]</b> or <b>Press any key to continue</b>, then close it.</p>
+      </div>
+      <ol class="steps" style="--start:2">
+        <li data-step="s1">
+          <div class="top"><h3>Copy the server package to C:\GrowInch</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <ul>
+            <li>Copy <code>GrowInch-Server-1.0.3.zip</code> to the computer.</li>
+            <li>Right-click → <b>Extract All…</b> → type <code>C:\GrowInch</code> → <b>Extract</b>.</li>
+          </ul>
+          <p class="result">You see <b>backend</b>, <b>frontend</b>, <b>node</b>, <b>windows</b> and <b>START HERE.txt</b> in <code>C:\GrowInch</code>.</p>
+          <p class="note">Use <code>C:\GrowInch</code>. Do not run it from the Desktop, Downloads or a pen drive.</p>
+        </li>
+        <li data-step="s2">
+          <div class="top"><h3>Run setup</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <div class="cmd"><pre>C:\GrowInch\windows\1-SETUP.bat</pre><button type="button" data-copy="C:\GrowInch\windows\1-SETUP.bat">Copy</button></div>
+          <p>Checks MongoDB and creates the server settings file (<code>backend\.env.laptop</code>) with a new random security key.</p>
+          <p class="result">Done when it shows <b>Setup complete</b>.</p>
+        </li>
+        <li data-step="s3">
+          <div class="top"><h3>Prepare the database (seed)</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <div class="cmd"><pre>C:\GrowInch\windows\2-SEED-DATABASE.bat</pre><button type="button" data-copy="C:\GrowInch\windows\2-SEED-DATABASE.bat">Copy</button></div>
+          <p>Answer the questions; press Enter to accept a value in [brackets]:</p>
+          <div class="tbl"><table>
+            <thead><tr><th>Question</th><th>Example</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td>Company name</td><td>Sri Murugan Aqua</td><td>Printed on invoices</td></tr>
+              <tr><td>City / State / PIN</td><td>Kovilpatti / Tamil Nadu / 628501</td><td>State decides CGST+SGST or IGST</td></tr>
+              <tr><td>Phone, GST number</td><td>9876543210, 33ABCDE1234F1Z5</td><td>Optional</td></tr>
+              <tr><td>Admin name / email / password</td><td>Ravi Kumar / ravi@company.com</td><td>The company's first login (password at least 8 characters)</td></tr>
+              <tr><td>Create GrowInch super admin?</td><td>y</td><td>GrowInch's own support login, e.g. owner@growinch.com</td></tr>
+              <tr><td>Add sample data?</td><td>n</td><td><b>y</b> only for a demo: adds 2 sample records in every module</td></tr>
+            </tbody>
+          </table></div>
+          <p class="result">Done when it shows <b>✅ Company created</b> … <b>Done.</b> Write the admin email and password down for the client.</p>
+        </li>
+        <li data-step="s4">
+          <div class="top"><h3>Start the server</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <div class="cmd"><pre>C:\GrowInch\windows\3-START-SERVER.bat</pre><button type="button" data-copy="C:\GrowInch\windows\3-START-SERVER.bat">Copy</button></div>
+          <p class="result">Shows <b>[OK] Server is running: http://localhost:8080</b>. It keeps running in the background.</p>
+        </li>
+        <li data-step="s5">
+          <div class="top"><h3>Start automatically + daily backup</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <div class="cmd"><pre>C:\GrowInch\windows\4-ENABLE-AUTOSTART.bat</pre><button type="button" data-copy="C:\GrowInch\windows\4-ENABLE-AUTOSTART.bat">Copy</button></div>
+          <ul>
+            <li>The server starts by itself whenever someone logs in to this computer.</li>
+            <li>The database is backed up every day at 1:00 PM to <code>C:\GrowInch\windows\backups</code> (30 days kept).</li>
+          </ul>
+        </li>
+        <li data-step="s6">
+          <div class="top"><h3>Never sleep while plugged in</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <p><b>Settings → System → Power &amp; battery → Screen and sleep</b> → <b>When plugged in, put my device to sleep after</b> → <b>Never</b>. A sleeping computer stops GrowInch for everyone.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="part" id="app" data-part>
+      <div class="part-head">
+        <span class="who">At the client · server computer</span>
+        <h2>3 · Install the app and activate the licence</h2>
+      </div>
+      <ol class="steps" style="--start:8">
+        <li data-step="a1">
+          <div class="top"><h3>Install GrowInch Inventory</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <ul>
+            <li>Double-click <code>GrowInch-Inventory-Setup-1.0.3.msi</code> → <b>Next → Install → Finish</b>.</li>
+            <li>If Windows says <b>Windows protected your PC</b>: <b>More info → Run anyway</b>.</li>
+          </ul>
+          <p class="result">A <b>GrowInch Inventory</b> icon appears on the desktop and in the Start menu.</p>
+        </li>
+        <li data-step="a2">
+          <div class="top"><h3>Connect the app</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <p>Open <b>GrowInch Inventory</b> → keep <code>http://localhost:8080</code> → <b>Connect</b>.</p>
+          <p class="result">The screen <b>Activate GrowInch Inventory</b> appears with a <b>Machine ID</b>, e.g. <code>88A2-4408-EC41-F3F5</code>.</p>
+        </li>
+        <li data-step="a3">
+          <div class="top"><h3>Get the licence key from GrowInch</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <ul>
+            <li>Click <b>Copy</b> next to the Machine ID and send it to GrowInch (WhatsApp / email) with the company name.</li>
+            <li>GrowInch replies with a licence key (text starting <code>GI1.</code>) or a <code>.lic</code> file. See <a href="#licence">Issue a licence</a>.</li>
+          </ul>
+        </li>
+        <li data-step="a4">
+          <div class="top"><h3>Activate the licence</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <ul>
+            <li>Paste the key into <b>Licence key</b>, or click <b>Open .lic file</b> and choose the file.</li>
+            <li>Click <b>Activate licence</b>.</li>
+          </ul>
+          <p class="result">The sign-in form appears with <b>Licensed to &lt;company&gt; · valid until …</b> under it.</p>
+        </li>
+        <li data-step="a5">
+          <div class="top"><h3>Sign in and finish the company setup</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <ul>
+            <li>Sign in with the admin email and password from step 5.</li>
+            <li><b>Settings → Company</b>: check address and GST, add bank details and invoice prefix → save.</li>
+            <li><b>Users</b>: add a login for each person. Products, customers and opening stock can be loaded from Excel with <b>Import</b>.</li>
+          </ul>
+        </li>
+      </ol>
+    </section>
+
+    <section class="part" id="lan" data-part>
+      <div class="part-head">
+        <span class="who">At the client · only if more computers use GrowInch</span>
+        <h2>4 · Connect other office computers</h2>
+        <p>All computers must be on the same office Wi-Fi or network as the server.</p>
+      </div>
+      <ol class="steps" style="--start:13">
+        <li data-step="l1">
+          <div class="top"><h3>Allow network access (server computer)</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <ul>
+            <li><b>Settings → Network &amp; internet → Wi-Fi</b> (or Ethernet) → the connected network → <b>Private network</b>.</li>
+            <li>Run <code>C:\GrowInch\windows\ALLOW-NETWORK-ACCESS.bat</code> → <b>Yes</b> for administrator.</li>
+            <li>Write down the address it shows, e.g. <code>http://192.168.0.102:8080</code>. Ask the router admin to reserve this IP for the server.</li>
+          </ul>
+        </li>
+        <li data-step="l2">
+          <div class="top"><h3>Install the app on each office PC</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <ul>
+            <li>Install <code>GrowInch-Inventory-Setup-1.0.3.msi</code>.</li>
+            <li>Open the app → type the server address (e.g. <code>192.168.0.102:8080</code>) → <b>Test connection</b> → <b>Connect</b> → sign in.</li>
+          </ul>
+          <p class="note">One licence covers the server; office PCs do not need their own. The licence may limit how many <b>users</b> can be created.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="part" id="check" data-part>
+      <div class="part-head">
+        <span class="who">At the client · before you leave</span>
+        <h2>5 · Final check</h2>
+      </div>
+      <ol class="steps" style="--start:15">
+        <li data-step="c1">
+          <div class="top"><h3>Restart test</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <p>Restart the server computer, log in to Windows, wait one minute, open GrowInch Inventory. The sign-in screen should appear without starting anything by hand.</p>
+        </li>
+        <li data-step="c2">
+          <div class="top"><h3>Backup test</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <div class="cmd"><pre>C:\GrowInch\windows\BACKUP-DATABASE.bat</pre><button type="button" data-copy="C:\GrowInch\windows\BACKUP-DATABASE.bat">Copy</button></div>
+          <p class="result">Shows <b>[OK] Backup saved</b>; a file appears in <code>windows\backups</code>.</p>
+        </li>
+        <li data-step="c3">
+          <div class="top"><h3>Hand over</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <ul>
+            <li>Give the client the admin login, the server address and the licence file.</li>
+            <li>Ask them to copy <code>C:\GrowInch\windows\backups</code> to Google Drive or a pen drive <b>every week</b>.</li>
+          </ul>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ========================= OFFICE ========================= -->
+    <section class="part" id="licence" data-part>
+      <div class="part-head">
+        <span class="who office">GrowInch office only</span>
+        <h2>Issue a licence</h2>
+        <p>Licence keys are created with the <b>GrowInch License Generator</b>, signed with GrowInch's private key. They cannot be forged or edited, and each key works only on the computer whose Machine ID it contains.</p>
+      </div>
+      <ol class="steps office" style="--start:0">
+        <li data-step="g1">
+          <div class="top"><h3>Install the License Generator (once)</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <ul>
+            <li>On a GrowInch office PC, install <code>3-GrowInch-Office-Only\GrowInch-License-Generator-Setup-1.0.1.msi</code>.</li>
+            <li>Open it → <b>Select private key file…</b> → choose <code>GrowInch-License-Keys (KEEP SECRET)\growinch-license-private.pem</code>.</li>
+          </ul>
+          <p class="result">The top right shows <b>Key loaded · 79FA-A448-CE6B-CC5F</b>. The key is remembered on that PC.</p>
+          <p class="warn"><b>Keep the private key secret.</b> Anyone who has it can create licences. Keep two backup copies (encrypted pen drive, password manager). Never send it to a client.</p>
+        </li>
+        <li data-step="g2">
+          <div class="top"><h3>Create the licence</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <ul>
+            <li><b>Create licence</b> tab: customer name, email, the <b>Machine ID</b> the client sent.</li>
+            <li><b>Valid for</b>: 1 year, 2 years, 3 months (trial), lifetime or a date. <b>Users allowed</b>: 0 = unlimited.</li>
+            <li>Click <b>Generate licence</b>.</li>
+          </ul>
+        </li>
+        <li data-step="g3">
+          <div class="top"><h3>Send it to the client</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <ul>
+            <li><b>Copy key</b> and paste it into WhatsApp/email, or <b>Save .lic file…</b> and send the file.</li>
+            <li>Every licence is listed under <b>Issued licences</b>. <b>Check a key</b> shows the details of any key a client sends back.</li>
+          </ul>
+        </li>
+      </ol>
+      <div class="tbl"><table>
+        <thead><tr><th>Situation</th><th>What to do</th></tr></thead>
+        <tbody>
+          <tr><td>Renewal</td><td>Create a new licence for the same Machine ID; the client opens the <b>Licence</b> link under the sign-in form and activates it.</td></tr>
+          <tr><td>Client buys more users</td><td>New licence with a higher <b>Users allowed</b>; activate it the same way.</td></tr>
+          <tr><td>Client replaces the server computer</td><td>The new computer has a new Machine ID: issue a new licence for it (after moving the data with a backup/restore).</td></tr>
+          <tr><td>Licence expires</td><td>Nobody can sign in until a new licence is activated. Data is kept. The sign-in page warns 30 days before expiry.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="part" id="modules">
+      <div class="part-head">
+        <span class="who office">GrowInch super admin</span>
+        <h2>Super admin: company data and modules</h2>
+        <p><b>Super admin</b> = GrowInch (you). Sees every company, can open any company's data and decides which modules each company gets.
+        <b>Admin</b> = the company's owner login. Manages only their own company: its data, users (managers / staff) and settings.
+        <b>Manager / Staff</b> = the company's employees, limited by the permissions their admin gives them.</p>
+      </div>
+      <ol class="steps office" style="--start:0">
+        <li><div class="top"><h3>See a company's data</h3></div>
+          <ul>
+            <li>Sign in as the <b>super admin</b>. At the top of every screen there is a <b>Viewing</b> box with a company name.</li>
+            <li>Pick a company there (or <b>Platform → Organizations → View data</b> on its card). Dashboard, Products, Sales, Reports and every other screen then show that company's data.</li>
+            <li>Anything you add or change while viewing is saved in that company.</li>
+          </ul>
+        </li>
+        <li><div class="top"><h3>Switch modules on or off for a company</h3></div>
+          <ul>
+            <li><b>Platform → Organizations</b> → on the company's card press <b>Modules</b>.</li>
+            <li>Flip any switch: Products, Raw Materials, Categories, Customers, Vendors, Warehouses &amp; Transfers, Purchases, Production, Sales, Delivery Challans, POS, Stock Movements, Labels &amp; QR, Expenses, Payments, Receipts, Investments, Salary Payments, Reports.</li>
+            <li>A switched-off module disappears for that company's <b>admin, managers and staff</b> within a few seconds (no sign-out needed). Its pages cannot be opened and the server refuses to save in it.</li>
+            <li>New companies start with everything on except <b>Warehouses &amp; Transfers</b> and <b>Labels &amp; QR</b>.</li>
+          </ul>
+        </li>
+      </ol>
+    </section>
+
+    <section class="part" id="build" data-part>
+      <div class="part-head">
+        <span class="who office">GrowInch office only</span>
+        <h2>Build a release</h2>
+        <p>Run on the GrowInch development PC (with Node.js and the GrowInch source code) whenever there is a new version.</p>
+      </div>
+      <ol class="steps office" style="--start:3">
+        <li data-step="b1">
+          <div class="top"><h3>Set the version (when the app changes)</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <p>Change <code>"version"</code> in <code>desktop\package.json</code> (and in <code>license-generator\package.json</code> if it changed).</p>
+        </li>
+        <li data-step="b2">
+          <div class="top"><h3>Build everything</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <div class="cmd"><pre>windows\BUILD-RELEASE.bat</pre><button type="button" data-copy="windows\BUILD-RELEASE.bat">Copy</button></div>
+          <p>Builds the app screens, both MSIs and the server package (with Node.js and all server libraries) into <code>F:\GrowInch\inventory final bulid</code>. The build checks that no settings files or private keys end up in the server package.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ========================= REFERENCE ========================= -->
+    <section class="part" id="daily">
+      <div class="part-head"><h2>Daily use &amp; scripts</h2><p>All scripts are in <code>C:\GrowInch\windows</code> on the server computer.</p></div>
+      <div class="tbl"><table>
+        <thead><tr><th>Script</th><th>When to use it</th></tr></thead>
+        <tbody>
+          <tr><td><code>1-SETUP.bat</code></td><td>First installation, and after every update</td></tr>
+          <tr><td><code>2-SEED-DATABASE.bat</code></td><td>First installation: company, admin login, categories, Main Warehouse, optional sample data</td></tr>
+          <tr><td><code>3-START-SERVER.bat</code></td><td>Start the server (and open the app). Use it if the app says it can't reach the server</td></tr>
+          <tr><td><code>4-ENABLE-AUTOSTART.bat</code> / <code>4-DISABLE-AUTOSTART.bat</code></td><td>Turn automatic start and daily backup on / off</td></tr>
+          <tr><td><code>5-STOP-SERVER.bat</code></td><td>Stop the server</td></tr>
+          <tr><td><code>BACKUP-DATABASE.bat</code></td><td>Back up now (also runs daily at 1 PM)</td></tr>
+          <tr><td><code>RESTORE-DATABASE.bat</code></td><td>Restore a backup: type the file name, then <code>YES</code></td></tr>
+          <tr><td><code>EMPTY-DATABASE.bat</code></td><td>Delete <b>all</b> data to start fresh: takes a backup, then type <code>DELETE</code>. Keeps the licence and the GrowInch super admin login. Offers to create a new company at the end.</td></tr>
+          <tr><td><code>ALLOW-NETWORK-ACCESS.bat</code></td><td>Let other office computers connect</td></tr>
+          <tr><td><code>CREATE-SUPERADMIN.bat</code></td><td>Create or reset the GrowInch super admin login</td></tr>
+          <tr><td><code>COPY-DATA-FROM-OLD-DATABASE.bat</code></td><td>Copy data from another GrowInch database</td></tr>
+          <tr><td><code>logs\server.log</code></td><td>Server messages and errors</td></tr>
+          <tr><td>App menu bar (File / View / Help)</td><td>Shown only when a <b>super admin</b> is signed in. Anyone can press <b>Ctrl+Shift+S</b> to change the server address, and <b>F5</b> to reload.</td></tr>
+        </tbody>
+      </table></div>
+      <p class="warn"><b>Backups:</b> everything is on one computer. If it is lost or the disk fails, the weekly copy of the backups folder is the only copy of the data.</p>
+    </section>
+
+    <section class="part" id="seed">
+      <div class="part-head"><h2>Database seed</h2><p><code>2-SEED-DATABASE.bat</code> runs <code>backend\src\seeds\seedInitialSetup.js</code>. It is safe to run again: existing records are kept, nothing is duplicated.</p></div>
+      <div class="tbl"><table>
+        <thead><tr><th>What it creates</th><th>Details</th></tr></thead>
+        <tbody>
+          <tr><td>All tables (collections) and indexes</td><td>24 tables: products, customers, invoices, stock movements, users…</td></tr>
+          <tr><td>Company</td><td>Name, address, phone, GST; full plan (no trial, no usage limits)</td></tr>
+          <tr><td>Admin login</td><td>Owner of the company, role admin</td></tr>
+          <tr><td>Categories</td><td>15 defaults: packaged water 250ml–20L cans, preforms, caps, labels, packaging, chemicals, filters, other</td></tr>
+          <tr><td>Main Warehouse</td><td>Code <code>MAIN</code>, set as default</td></tr>
+          <tr><td>Super admin (optional)</td><td>GrowInch support login, sees all companies</td></tr>
+          <tr><td>Sample data (optional)</td><td>2 records in every module (products, raw materials, customers, vendors, POs, production, invoices, payments, challans, transfers, expenses…), codes start with <code>DEMO-</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>Without questions (for scripted installs), from <code>C:\GrowInch\backend</code>:</p>
+      <div class="cmd"><pre>set ENV_FILE=.env.laptop
+set COMPANY_NAME=Sri Murugan Aqua
+set COMPANY_CITY=Kovilpatti
+set COMPANY_STATE=Tamil Nadu
+set ADMIN_NAME=Ravi Kumar
+set ADMIN_EMAIL=ravi@company.com
+set ADMIN_PASSWORD=ChangeMe@2026
+..\node\node.exe src\seeds\seedInitialSetup.js</pre><button type="button" data-copy-pre>Copy</button></div>
+    </section>
+
+    <section class="part" id="update">
+      <div class="part-head"><h2>Updating &amp; moving</h2></div>
+      <ol class="steps" style="--start:0">
+        <li><div class="top"><h3>Update to a new version</h3></div>
+          <ul>
+            <li><code>5-STOP-SERVER.bat</code>, then <code>BACKUP-DATABASE.bat</code>.</li>
+            <li>Extract the new <code>GrowInch-Server-x.y.z.zip</code> into <code>C:\GrowInch</code> → <b>Replace</b>. Settings (<code>.env.laptop</code>), logs, backups and the licence are kept.</li>
+            <li><code>1-SETUP.bat</code> → <code>3-START-SERVER.bat</code>.</li>
+            <li>Office PCs need nothing: the app loads its screens from the server. Install a new MSI only when told the desktop app changed.</li>
+          </ul>
+        </li>
+        <li><div class="top"><h3>Move to a new server computer</h3></div>
+          <ul>
+            <li>Old computer: <code>BACKUP-DATABASE.bat</code>; copy the newest file from <code>windows\backups</code>.</li>
+            <li>New computer: steps 1–7 of this guide (answer the seed with any company; it is replaced), put the backup file in <code>windows\backups</code>, run <code>RESTORE-DATABASE.bat</code>.</li>
+            <li>Send the new Machine ID to GrowInch for a new licence.</li>
+          </ul>
+        </li>
+      </ol>
+    </section>
+
+    <section class="part" id="settings">
+      <div class="part-head"><h2>Settings</h2><p><code>C:\GrowInch\backend\.env.laptop</code>, created by setup. After a change run <code>5-STOP-SERVER.bat</code> and <code>3-START-SERVER.bat</code>.</p></div>
+      <div class="tbl"><table>
+        <thead><tr><th>Setting</th><th>Default</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>PORT</code></td><td><code>8080</code></td><td>Server port (<code>http://localhost:8080</code>)</td></tr>
+          <tr><td><code>MONGODB_URI</code></td><td><code>mongodb://127.0.0.1:27017/growinch-inventory</code></td><td>Local database</td></tr>
+          <tr><td><code>JWT_SECRET</code></td><td>random</td><td>Login security key. Never share; changing it signs everyone out</td></tr>
+          <tr><td><code>LICENSE_REQUIRED</code></td><td><code>true</code></td><td>A GrowInch licence must be active to use the app</td></tr>
+          <tr><td><code>DEFAULT_PLAN</code></td><td><code>enterprise</code></td><td>Every company gets the full plan (no trial or usage limits)</td></tr>
+          <tr><td><code>CLIENT_DIST</code></td><td><code>frontend/dist-desktop</code></td><td>App screens the server delivers</td></tr>
+          <tr><td><code>SMTP_*</code></td><td>empty</td><td>Optional email alerts</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="part" id="trouble">
+      <div class="part-head"><h2>Troubleshooting</h2></div>
+      <div class="tbl"><table>
+        <thead><tr><th>Problem</th><th>Fix</th></tr></thead>
+        <tbody>
+          <tr><td>Setup: "MongoDB is not installed as a Windows service"</td><td>Reinstall MongoDB Community Server with <b>Install MongoD as a Service</b> ticked.</td></tr>
+          <tr><td>Setup: "Node.js was not found"</td><td>The <code>node</code> folder is missing: extract the whole server zip again into <code>C:\GrowInch</code>.</td></tr>
+          <tr><td>App: "Can't reach the GrowInch server"</td><td>On the server run <code>3-START-SERVER.bat</code>, then <b>Retry</b>. Still failing: open <code>windows\logs\server.log</code>.</td></tr>
+          <tr><td>Log mentions <code>27017</code> / ECONNREFUSED</td><td>Database stopped: <b>Win + R</b> → <code>services.msc</code> → <b>MongoDB Server</b> → Start, Startup type <b>Automatic</b>.</td></tr>
+          <tr><td>"This licence is for another computer"</td><td>The key was made for a different Machine ID. Send GrowInch the Machine ID shown on this server's activation screen.</td></tr>
+          <tr><td>"The licence key is not genuine or was changed"</td><td>The key was cut off or edited. Use <b>Open .lic file</b>, or copy the whole key again (it starts with <code>GI1.</code>).</td></tr>
+          <tr><td>"This licence expired on …"</td><td>Ask GrowInch for a renewal key and activate it.</td></tr>
+          <tr><td>"Your GrowInch licence allows N users"</td><td>Deactivate an unused user, or ask GrowInch for a licence with more users.</td></tr>
+          <tr><td>Need to change the server address in the app</td><td>Press <b>Ctrl+Shift+S</b> in GrowInch Inventory (the app also shows this screen by itself when it cannot reach the server).</td></tr>
+          <tr><td>Port 8080 already used</td><td>Change <code>PORT=</code> in <code>.env.laptop</code> (e.g. 8090), restart the server, update the address in each app.</td></tr>
+          <tr><td>Office PCs can't connect</td><td>Same Wi-Fi? Network set to <b>Private</b>? Run <code>ALLOW-NETWORK-ACCESS.bat</code> again and use the IP it shows.</td></tr>
+          <tr><td>"Windows protected your PC" when installing</td><td><b>More info → Run anyway</b> (the installers are not code-signed).</td></tr>
+          <tr><td>Backup: "Database Tools are not installed"</td><td>Install MongoDB Database Tools (step 2).</td></tr>
+          <tr><td>Forgot the admin password</td><td>Contact GrowInch support (the super admin can help).</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+  </main>
+</div>
+
+<footer>GrowInch Inventory · Hosting &amp; Installation Guide · version 1.0.3</footer>
+
+<script>
+(function () {
+  var KEY = 'growinch-hosting-guide-ticks';
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { saved = {}; }
+  var steps = Array.prototype.slice.call(document.querySelectorAll('li[data-step]'));
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} }
+  function refresh() {
+    var done = steps.filter(function (li) { return li.classList.contains('checked'); }).length;
+    document.getElementById('bar').style.width = (steps.length ? done / steps.length * 100 : 0) + '%';
+    document.getElementById('count').textContent = done + ' of ' + steps.length + ' steps done';
+    document.querySelectorAll('section[data-part]').forEach(function (sec) {
+      var items = sec.querySelectorAll('li[data-step]');
+      var all = items.length && Array.prototype.every.call(items, function (li) { return li.classList.contains('checked'); });
+      var link = document.querySelector('nav.toc a[data-part="' + sec.id + '"]');
+      if (link) link.classList.toggle('done', !!all);
+    });
+  }
+  steps.forEach(function (li) {
+    var box = li.querySelector('input[type="checkbox"]');
+    if (!box) return;
+    box.id = 'tick-' + li.dataset.step;
+    box.checked = !!saved[li.dataset.step];
+    li.classList.toggle('checked', box.checked);
+    box.addEventListener('change', function () { saved[li.dataset.step] = box.checked; li.classList.toggle('checked', box.checked); persist(); refresh(); });
+  });
+  document.getElementById('reset').addEventListener('click', function () {
+    saved = {}; persist();
+    steps.forEach(function (li) { var b = li.querySelector('input'); if (b) b.checked = false; li.classList.remove('checked'); });
+    refresh();
+  });
+  document.querySelectorAll('.cmd button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var pre = btn.parentNode.querySelector('pre');
+      var text = btn.getAttribute('data-copy') || pre.textContent;
+      var ok = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1500); };
+      var fallback = function () { var r = document.createRange(); r.selectNodeContents(pre); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = 'Ctrl+C'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback); else fallback();
+    });
+  });
+  refresh();
+})();
+</script>
+</body>
+</html>

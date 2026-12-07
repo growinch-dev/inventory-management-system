@@ -93,9 +93,16 @@ userSchema.methods.getSignedJwtToken = function() {
     },
     process.env.JWT_SECRET,
     {
-      expiresIn: process.env.JWT_EXPIRE,
+      expiresIn: process.env.JWT_EXPIRE || '7d',
     }
   );
 };
+
+// Respect the licensed number of users (client installations only).
+userSchema.pre('validate', async function () {
+  if (this.isNew && this.role !== 'super_admin') {
+    await require('../services/licenseService').assertUserSlot();
+  }
+});
 
 module.exports = mongoose.model('User', userSchema);

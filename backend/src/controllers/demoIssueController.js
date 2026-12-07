@@ -251,7 +251,7 @@ exports.issueDemoItems = async (req, res) => {
           referenceType: 'demo_issue',
           referenceModel: 'DemoIssue',
           referenceId: demoIssue._id,
-          notes: `Demo issued to ${demoIssue.hospital.name}`,
+          notes: `Samples issued to ${demoIssue.hospital.name}`,
           performedBy: req.user._id,
           tenant: req.user.tenant,
         });
@@ -338,7 +338,7 @@ exports.returnDemoItems = async (req, res) => {
               referenceType: 'demo_issue',
               referenceModel: 'DemoIssue',
               referenceId: demoIssue._id,
-              notes: `Returned from demo at ${demoIssue.hospital.name}`,
+              notes: `Samples returned by ${demoIssue.hospital.name}`,
               performedBy: req.user._id,
               tenant: req.user.tenant,
             });

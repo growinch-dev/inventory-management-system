@@ -48,6 +48,13 @@ const tenantSchema = new mongoose.Schema({
     type: String,
     trim: true,
   },
+  // Modules switched on / off per company by the GrowInch super admin
+  // (Platform → Organizations). Hidden from the company while off.
+  // The list lives in config/modules.js.
+  modules: Object.fromEntries(
+    require('../config/modules').MODULES.map((m) => [m.key, { type: Boolean, default: m.defaultOn }])
+  ),
+
   // Shown on invoices ("Bank Details" block)
   bankDetails: {
     bankName: { type: String, trim: true },
@@ -207,6 +214,17 @@ tenantSchema.pre('save', function() {
     // 14-day free trial
     this.subscription.trialEndsAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
     this.subscription.status = 'trialing';
+  }
+});
+
+// On-premise installs (client laptop) set DEFAULT_PLAN=enterprise in backend/.env.laptop:
+// every new company then gets the full plan with no trial expiry or usage limits.
+tenantSchema.pre('save', function() {
+  const plan = process.env.DEFAULT_PLAN;
+  if (this.isNew && plan && plan !== 'free' && this.subscription?.plan === 'free') {
+    this.updateLimitsForPlan(plan);
+    this.subscription.status = 'active';
+    this.subscription.trialEndsAt = undefined;
   }
 });
 
@@ -371,8 +389,6 @@ tenantSchema.statics.resetMonthlyInvoiceCounts = async function() {
 };
 
 // Indexes
-tenantSchema.index({ slug: 1 });
-tenantSchema.index({ email: 1 });
 tenantSchema.index({ owner: 1 });
 tenantSchema.index({ 'subscription.status': 1 });
 tenantSchema.index({ isActive: 1 });

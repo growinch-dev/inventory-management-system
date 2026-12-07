@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link, useLocation, useNavigate, Outlet } from 'react-router-dom';
+import { Link, useLocation, useNavigate, Outlet, Navigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Package,
@@ -29,7 +29,10 @@ import {
   FolderTree,
   UserCog,
   Building2,
+  History,
 } from 'lucide-react';
+import { canOpenPath } from '../utils/modules';
+import CompanySwitcher from '../components/CompanySwitcher';
 import useAuthStore from '../store/authStore';
 import growinchLogo from '../assets/growinch-logo.png';
 import { useLanguage } from '../context/LanguageContext';
@@ -53,7 +56,7 @@ const navigationGroups = [
       { name: 'Categories', href: '/categories', icon: FolderTree },
       { name: 'Customers', href: '/customers', icon: Users },
       { name: 'Vendors', href: '/vendors', icon: Building2 },
-      { name: 'Warehouses', href: '/warehouses', icon: Warehouse },
+      { name: 'Warehouses', href: '/warehouses', icon: Warehouse, module: 'warehouses' },
     ],
   },
   {
@@ -71,9 +74,9 @@ const navigationGroups = [
     id: 'inventory',
     label: 'Inventory',
     items: [
-      { name: 'Stock Movements', href: '/movements', icon: ArrowRightLeft },
-      { name: 'Transfers', href: '/transfers', icon: ArrowRightLeft },
-      { name: 'Labels & QR', href: '/labels', icon: Tags },
+      { name: 'Stock Movements', href: '/movements', icon: History },
+      { name: 'Transfers', href: '/transfers', icon: ArrowRightLeft, module: 'warehouses' },
+      { name: 'Labels & QR', href: '/labels', icon: Tags, module: 'labels' },
     ],
   },
   {
@@ -112,8 +115,27 @@ const DashboardLayout = () => {
   const userMenuRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, tenant, logout } = useAuthStore();
+  const { user, tenant, logout, refreshMe } = useAuthStore();
   const { t } = useLanguage();
+
+  // Pick up module / permission changes made by the super admin: re-check on every
+  // page change and whenever the window comes back into focus (at most every 5 s).
+  const lastRefresh = useRef(0);
+  useEffect(() => {
+    const refresh = () => {
+      if (Date.now() - lastRefresh.current < 5000) return;
+      lastRefresh.current = Date.now();
+      refreshMe?.();
+    };
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, [location.pathname, refreshMe]);
+
+  // Desktop app (GrowInch Inventory): its File/View/Help menu bar is shown only for super admins.
+  useEffect(() => {
+    window.__growinchDesktop?.setUserRole?.(user?.role || null);
+  }, [user?.role]);
 
   // Close user menu when clicking outside
   useEffect(() => {
@@ -203,7 +225,9 @@ const DashboardLayout = () => {
   const filteredNavigationGroups = navigationGroups.map((group) => ({
     ...group,
     items: group.items.filter((item) =>
-      item.superAdminOnly ? user?.role === 'super_admin' : hasPermission(item.href)
+      (item.superAdminOnly ? user?.role === 'super_admin' : hasPermission(item.href)) &&
+      // modules are switched on / off per company by the GrowInch super admin
+      canOpenPath(user, tenant, item.href)
     ),
   })).filter((group) => group.items.length > 0); // Remove empty groups
 
@@ -330,6 +354,8 @@ const DashboardLayout = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            {user?.role === 'super_admin' && <CompanySwitcher />}
+
             <LanguageSwitcher variant="compact" />
 
             <NotificationCenter />
@@ -382,7 +408,8 @@ const DashboardLayout = () => {
 
         {/* Page content */}
         <main className="flex-1 p-4 lg:p-8">
-          <Outlet />
+          {/* a page whose module is switched off for this company goes back to the dashboard */}
+          {canOpenPath(user, tenant, location.pathname) ? <Outlet /> : <Navigate to="/" replace />}
         </main>
 
         {/* Footer */}

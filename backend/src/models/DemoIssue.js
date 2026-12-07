@@ -12,7 +12,7 @@ const demoIssueSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
-  // Customer/Hospital details
+  // Customer details (field is named "hospital" for older data; it holds the customer)
   customer: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Customer',
@@ -280,7 +280,7 @@ demoIssueSchema.pre('validate', async function () {
       this.reminders.push({
         reminderDate: reminder7,
         type: 'upcoming_return',
-        message: `Demo instruments due for return in 7 days`,
+        message: `Sample/trial items due for return in 7 days`,
       });
     }
 
@@ -291,7 +291,7 @@ demoIssueSchema.pre('validate', async function () {
       this.reminders.push({
         reminderDate: reminder3,
         type: 'upcoming_return',
-        message: `Demo instruments due for return in 3 days`,
+        message: `Sample/trial items due for return in 3 days`,
       });
     }
 
@@ -302,7 +302,7 @@ demoIssueSchema.pre('validate', async function () {
       this.reminders.push({
         reminderDate: reminder1,
         type: 'upcoming_return',
-        message: `Demo instruments due for return tomorrow`,
+        message: `Sample/trial items due for return tomorrow`,
       });
     }
   }

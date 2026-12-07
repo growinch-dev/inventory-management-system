@@ -12,7 +12,7 @@ router.use(protect);
 
 router.post('/scan', recordScan);
 router.get('/history', getScanHistory);
-router.post('/bulk-generate', authorize('admin', 'manager'), bulkGenerateQR);
+router.post('/bulk-generate', authorize('admin', 'manager'), require('../middleware/requireModule')('labels', 'Labels & QR'), bulkGenerateQR);
 router.get('/analytics', getScanAnalytics);
 
 module.exports = router;

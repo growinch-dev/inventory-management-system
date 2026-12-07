@@ -61,6 +61,10 @@ const DATE_RANGES = [
   { value: 'all', label: 'All Time' },
 ];
 
+// When switching report tabs, the previous tab's data is briefly still in state;
+// only search lists that really are arrays.
+const asArray = (v) => (Array.isArray(v) ? v : []);
+
 const Reports = () => {
   const { t } = useLanguage();
   const [loading, setLoading] = useState(true);
@@ -545,8 +549,8 @@ const Reports = () => {
     if (!reportData) return null;
     const { summary, byMethod, chequeStatus, outstanding, trend } = reportData;
 
-    const received = summary?.find((s) => s._id === 'received') || { total: 0, count: 0 };
-    const made = summary?.find((s) => s._id === 'made') || { total: 0, count: 0 };
+    const received = asArray(summary).find((s) => s._id === 'received') || { total: 0, count: 0 };
+    const made = asArray(summary).find((s) => s._id === 'made') || { total: 0, count: 0 };
 
     return (
       <>
@@ -741,8 +745,8 @@ const Reports = () => {
     if (!reportData) return null;
     const { byStatus, winRate, emdStatus, upcomingDeadlines, byOrganization } = reportData;
 
-    const won = winRate?.find((w) => w._id === 'won') || { count: 0, value: 0 };
-    const lost = winRate?.find((w) => w._id === 'lost') || { count: 0, value: 0 };
+    const won = asArray(winRate).find((w) => w._id === 'won') || { count: 0, value: 0 };
+    const lost = asArray(winRate).find((w) => w._id === 'lost') || { count: 0, value: 0 };
     const winRatePercent = won.count + lost.count > 0
       ? ((won.count / (won.count + lost.count)) * 100).toFixed(1)
       : 0;
@@ -770,7 +774,7 @@ const Reports = () => {
           />
           <SummaryCard
             title="Pending EMD"
-            value={formatCurrency(emdStatus?.find((e) => e._id === 'submitted')?.totalAmount || 0)}
+            value={formatCurrency(asArray(emdStatus).find((e) => e._id === 'submitted')?.totalAmount || 0)}
             icon={IndianRupee}
             color="amber"
           />
@@ -924,8 +928,8 @@ const Reports = () => {
     if (!reportData) return null;
     const { summary, byReason, trend, topMovedProducts, byUser } = reportData;
 
-    const inMovements = summary?.find((s) => s._id === 'in') || { count: 0, totalQuantity: 0 };
-    const outMovements = summary?.find((s) => s._id === 'out') || { count: 0, totalQuantity: 0 };
+    const inMovements = asArray(summary).find((s) => s._id === 'in') || { count: 0, totalQuantity: 0 };
+    const outMovements = asArray(summary).find((s) => s._id === 'out') || { count: 0, totalQuantity: 0 };
 
     return (
       <>

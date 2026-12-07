@@ -8,8 +8,9 @@ const connectDB = require('./config/db');
 const errorHandler = require('./middleware/errorHandler');
 const { runAlertChecks } = require('./services/notificationService');
 
-// Load env vars
-dotenv.config();
+// Load env vars. ENV_FILE picks another file, e.g. ENV_FILE=.env.laptop for the
+// office/laptop server (see windows/README-WINDOWS.md); default is .env.
+dotenv.config(process.env.ENV_FILE ? { path: path.resolve(process.cwd(), process.env.ENV_FILE) } : undefined);
 
 // Connect to database
 connectDB();
@@ -39,6 +40,11 @@ app.use(cors({
   },
   credentials: true,
 }));
+
+// Licence: status/activation are open; everything else needs a valid licence
+// when LICENSE_REQUIRED=true (client installations).
+app.use('/api/license', require('./routes/license'));
+app.use(require('./services/licenseService').requireLicense);
 
 // Routes
 app.use('/api/auth', require('./routes/auth'));
@@ -81,8 +87,11 @@ app.get('/api/health', (req, res) => {
 });
 
 // Serve the built React client (single-server deployment: local or online).
-// Enabled when SERVE_CLIENT=true or a build exists at ../frontend/dist.
-const clientDist = path.resolve(__dirname, '../../frontend/dist');
+// Enabled when SERVE_CLIENT=true or a build exists. CLIENT_DIST chooses the
+// folder (the laptop server uses frontend/dist-desktop); default frontend/dist.
+const clientDist = process.env.CLIENT_DIST
+  ? path.resolve(__dirname, '../..', process.env.CLIENT_DIST)
+  : path.resolve(__dirname, '../../frontend/dist');
 if (process.env.SERVE_CLIENT === 'true' || fs.existsSync(clientDist)) {
   app.use(express.static(clientDist));
   // SPA fallback: serve index.html for any non-API GET so client-side routing works.

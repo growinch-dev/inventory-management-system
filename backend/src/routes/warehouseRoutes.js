@@ -14,6 +14,9 @@ const { checkLimit, checkFeature } = require('../middleware/limitEnforcement');
 
 // All routes require authentication
 router.use(protect);
+// Creating/changing needs the "warehouses" module (switched on per company by GrowInch).
+const requireModule = require('../middleware/requireModule');
+router.use((req, res, next) => (req.method === 'GET' ? next() : requireModule('warehouses', 'Warehouses')(req, res, next)));
 
 // Get list for dropdowns (before :id route)
 router.get('/list', getWarehouseList);

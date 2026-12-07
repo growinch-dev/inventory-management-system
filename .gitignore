@@ -33,3 +33,16 @@ coverage/
 # Production
 .vercel
 .netlify
+
+# Laptop/desktop build and server data
+dist-desktop/
+windows/logs/
+windows/backups/
+backend/.env.laptop
+release/
+
+# Licence signing keys must never be committed
+*.pem
+.env.*
+!.env.example
+!frontend/.env.desktop

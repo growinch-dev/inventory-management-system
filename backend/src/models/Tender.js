@@ -27,7 +27,7 @@ const tenderSchema = new mongoose.Schema({
     name: { type: String, required: true },
     type: {
       type: String,
-      enum: ['government', 'semi_government', 'private', 'hospital', 'other'],
+      enum: ['government', 'semi_government', 'private', 'institution', 'other'],
       default: 'government'
     },
     address: { type: String },
@@ -221,9 +221,8 @@ const tenderSchema = new mongoose.Schema({
   },
   category: {
     type: String,
-    enum: ['medical_equipment', 'surgical_instruments', 'hospital_furniture',
-           'consumables', 'maintenance', 'other'],
-    default: 'medical_equipment',
+    enum: ['packaged_water', 'water_cans', 'bulk_supply', 'consumables', 'maintenance', 'other'],
+    default: 'packaged_water',
   },
   source: {
     type: String, // gem, cppp, state_portal, direct

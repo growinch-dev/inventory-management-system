@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { authAPI } from '../services/api';
+import { setViewTenant } from '../utils/modules';
 
 const useAuthStore = create(
   persist(
@@ -13,6 +14,7 @@ const useAuthStore = create(
       error: null,
 
       login: async (email, password) => {
+        setViewTenant('');
         set({ isLoading: true, error: null });
         try {
           const response = await authAPI.login({ email, password });
@@ -61,6 +63,7 @@ const useAuthStore = create(
       },
 
       logout: () => {
+        setViewTenant('');
         localStorage.removeItem('token');
         set({
           user: null,
@@ -71,6 +74,20 @@ const useAuthStore = create(
       },
 
       setTenant: (tenant) => set({ tenant }),
+
+      // Quietly re-reads the signed-in user + company (modules, permissions, role)
+      // so changes made by the super admin apply without signing out.
+      refreshMe: async () => {
+        if (!localStorage.getItem('token')) return;
+        try {
+          const response = await authAPI.getMe();
+          if (response.data?.data) {
+            set({ user: response.data.data, tenant: response.data.tenant });
+          }
+        } catch {
+          // network hiccup: keep current data (401 is handled by the api interceptor)
+        }
+      },
 
       checkAuth: async () => {
         const token = localStorage.getItem('token');

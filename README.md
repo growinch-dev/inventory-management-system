@@ -353,27 +353,10 @@ npm run lint
 
 ## Production Deployment
 
-### Backend Deployment (Heroku, Render, Railway, etc.)
+GrowInch runs on the client's own laptop/PC: the server and MongoDB are installed
+locally, and users install the **GrowInch desktop app (MSI)**.
 
-1. **Environment Variables**
-   - Set all variables from `.env` file
-   - Use production MongoDB cluster
-   - Set `NODE_ENV=production`
-
-2. **Build Command**: None required (Node.js app)
-
-3. **Start Command**: `npm start`
-
-### Frontend Deployment (Vercel, Netlify, etc.)
-
-1. **Environment Variables**
-   - Set `VITE_API_URL` to your backend URL
-
-2. **Build Command**: `npm run build`
-
-3. **Output Directory**: `dist`
-
-4. **Install Command**: `npm install`
+See **[DEPLOYMENT-GUIDE.md](DEPLOYMENT-GUIDE.md)** for the full step-by-step guide.
 
 ---
 

@@ -1,3 +1,4 @@
+const { MODULE_KEYS, resolveModules } = require('../config/modules');
 const Tenant = require('../models/Tenant');
 const User = require('../models/User');
 const Invoice = require('../models/Invoice');
@@ -77,6 +78,7 @@ exports.getTenants = async (req, res, next) => {
       createdAt: t.createdAt,
       userCount: u.count || 0,
       subscriptionPlan: t.subscription?.plan,
+      modules: resolveModules(t.modules),
       lastLogin: u.lastLogin || null,
       lastLoginBy: u.lastLoginBy || null,
       lastActivity,
@@ -168,6 +170,23 @@ exports.createTenant = async (req, res, next) => {
         loginUrl: `${base.replace(/\/+$/, '')}/${tenant.slug}`,
       },
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Switch optional modules on/off for a company (super admin)
+// @route   PUT /api/admin/tenants/:id/modules   { <moduleKey>: bool, ... }  (keys: config/modules.js)
+exports.updateTenantModules = async (req, res, next) => {
+  try {
+    const set = {};
+    for (const key of MODULE_KEYS) {
+      if (typeof req.body?.[key] === 'boolean') set[`modules.${key}`] = req.body[key];
+    }
+    if (!Object.keys(set).length) return res.status(400).json({ success: false, message: 'Nothing to change' });
+    const tenant = await Tenant.findByIdAndUpdate(req.params.id, { $set: set }, { new: true }).select('name modules');
+    if (!tenant) return res.status(404).json({ success: false, message: 'Organization not found' });
+    res.status(200).json({ success: true, data: { id: tenant._id, name: tenant.name, modules: resolveModules(tenant.modules) } });
   } catch (error) {
     next(error);
   }

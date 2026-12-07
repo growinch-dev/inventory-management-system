@@ -11,7 +11,8 @@ const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 const path = require('path');
 
-dotenv.config({ path: path.join(__dirname, '../../.env') });
+// ENV_FILE=.env.laptop on client laptops (see windows/CREATE-SUPERADMIN.bat); default backend/.env
+dotenv.config({ path: path.join(__dirname, '../..', process.env.ENV_FILE || '.env') });
 if (process.env.DNS_SERVERS) {
   dns.setServers(process.env.DNS_SERVERS.split(',').map((s) => s.trim()));
 }

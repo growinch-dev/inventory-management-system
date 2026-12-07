@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getViewTenant } from '../utils/modules';
 
 // Relative '/api' by default so the app works on localhost, a LAN IP, or any
 // domain with no rebuild. In dev, Vite proxies '/api' to the backend; in
@@ -20,6 +21,9 @@ api.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    // GrowInch super admin viewing a company's data (ignored by the server for other users)
+    const viewTenant = getViewTenant();
+    if (viewTenant) config.headers['X-Tenant-Id'] = viewTenant;
     return config;
   },
   (error) => {
@@ -31,6 +35,11 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    // Licence missing/expired on this server → the login page shows the activation panel.
+    if (error.response?.status === 403 && error.response?.data?.code === 'LICENSE_REQUIRED') {
+      if (window.location.pathname !== '/login') window.location.href = '/login';
+      return Promise.reject(error);
+    }
     if (error.response?.status === 401) {
       // Don't redirect if already on login page or if it's a login request
       const isLoginPage = window.location.pathname === '/login';
@@ -106,6 +115,8 @@ export const tenantAPI = {
 export const adminAPI = {
   getTenants: () => api.get('/admin/tenants'),
   createTenant: (data) => api.post('/admin/tenants', data),
+  // Optional modules per company: { warehouses?: bool, labels?: bool }
+  updateModules: (id, modules) => api.put(`/admin/tenants/${id}/modules`, modules),
 };
 
 // Production API

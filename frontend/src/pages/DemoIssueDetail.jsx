@@ -148,7 +148,7 @@ const DemoIssueDetail = () => {
       {/* Header */}
       <PageHeader
         title={demoIssue.issueNumber}
-        subtitle={`Demo to ${demoIssue.hospital?.name}`}
+        subtitle={`Samples / trial for ${demoIssue.hospital?.name}`}
         actions={
           <div className="flex gap-2">
             <Button variant="ghost" onClick={() => navigate('/demo-issues')} icon={ArrowLeft}>
@@ -195,10 +195,10 @@ const DemoIssueDetail = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Content */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Hospital Info */}
+          {/* Customer Info */}
           <Card>
             <Card.Content className="p-6">
-              <Card.Title icon={Building2}>Hospital Details</Card.Title>
+              <Card.Title icon={Building2}>Customer Details</Card.Title>
               <div className="grid grid-cols-2 gap-4 mt-4">
                 <div className="col-span-2">
                   <p className="text-lg font-semibold text-secondary">{demoIssue.hospital?.name}</p>
