@@ -18,6 +18,7 @@ import { notificationsAPI } from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 import { Badge } from './ui';
 
+import { loc } from '../utils/country';
 const NotificationCenter = () => {
   const { t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
@@ -169,7 +170,7 @@ const NotificationCenter = () => {
     if (diffMins < 60) return `${diffMins}m ago`;
     if (diffHours < 24) return `${diffHours}h ago`;
     if (diffDays < 7) return `${diffDays}d ago`;
-    return notifDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    return notifDate.toLocaleDateString(loc(), { day: 'numeric', month: 'short' });
   };
 
   return (

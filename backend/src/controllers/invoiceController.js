@@ -1,7 +1,9 @@
 const Invoice = require('../models/Invoice');
+const Customer = require('../models/Customer');
 const Product = require('../models/Product');
 const StockMovement = require('../models/StockMovement');
 const numberToWords = require('../utils/numberToWords');
+const { countryForTenant } = require('../services/countryService');
 
 // @desc    Get all invoices
 // @route   GET /api/invoices
@@ -21,7 +23,8 @@ exports.getInvoices = async (req, res, next) => {
     const query = { tenant: req.user.tenant };
 
     if (status) {
-      query.status = status;
+      // one status, or several: status=confirmed,dispatched
+      query.status = String(status).includes(",") ? { $in: String(status).split(",").map((x) => x.trim()) } : status;
     }
 
     if (startDate || endDate) {
@@ -81,134 +84,158 @@ exports.getInvoice = async (req, res, next) => {
   }
 };
 
+const httpError = (status, message) => Object.assign(new Error(message), { statusCode: status, expose: true });
+const num = (v) => (v === '' || v === null || v === undefined ? NaN : Number(v));
+
+/**
+ * Builds the stored invoice from what the screen or the API sends, for create and edit:
+ * customer = an object { name, ... } or a saved customer's id (customer / customerId);
+ * item price = rate or unitPrice; totals, tax split and amount in words are always recalculated here.
+ */
+async function buildInvoice(req, body, existing) {
+  const tenant = req.user.tenant;
+  // customer
+  let customer = body.customer !== undefined ? body.customer : existing?.customer;
+  let customerRef = body.customerId || body.customerRef || (typeof customer === 'string' ? customer : null) || existing?.customerRef || null;
+  let custDoc = null;
+  if (customerRef && (typeof customer === 'string' || !customer?.name || body.customerId)) {
+    custDoc = await Customer.findOne({ _id: customerRef, tenant });
+    if (!custDoc) throw httpError(400, 'Customer not found');
+  }
+  if (typeof customer === 'string' || !customer?.name) {
+    if (!custDoc) throw httpError(400, 'Please select a customer');
+    customer = { name: custDoc.name, email: custDoc.email, phone: custDoc.phone, gstNumber: custDoc.gstNumber, panNumber: custDoc.panNumber };
+  }
+  const plainAddr = (x) => (x ? { street: x.street, city: x.city, state: x.state, pincode: x.pincode, country: x.country } : undefined);
+  const billingAddress = body.billingAddress || (custDoc ? plainAddr(custDoc.billingAddress) : existing?.billingAddress);
+  const shippingAddress = body.shippingAddress || (custDoc && custDoc.shippingAddress?.city ? plainAddr(custDoc.shippingAddress) : null) || billingAddress;
+
+  // items
+  const items = Array.isArray(body.items) ? body.items : existing?.items || [];
+  if (!items.length) throw httpError(400, 'Please add at least one item');
+  let subtotal = 0;
+  let totalTax = 0;
+  const processedItems = [];
+  for (const item of items) {
+    const productId = item.product?._id || item.product;
+    const product = productId ? await Product.findOne({ _id: productId, tenant }) : null;
+    if (!product) throw httpError(400, `Product not found: ${item.productName || item.name || productId || 'line ' + (processedItems.length + 1)}`);
+    const quantity = num(item.quantity);
+    const rate = Number.isFinite(num(item.rate)) ? num(item.rate) : Number.isFinite(num(item.unitPrice)) ? num(item.unitPrice) : Number(product.unitPrice || 0);
+    if (!Number.isFinite(quantity) || quantity <= 0) throw httpError(400, `Quantity of ${product.name} must be more than 0`);
+    if (!Number.isFinite(rate) || rate < 0) throw httpError(400, `Price of ${product.name} is not valid`);
+    const itemTaxRate = Number.isFinite(num(item.taxRate)) ? num(item.taxRate) : Number(product.taxRate ?? 0);
+    const taxableAmount = quantity * rate;
+    const taxAmount = (taxableAmount * itemTaxRate) / 100;
+    processedItems.push({
+      product: product._id,
+      productName: product.name,
+      sku: product.sku,
+      hsnCode: item.hsnCode || item.hsn || product.hsnCode || '',
+      description: item.description || product.description,
+      quantity,
+      unit: item.unit || product.unit,
+      rate,
+      taxRate: itemTaxRate,
+      taxableAmount,
+      taxAmount,
+      totalAmount: taxableAmount + taxAmount,
+    });
+    subtotal += taxableAmount;
+    totalTax += taxAmount;
+  }
+
+  // discount and totals
+  const discountType = body.discountType || existing?.discountType || 'percentage';
+  const discountValue = Number(body.discountValue ?? existing?.discountValue ?? 0) || 0;
+  const discountAmount = discountValue > 0 ? (discountType === 'percentage' ? (subtotal * discountValue) / 100 : discountValue) : 0;
+  const shippingCharges = Number(body.shippingCharges ?? existing?.shippingCharges ?? 0) || 0;
+  const grandTotal = subtotal - discountAmount + totalTax + shippingCharges;
+
+  // India: CGST + SGST within the state, IGST to another state (taxType 'igst'); other countries: one tax line
+  const country = await countryForTenant(tenant);
+  const rates = [...new Set(processedItems.map((i) => i.taxRate))];
+  const one = rates.length === 1 ? rates[0] : 0;
+  const interState = (body.taxType || '').toLowerCase() === 'igst';
+  const taxBreakdown = country.splitTax && !interState
+    ? { cgst: { rate: one / 2, amount: totalTax / 2 }, sgst: { rate: one / 2, amount: totalTax / 2 }, igst: { rate: 0, amount: 0 } }
+    : { cgst: { rate: 0, amount: 0 }, sgst: { rate: 0, amount: 0 }, igst: { rate: one, amount: totalTax } };
+
+  const data = {
+    customer,
+    customerRef: custDoc ? custDoc._id : customerRef || undefined,
+    billingAddress,
+    shippingAddress,
+    items: processedItems,
+    subtotal,
+    discountType,
+    discountValue,
+    discountAmount,
+    taxBreakdown,
+    totalTax,
+    shippingCharges,
+    grandTotal,
+    amountInWords: numberToWords(grandTotal, country.code),
+  };
+  for (const k of ['invoiceDate', 'dueDate', 'notes']) if (body[k] !== undefined) data[k] = body[k] || null;
+  if (body.termsAndConditions !== undefined || body.terms !== undefined) data.termsAndConditions = body.termsAndConditions ?? body.terms;
+  if (data.dueDate === null) data.dueDate = undefined;
+  return data;
+}
+
+/** Stock check before an invoice is confirmed (nothing is taken out yet). */
+async function checkStock(tenant, items) {
+  const need = {};
+  for (const it of items) need[String(it.product)] = (need[String(it.product)] || 0) + it.quantity;
+  for (const [id, qty] of Object.entries(need)) {
+    const p = await Product.findOne({ _id: id, tenant });
+    if (p && p.quantity < qty) throw httpError(400, `Insufficient stock for ${p.name}. Available: ${p.quantity}, Required: ${qty}`);
+  }
+}
+
+// "Save & Send" on the screen sends status "sent": stored as "confirmed" (stock leaves on dispatch or payment)
+const wantsConfirmed = (status) => ['sent', 'confirmed'].includes(String(status || '').toLowerCase());
+
 // @desc    Create invoice
 // @route   POST /api/invoices
 exports.createInvoice = async (req, res, next) => {
   try {
-    const { items, customer, billingAddress, shippingAddress, discountType, discountValue, shippingCharges, termsAndConditions, notes, dueDate } = req.body;
-
-    // Calculate totals
-    let subtotal = 0;
-    let totalTax = 0;
-    const processedItems = [];
-
-    for (const item of items) {
-      const product = await Product.findOne({ _id: item.product, tenant: req.user.tenant });
-      if (!product) {
-        return res.status(404).json({
-          success: false,
-          message: `Product not found: ${item.product}`,
-        });
-      }
-
-      const taxableAmount = item.quantity * item.rate;
-      const taxAmount = (taxableAmount * (item.taxRate || product.taxRate || 18)) / 100;
-      const totalAmount = taxableAmount + taxAmount;
-
-      processedItems.push({
-        product: product._id,
-        productName: product.name,
-        sku: product.sku,
-        hsnCode: product.hsnCode || '',
-        description: item.description || product.description,
-        quantity: item.quantity,
-        unit: item.unit || product.unit,
-        rate: item.rate,
-        taxRate: item.taxRate || product.taxRate || 18,
-        taxableAmount,
-        taxAmount,
-        totalAmount,
-      });
-
-      subtotal += taxableAmount;
-      totalTax += taxAmount;
-    }
-
-    // Calculate discount
-    let discountAmount = 0;
-    if (discountValue > 0) {
-      if (discountType === 'percentage') {
-        discountAmount = (subtotal * discountValue) / 100;
-      } else {
-        discountAmount = discountValue;
-      }
-    }
-
-    // Calculate grand total
-    const grandTotal = subtotal - discountAmount + totalTax + (shippingCharges || 0);
-
-    // Tax breakdown (assuming same state - CGST/SGST)
-    const taxBreakdown = {
-      cgst: { rate: 9, amount: totalTax / 2 },
-      sgst: { rate: 9, amount: totalTax / 2 },
-      igst: { rate: 0, amount: 0 },
-    };
-
+    const data = await buildInvoice(req, req.body || {});
+    const confirm = wantsConfirmed(req.body?.status);
+    if (confirm) await checkStock(req.user.tenant, data.items);
     const invoice = await Invoice.create({
+      ...data,
       tenant: req.user.tenant,
-      customer,
-      billingAddress,
-      shippingAddress: shippingAddress || billingAddress,
-      items: processedItems,
-      subtotal,
-      discountType: discountType || 'percentage',
-      discountValue: discountValue || 0,
-      discountAmount,
-      taxBreakdown,
-      totalTax,
-      shippingCharges: shippingCharges || 0,
-      grandTotal,
-      amountInWords: numberToWords(grandTotal),
-      termsAndConditions,
-      notes,
-      dueDate,
+      status: confirm ? 'confirmed' : 'draft',
       createdBy: req.user.id,
     });
-
-    res.status(201).json({
-      success: true,
-      data: invoice,
-    });
+    res.status(201).json({ success: true, data: invoice });
   } catch (error) {
+    if (error.expose) return res.status(error.statusCode).json({ success: false, message: error.message });
     next(error);
   }
 };
 
-// @desc    Update invoice
+// @desc    Update invoice (draft or confirmed; totals recalculated)
 // @route   PUT /api/invoices/:id
 exports.updateInvoice = async (req, res, next) => {
   try {
-    let invoice = await Invoice.findOne({ _id: req.params.id, tenant: req.user.tenant });
-
-    if (!invoice) {
-      return res.status(404).json({
-        success: false,
-        message: 'Invoice not found',
-      });
+    const invoice = await Invoice.findOne({ _id: req.params.id, tenant: req.user.tenant });
+    if (!invoice) return res.status(404).json({ success: false, message: 'Invoice not found' });
+    if (['paid', 'cancelled'].includes(invoice.status) || invoice.stockDeducted) {
+      return res.status(400).json({ success: false, message: `Cannot edit a ${invoice.stockDeducted && invoice.status !== 'paid' ? 'dispatched' : invoice.status} invoice` });
     }
-
-    // Don't allow editing paid or cancelled invoices
-    if (['paid', 'cancelled'].includes(invoice.status)) {
-      return res.status(400).json({
-        success: false,
-        message: `Cannot edit ${invoice.status} invoice`,
-      });
-    }
-
-    invoice = await Invoice.findOneAndUpdate(
+    const data = await buildInvoice(req, req.body || {}, invoice.toObject ? invoice.toObject() : invoice);
+    const confirm = invoice.status === 'draft' && wantsConfirmed(req.body?.status);
+    if (confirm || invoice.status === 'confirmed') await checkStock(req.user.tenant, data.items);
+    const updated = await Invoice.findOneAndUpdate(
       { _id: req.params.id, tenant: req.user.tenant },
-      req.body,
-      {
-        new: true,
-        runValidators: true,
-      }
+      { $set: { ...data, ...(confirm ? { status: 'confirmed' } : {}) } },
+      { new: true, runValidators: true }
     );
-
-    res.status(200).json({
-      success: true,
-      data: invoice,
-    });
+    res.status(200).json({ success: true, data: updated });
   } catch (error) {
+    if (error.expose) return res.status(error.statusCode).json({ success: false, message: error.message });
     next(error);
   }
 };
@@ -234,8 +261,12 @@ exports.updateInvoiceStatus = async (req, res, next) => {
       invoice.paymentDate = new Date();
       invoice.paymentMethod = paymentMethod;
       invoice.paymentReference = paymentReference;
+    }
 
-      // Deduct stock for paid invoices
+    // Deduct stock when an invoice is paid - only if it was not already taken out (dispatch / POS)
+    if (status === 'paid' && !invoice.stockDeducted) {
+      invoice.stockDeducted = true;
+      invoice.stockDeductedAt = new Date();
       for (const item of invoice.items) {
         const product = await Product.findOne({ _id: item.product, tenant: req.user.tenant });
         if (product) {

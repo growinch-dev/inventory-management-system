@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, useId } from 'react';
 
 const Input = forwardRef(({
   label,
@@ -11,6 +11,8 @@ const Input = forwardRef(({
   size = 'md',
   ...props
 }, ref) => {
+  const autoId = useId();
+  const fieldId = props.id || autoId;
   const hasIcon = Boolean(Icon);
 
   const sizeStyles = {
@@ -34,7 +36,7 @@ const Input = forwardRef(({
   return (
     <div className="w-full">
       {label && (
-        <label className="block text-sm font-medium text-secondary mb-1.5">
+        <label htmlFor={fieldId} className="block text-sm font-medium text-secondary mb-1.5">
           {label}
           {required && <span className="text-danger ml-0.5">*</span>}
         </label>
@@ -47,6 +49,7 @@ const Input = forwardRef(({
         )}
         <input
           ref={ref}
+          id={fieldId}
           className={`
             w-full rounded-lg border bg-white
             transition-all duration-200

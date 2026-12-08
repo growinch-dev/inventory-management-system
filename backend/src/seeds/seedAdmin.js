@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../db');
 const dotenv = require('dotenv');
 const path = require('path');
 
@@ -10,7 +10,7 @@ const User = require('../models/User');
 const seedAdmin = async () => {
   try {
     // Connect to MongoDB
-    await mongoose.connect(process.env.MONGODB_URI);
+    await mongoose.connect(process.env.DATABASE_URL);
     console.log('Connected to MongoDB');
 
     // Check if admin already exists

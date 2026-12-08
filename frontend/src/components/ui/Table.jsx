@@ -1,4 +1,35 @@
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, MoveHorizontal } from 'lucide-react';
+
+/** Sideways scroller for wide tables: fades the right edge and shows a hint while columns are hidden. */
+const ScrollX = ({ children, className = '' }) => {
+  const ref = useRef(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const check = () => setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    check();
+    el.addEventListener('scroll', check, { passive: true });
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(check) : null;
+    if (ro) { ro.observe(el); if (el.firstElementChild) ro.observe(el.firstElementChild); }
+    window.addEventListener('resize', check);
+    return () => { el.removeEventListener('scroll', check); if (ro) ro.disconnect(); window.removeEventListener('resize', check); };
+  }, []);
+  return (
+    <div className={`relative ${className}`}>
+      <div ref={ref} className="overflow-x-auto">{children}</div>
+      {more && (
+        <>
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent" aria-hidden="true" />
+          <p className="flex items-center justify-center gap-1.5 py-1.5 text-xs text-secondary-400 md:hidden" aria-hidden="true">
+            <MoveHorizontal size={13} /> Swipe sideways for more columns
+          </p>
+        </>
+      )}
+    </div>
+  );
+};
 
 const getPath = (obj, path) =>
   path ? String(path).split('.').reduce((acc, k) => (acc == null ? acc : acc[k]), obj) : undefined;
@@ -21,16 +52,16 @@ const renderCell = (col, row, index) => {
 const Table = ({ children, className = '', columns, data, loading = false, emptyMessage = 'No records found', onRowClick, pagination }) => {
   if (!columns) {
     return (
-      <div className={`overflow-x-auto ${className}`}>
+      <ScrollX className={className}>
         <table className="w-full min-w-[720px]">{children}</table>
-      </div>
+      </ScrollX>
     );
   }
 
   const rows = Array.isArray(data) ? data : [];
   return (
     <div className={className}>
-      <div className="overflow-x-auto">
+      <ScrollX>
         <table className="w-full min-w-[720px]">
           <thead className="bg-secondary-200/60">
             <tr>
@@ -86,7 +117,7 @@ const Table = ({ children, className = '', columns, data, loading = false, empty
             )}
           </tbody>
         </table>
-      </div>
+      </ScrollX>
       {pagination && pagination.totalPages > 1 && (
         <TablePagination
           currentPage={pagination.currentPage}
@@ -303,4 +334,5 @@ Table.Header = TableHeader;
 Table.Cell = TableCell;
 Table.Pagination = TablePagination;
 
+export { ScrollX };
 export default Table;

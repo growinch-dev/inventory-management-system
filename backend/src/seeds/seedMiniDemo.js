@@ -12,7 +12,7 @@
  */
 const dns = require('dns');
 const path = require('path');
-const mongoose = require('mongoose');
+const mongoose = require('../db');
 require('dotenv').config({ path: path.join(__dirname, '../../.env') });
 
 if (process.env.DNS_SERVERS) {
@@ -90,7 +90,7 @@ async function clean(tenant) {
 
 async function seed() {
   if (!TENANT_NAME) throw new Error('Set SEED_TENANT_NAME to the organization name');
-  await mongoose.connect(process.env.MONGODB_URI);
+  await mongoose.connect(process.env.DATABASE_URL);
   const tenantDoc = await Tenant.findOne({ name: TENANT_NAME });
   if (!tenantDoc) throw new Error(`Organization "${TENANT_NAME}" not found`);
   const tenant = tenantDoc._id;

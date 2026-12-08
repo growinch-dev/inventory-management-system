@@ -6,7 +6,7 @@ import {
   FileText,
   Calendar,
   Building2,
-  IndianRupee,
+  
   Clock,
   CheckCircle2,
   XCircle,
@@ -35,11 +35,13 @@ import {
 } from '../components/ui';
 import { format } from 'date-fns';
 
+import { curAmt, currencyCode, loc } from '../utils/country';
+import CurrencyIcon from '../components/CurrencyIcon';
 const tenderStatuses = [
   { value: 'draft', label: 'Draft', color: 'gray', icon: Clock },
   { value: 'submitted', label: 'Submitted', color: 'info', icon: FileText },
   { value: 'technical_evaluation', label: 'Tech Eval', color: 'warning', icon: Search },
-  { value: 'financial_evaluation', label: 'Fin Eval', color: 'warning', icon: IndianRupee },
+  { value: 'financial_evaluation', label: 'Fin Eval', color: 'warning', icon: CurrencyIcon },
   { value: 'awarded', label: 'Awarded', color: 'success', icon: CheckCircle2 },
   { value: 'loa_received', label: 'LOA Received', color: 'success', icon: FileText },
   { value: 'po_received', label: 'PO Received', color: 'success', icon: Package },
@@ -153,10 +155,10 @@ const Tenders = () => {
   };
 
   const formatCurrency = (amount) => {
-    if (!amount) return '₹0';
-    return new Intl.NumberFormat('en-IN', {
+    if (!amount) return `${curAmt()}0`;
+    return new Intl.NumberFormat(loc(), {
       style: 'currency',
-      currency: 'INR',
+      currency: currencyCode(),
       maximumFractionDigits: 0,
     }).format(amount);
   };

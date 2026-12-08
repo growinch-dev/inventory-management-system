@@ -32,7 +32,7 @@ const required = (row, key, label) => {
 };
 const num = (v, label, { min = 0, allowEmpty = true } = {}) => {
   if (str(v) === '') { if (allowEmpty) return undefined; fail(`${label} is required`); }
-  const n = Number(String(v).replace(/[₹,\s]/g, ''));
+  const n = Number(String(v).replace(/[^0-9.\-]/g, ''));
   if (Number.isNaN(n)) fail(`${label} must be a number (got "${v}")`);
   if (n < min) fail(`${label} cannot be less than ${min}`);
   return n;
@@ -82,16 +82,16 @@ const PAY_MODES = opts([['cash', 'Cash'], ['bank_transfer', 'Bank Transfer'], ['
 const saveProduct = (productType) => async (row, ctx) => {
   const name = required(row, 'name', 'Name');
   const sku = required(row, 'sku', 'SKU').toUpperCase();
-  const categoryName = required(row, 'category', 'Category');
+  const categoryName = str(row.category); // optional, like on the product form
   const isRaw = productType === 'raw_material';
   const cost = num(row.costPrice, 'Cost price');
   const price = isRaw ? (num(row.unitPrice, 'Price') ?? cost) : num(row.unitPrice, 'Selling price', { allowEmpty: false });
   if (price === undefined) fail('Cost price is required');
 
-  // Find or create the category for this organization.
-  const value = toValue(categoryName);
-  let cat = await Category.findOne({ tenant: ctx.tenant, $or: [{ value }, { name: byNameCI(categoryName) }] });
-  if (!cat) {
+  // Find or create the category for this organization (when one is given).
+  const value = categoryName ? toValue(categoryName) : null;
+  let cat = categoryName ? await Category.findOne({ tenant: ctx.tenant, $or: [{ value }, { name: byNameCI(categoryName) }] }) : null;
+  if (categoryName && !cat) {
     cat = await Category.create({ tenant: ctx.tenant, name: categoryName, value, type: productType, isActive: true });
     ctx.extra.categoriesCreated = (ctx.extra.categoriesCreated || 0) + 1;
   }
@@ -107,13 +107,13 @@ const saveProduct = (productType) => async (row, ctx) => {
 
   const stock = num(row.quantity, isRaw ? 'Current stock' : 'Opening stock');
   const data = {
-    name, category: cat.value, productType,
+    name, category: cat ? cat.value : undefined, productType,
     unit: pick(row.unit, UNITS, 'Unit', 'PCS'),
     unitPrice: price,
     costPrice: cost ?? 0,
     reorderLevel: num(row.reorderLevel, isRaw ? 'Minimum stock' : 'Reorder level'),
     hsnCode: str(row.hsnCode) || undefined,
-    taxRate: num(row.taxRate, 'GST %'),
+    taxRate: num(row.taxRate, 'Tax %') ?? ctx.country?.defaultTaxRate,
     brand: str(row.brand) || undefined,
     description: str(row.description) || undefined,
     bottleSize: num(row.bottleSize, 'Bottle size') ? { size: num(row.bottleSize, 'Bottle size'), unit: 'ml' } : undefined,
@@ -139,6 +139,7 @@ const saveProduct = (productType) => async (row, ctx) => {
     if (stock !== undefined) await record(existing, prev, stock, 'adjustment');
     return 'updated';
   }
+  await require('../services/orgService').assertProductCapacity(ctx.tenant, productType); // limit set by GrowInch
   const doc = await Product.create({ ...data, sku, quantity: stock ?? 0, tenant: ctx.tenant, createdBy: ctx.user, isActive: true });
   if (stock) await record(doc, 0, stock, 'initial');
   return 'created';
@@ -303,7 +304,7 @@ exports.importRows = async (req, res, next) => {
     if (rows.length === 0) return res.status(400).json({ success: false, message: 'The file has no data rows' });
     if (rows.length > MAX_ROWS) return res.status(400).json({ success: false, message: `Please import at most ${MAX_ROWS} rows at a time` });
 
-    const ctx = { tenant: req.user.tenant, user: req.user._id || req.user.id, extra: {} };
+    const ctx = { tenant: req.user.tenant, user: req.user._id || req.user.id, extra: {}, country: await require('../services/countryService').countryForTenant(req.user.tenant) };
     const result = { created: 0, updated: 0, failed: [] };
 
     for (let i = 0; i < rows.length; i++) {

@@ -15,9 +15,10 @@ import {
   Calendar,
 } from 'lucide-react';
 import { deliveryChallansAPI } from '../services/api';
-import { Button, Input, Card, Badge, LoadingSpinner, Select } from '../components/ui';
+import { ScrollX, Button, Input, Card, Badge, LoadingSpinner, Select } from '../components/ui';
 import toast from 'react-hot-toast';
 
+import { currencyCode, loc } from '../utils/country';
 const challanTypeLabels = {
   demo: 'Demo',
   approval: 'Approval',
@@ -102,7 +103,7 @@ const DeliveryChallans = () => {
 
   const formatDate = (date) => {
     if (!date) return '-';
-    return new Date(date).toLocaleDateString('en-IN', {
+    return new Date(date).toLocaleDateString(loc(), {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
@@ -110,9 +111,9 @@ const DeliveryChallans = () => {
   };
 
   const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-IN', {
+    return new Intl.NumberFormat(loc(), {
       style: 'currency',
-      currency: 'INR',
+      currency: currencyCode(),
       maximumFractionDigits: 0,
     }).format(amount || 0);
   };
@@ -285,7 +286,7 @@ const DeliveryChallans = () => {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <ScrollX>
               <table className="w-full min-w-[720px]">
                 <thead className="bg-secondary-50 border-b border-secondary-200">
                   <tr>
@@ -392,7 +393,7 @@ const DeliveryChallans = () => {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollX>
 
             {/* Pagination */}
             {pagination.totalPages > 1 && (

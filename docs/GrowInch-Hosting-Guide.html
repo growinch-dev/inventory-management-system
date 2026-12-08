@@ -127,8 +127,8 @@
     GrowInch Inventory
   </div>
   <h1>Hosting &amp; Installation Guide</h1>
-  <p class="lede">How to host GrowInch Inventory at a client: the database (MongoDB) and server run on the client's own computer, users install the GrowInch Inventory app from the MSI, and the installation is unlocked with a GrowInch licence.</p>
-  <div class="meta"><span>Version <b>1.0.3</b></span><span>Time at the client <b>about 40 minutes</b></span><span>Internet <b>only to download MongoDB</b></span></div>
+  <p class="lede">How to host GrowInch Inventory at a client: the database (PostgreSQL) and server run on the client's own computer, users install the GrowInch Inventory app from the MSI, and the installation is unlocked with a GrowInch licence.</p>
+  <div class="meta"><span>Version <b>2.0.0</b> (PostgreSQL)</span><span>Time at the client <b>about 40 minutes</b></span><span>Internet <b>only to download PostgreSQL</b></span></div>
 </header>
 
 <div class="wrap">
@@ -143,14 +143,15 @@
       <a href="#overview">How it fits together</a>
       <a href="#release">What is in the release</a>
       <span class="grp">At the client</span>
-      <a href="#mongo" data-part="mongo">1 · Install MongoDB</a>
+      <a href="#mongo" data-part="mongo">1 · Install PostgreSQL</a>
       <a href="#server" data-part="server">2 · Set up the server</a>
       <a href="#app" data-part="app">3 · App and licence</a>
       <a href="#lan" data-part="lan">4 · Other office PCs</a>
       <a href="#check" data-part="check">5 · Final check</a>
       <span class="grp">GrowInch office</span>
       <a href="#licence" data-part="licence">Issue a licence</a>
-      <a href="#modules">Super admin &amp; modules</a>
+      <a href="#modules">Super admin: organizations</a>
+      <a href="#web">Host on the web</a>
       <a href="#build" data-part="build">Build a release</a>
       <span class="grp">Reference</span>
       <a href="#daily">Daily use &amp; scripts</a>
@@ -165,14 +166,14 @@
     <section class="part" id="overview">
       <div class="part-head">
         <h2>How it fits together</h2>
-        <p>One computer at the client is the <b>server</b>: it runs MongoDB and the GrowInch server and holds all the data. Everyone, including the person at the server, uses the <b>GrowInch Inventory</b> app. GrowInch creates the licence key in its own office.</p>
+        <p>One computer at the client is the <b>server</b>: it runs PostgreSQL and the GrowInch server and holds all the data. Everyone, including the person at the server, uses the <b>GrowInch Inventory</b> app. GrowInch creates the licence key in its own office.</p>
       </div>
       <div class="diagram">
-        <svg viewBox="0 0 820 290" role="img" aria-label="Client server computer runs MongoDB and the GrowInch server on port 8080; GrowInch Inventory apps connect to it; GrowInch office issues a licence key for the server's Machine ID">
+        <svg viewBox="0 0 820 290" role="img" aria-label="Client server computer runs PostgreSQL and the GrowInch server on port 8080; GrowInch Inventory apps connect to it; GrowInch office issues a licence key for each organization's Organization ID">
           <rect class="d-zone" x="10" y="10" width="500" height="270" rx="12" stroke-width="1.5"/>
           <text class="d-z" x="30" y="38">CLIENT · SERVER COMPUTER</text>
           <rect class="d-box" x="30" y="60" width="200" height="66" rx="8"/>
-          <text class="d-t" x="130" y="88" text-anchor="middle">MongoDB</text>
+          <text class="d-t" x="130" y="88" text-anchor="middle">PostgreSQL</text>
           <text class="d-s" x="130" y="108" text-anchor="middle">database · Windows service</text>
           <rect class="d-box" x="290" y="60" width="200" height="66" rx="8"/>
           <text class="d-t" x="390" y="88" text-anchor="middle">GrowInch Server</text>
@@ -190,7 +191,7 @@
           <rect class="d-office" x="600" y="170" width="200" height="100" rx="10" stroke-width="1.5"/>
           <text class="d-zo" x="700" y="196" text-anchor="middle">GROWINCH OFFICE</text>
           <text class="d-t" x="700" y="222" text-anchor="middle">License Generator</text>
-          <text class="d-s" x="700" y="242" text-anchor="middle">Machine ID in → licence key out</text>
+          <text class="d-s" x="700" y="242" text-anchor="middle">Organization ID in → licence key out</text>
           <path class="d-line" d="M598 220 C 550 220, 550 220, 492 220" stroke-dasharray="2 4"/>
           <text class="d-s" x="545" y="208" text-anchor="middle">licence key</text>
         </svg>
@@ -204,40 +205,34 @@
       </div>
       <div class="tree"><span>inventory final bulid\</span>
 ├─ 1-Server\
-│  ├─ GrowInch-Server-1.0.3.zip      <span class="c">→ copy to the client's server computer</span>
+│  ├─ GrowInch-Server-2.0.0.zip      <span class="c">→ copy to the client's server computer</span>
 │  └─ GrowInch-Server\               <span class="c">  (same content, unzipped)</span>
 ├─ 2-App-Installer\
 │  └─ GrowInch-Inventory-Setup-1.0.3.msi   <span class="c">→ install on every user's PC</span>
 ├─ 3-GrowInch-Office-Only\
-│  └─ GrowInch-License-Generator-Setup-1.0.1.msi   <span class="c">→ GrowInch office only, never to clients</span>
+│  └─ GrowInch-License-Generator-Setup-1.1.0.msi   <span class="c">→ GrowInch office only, never to clients</span>
 ├─ GrowInch-License-Keys (KEEP SECRET)\   <span class="c">→ licence signing key, never to clients</span>
 └─ GrowInch-Hosting-Guide.html       <span class="c">→ this guide</span></div>
-      <p class="note">The server package already contains Node.js, the server and the app screens. At the client you only install <b>MongoDB</b>; nothing else needs downloading or building.</p>
+      <p class="note">The server package already contains Node.js, the server and the app screens. At the client you only install <b>PostgreSQL</b>; nothing else needs downloading or building.</p>
     </section>
 
     <!-- ========================= CLIENT ========================= -->
     <section class="part" id="mongo" data-part>
       <div class="part-head">
         <span class="who">At the client · server computer</span>
-        <h2>1 · Install MongoDB</h2>
+        <h2>1 · Install PostgreSQL</h2>
         <p>Server computer needs: Windows 10/11 64-bit, 8 GB RAM, 10 GB free disk, an administrator login.</p>
       </div>
       <ol class="steps" style="--start:0">
         <li data-step="m1">
-          <div class="top"><h3>Install MongoDB Community Server</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <div class="top"><h3>Install PostgreSQL</h3><label class="tick"><input type="checkbox"> Done</label></div>
           <ul>
-            <li>Open <a href="https://www.mongodb.com/try/download/community" target="_blank" rel="noopener">mongodb.com/try/download/community</a> → Platform <b>Windows</b>, Package <b>msi</b> → <b>Download</b>.</li>
-            <li>Run it → accept the licence → choose <b>Complete</b>.</li>
-            <li>On <b>Service Configuration</b> keep <b>Install MongoD as a Service</b> ticked and the other settings as they are.</li>
-            <li>Untick <b>Install MongoDB Compass</b> (not needed) → <b>Install</b> → <b>Finish</b>.</li>
+            <li>Open <a href="https://www.postgresql.org/download/windows/" target="_blank" rel="noopener">postgresql.org/download/windows</a> → <b>Download the installer</b> → newest version, <b>Windows x86-64</b>.</li>
+            <li>Run it → keep all components ticked (<b>PostgreSQL Server</b>, <b>Command Line Tools</b>) → keep the default folder.</li>
+            <li><b>Password</b>: choose a password for the <code>postgres</code> user and <b>write it down</b> - setup asks for it once.</li>
+            <li>Keep port <b>5432</b> and the default locale → <b>Next</b> → <b>Finish</b>. Untick <b>Stack Builder</b> (not needed).</li>
           </ul>
-          <p class="warn"><b>Important:</b> "Install MongoD as a Service" must stay ticked. It starts the database with Windows.</p>
-        </li>
-        <li data-step="m2">
-          <div class="top"><h3>Install MongoDB Database Tools (for backups)</h3><label class="tick"><input type="checkbox"> Done</label></div>
-          <ul>
-            <li>Open <a href="https://www.mongodb.com/try/download/database-tools" target="_blank" rel="noopener">mongodb.com/try/download/database-tools</a> → <b>Windows</b>, <b>msi</b> → install with the defaults.</li>
-          </ul>
+          <p class="warn"><b>Important:</b> keep the password safe. PostgreSQL runs as a Windows service and starts with Windows automatically.</p>
         </li>
       </ol>
     </section>
@@ -252,7 +247,7 @@
         <li data-step="s1">
           <div class="top"><h3>Copy the server package to C:\GrowInch</h3><label class="tick"><input type="checkbox"> Done</label></div>
           <ul>
-            <li>Copy <code>GrowInch-Server-1.0.3.zip</code> to the computer.</li>
+            <li>Copy <code>GrowInch-Server-2.0.0.zip</code> to the computer.</li>
             <li>Right-click → <b>Extract All…</b> → type <code>C:\GrowInch</code> → <b>Extract</b>.</li>
           </ul>
           <p class="result">You see <b>backend</b>, <b>frontend</b>, <b>node</b>, <b>windows</b> and <b>START HERE.txt</b> in <code>C:\GrowInch</code>.</p>
@@ -261,7 +256,7 @@
         <li data-step="s2">
           <div class="top"><h3>Run setup</h3><label class="tick"><input type="checkbox"> Done</label></div>
           <div class="cmd"><pre>C:\GrowInch\windows\1-SETUP.bat</pre><button type="button" data-copy="C:\GrowInch\windows\1-SETUP.bat">Copy</button></div>
-          <p>Checks MongoDB and creates the server settings file (<code>backend\.env.laptop</code>) with a new random security key.</p>
+          <p>Checks PostgreSQL, asks once for the <code>postgres</code> password, creates the <code>growinch</code> database and the server settings file (<code>backend\.env.laptop</code>) with a new random security key.</p>
           <p class="result">Done when it shows <b>Setup complete</b>.</p>
         </li>
         <li data-step="s3">
@@ -318,13 +313,14 @@
         <li data-step="a2">
           <div class="top"><h3>Connect the app</h3><label class="tick"><input type="checkbox"> Done</label></div>
           <p>Open <b>GrowInch Inventory</b> → keep <code>http://localhost:8080</code> → <b>Connect</b>.</p>
-          <p class="result">The screen <b>Activate GrowInch Inventory</b> appears with a <b>Machine ID</b>, e.g. <code>88A2-4408-EC41-F3F5</code>.</p>
+          <p class="result">The sign-in screen appears.</p>
         </li>
         <li data-step="a3">
-          <div class="top"><h3>Get the licence key from GrowInch</h3><label class="tick"><input type="checkbox"> Done</label></div>
+          <div class="top"><h3>Sign in and get the licence key</h3><label class="tick"><input type="checkbox"> Done</label></div>
           <ul>
-            <li>Click <b>Copy</b> next to the Machine ID and send it to GrowInch (WhatsApp / email) with the company name.</li>
-            <li>GrowInch replies with a licence key (text starting <code>GI1.</code>) or a <code>.lic</code> file. See <a href="#licence">Issue a licence</a>.</li>
+            <li>Sign in with the company admin email and password from step 5. The <b>Licence</b> page opens and shows the <b>Organization ID</b>, e.g. <code>009A-CECF-9D47-9CDE</code>.</li>
+            <li>Click <b>Copy</b> and send the Organization ID to GrowInch (WhatsApp / email) with the company name.</li>
+            <li>GrowInch replies with a licence key (text starting <code>GI2.</code>) or a <code>.lic</code> file. See <a href="#licence">Issue a licence</a>.</li>
           </ul>
         </li>
         <li data-step="a4">
@@ -333,12 +329,11 @@
             <li>Paste the key into <b>Licence key</b>, or click <b>Open .lic file</b> and choose the file.</li>
             <li>Click <b>Activate licence</b>.</li>
           </ul>
-          <p class="result">The sign-in form appears with <b>Licensed to &lt;company&gt; · valid until …</b> under it.</p>
+          <p class="result">It shows <b>Licensed to &lt;company&gt; · valid until …</b>. Click <b>Continue</b> to open the app. Later: user menu → <b>Licence</b>.</p>
         </li>
         <li data-step="a5">
           <div class="top"><h3>Sign in and finish the company setup</h3><label class="tick"><input type="checkbox"> Done</label></div>
           <ul>
-            <li>Sign in with the admin email and password from step 5.</li>
             <li><b>Settings → Company</b>: check address and GST, add bank details and invoice prefix → save.</li>
             <li><b>Users</b>: add a login for each person. Products, customers and opening stock can be loaded from Excel with <b>Import</b>.</li>
           </ul>
@@ -367,7 +362,7 @@
             <li>Install <code>GrowInch-Inventory-Setup-1.0.3.msi</code>.</li>
             <li>Open the app → type the server address (e.g. <code>192.168.0.102:8080</code>) → <b>Test connection</b> → <b>Connect</b> → sign in.</li>
           </ul>
-          <p class="note">One licence covers the server; office PCs do not need their own. The licence may limit how many <b>users</b> can be created.</p>
+          <p class="note">One licence covers the organization (and its sub-organizations), not a computer: office PCs and phones need nothing extra. The licence may limit how many <b>users</b> can be created.</p>
         </li>
       </ol>
     </section>
@@ -402,13 +397,13 @@
       <div class="part-head">
         <span class="who office">GrowInch office only</span>
         <h2>Issue a licence</h2>
-        <p>Licence keys are created with the <b>GrowInch License Generator</b>, signed with GrowInch's private key. They cannot be forged or edited, and each key works only on the computer whose Machine ID it contains.</p>
+        <p>Licence keys are created with the <b>GrowInch License Generator</b>, signed with GrowInch's private key. They cannot be forged or edited, and each key works only for the <b>organization</b> whose Organization ID it contains (and that organization's sub-organizations) - on a client laptop or on the web server alike.</p>
       </div>
       <ol class="steps office" style="--start:0">
         <li data-step="g1">
           <div class="top"><h3>Install the License Generator (once)</h3><label class="tick"><input type="checkbox"> Done</label></div>
           <ul>
-            <li>On a GrowInch office PC, install <code>3-GrowInch-Office-Only\GrowInch-License-Generator-Setup-1.0.1.msi</code>.</li>
+            <li>On a GrowInch office PC, install <code>3-GrowInch-Office-Only\GrowInch-License-Generator-Setup-1.1.0.msi</code>.</li>
             <li>Open it → <b>Select private key file…</b> → choose <code>GrowInch-License-Keys (KEEP SECRET)\growinch-license-private.pem</code>.</li>
           </ul>
           <p class="result">The top right shows <b>Key loaded · 79FA-A448-CE6B-CC5F</b>. The key is remembered on that PC.</p>
@@ -417,7 +412,7 @@
         <li data-step="g2">
           <div class="top"><h3>Create the licence</h3><label class="tick"><input type="checkbox"> Done</label></div>
           <ul>
-            <li><b>Create licence</b> tab: customer name, email, the <b>Machine ID</b> the client sent.</li>
+            <li><b>Create licence</b> tab: customer name, email, the <b>Organization ID</b> the client sent (or copy it from <b>Platform → Organizations → Licence</b> on that organization's card).</li>
             <li><b>Valid for</b>: 1 year, 2 years, 3 months (trial), lifetime or a date. <b>Users allowed</b>: 0 = unlimited.</li>
             <li>Click <b>Generate licence</b>.</li>
           </ul>
@@ -425,7 +420,8 @@
         <li data-step="g3">
           <div class="top"><h3>Send it to the client</h3><label class="tick"><input type="checkbox"> Done</label></div>
           <ul>
-            <li><b>Copy key</b> and paste it into WhatsApp/email, or <b>Save .lic file…</b> and send the file.</li>
+            <li><b>Copy key</b> and paste it into WhatsApp/email, or <b>Save .lic file…</b> and send the file. The organization's admin activates it on their <b>Licence</b> page.</li>
+            <li>Or activate it yourself: sign in as the super admin → <b>Platform → Organizations</b> → the organization's <b>Licence</b> row → <b>Activate</b> → paste the key.</li>
             <li>Every licence is listed under <b>Issued licences</b>. <b>Check a key</b> shows the details of any key a client sends back.</li>
           </ul>
         </li>
@@ -433,10 +429,12 @@
       <div class="tbl"><table>
         <thead><tr><th>Situation</th><th>What to do</th></tr></thead>
         <tbody>
-          <tr><td>Renewal</td><td>Create a new licence for the same Machine ID; the client opens the <b>Licence</b> link under the sign-in form and activates it.</td></tr>
+          <tr><td>Renewal</td><td>Create a new licence for the same Organization ID; the admin opens user menu → <b>Licence</b> and activates it (or you do it from Organizations).</td></tr>
           <tr><td>Client buys more users</td><td>New licence with a higher <b>Users allowed</b>; activate it the same way.</td></tr>
-          <tr><td>Client replaces the server computer</td><td>The new computer has a new Machine ID: issue a new licence for it (after moving the data with a backup/restore).</td></tr>
-          <tr><td>Licence expires</td><td>Nobody can sign in until a new licence is activated. Data is kept. The sign-in page warns 30 days before expiry.</td></tr>
+          <tr><td>Client moves to a new computer or to the web</td><td>Nothing to do: the licence belongs to the organization and moves with its data.</td></tr>
+          <tr><td>Client opens a second business (sub-organization)</td><td>Covered by the main company's licence. Its users count towards the licence's <b>Users allowed</b>.</td></tr>
+          <tr><td>Licence expires</td><td>That organization's users see the Licence page instead of the app until a new licence is activated. Data is kept. Other organizations are not affected.</td></tr>
+          <tr><td>Old keys (start with <code>GI1.</code>)</td><td>Those were per-computer keys and are no longer accepted. Issue a new organization key (<code>GI2.</code>).</td></tr>
         </tbody>
       </table></div>
     </section>
@@ -463,6 +461,66 @@
             <li>Flip any switch: Products, Raw Materials, Categories, Customers, Vendors, Warehouses &amp; Transfers, Purchases, Production, Sales, Delivery Challans, POS, Stock Movements, Labels &amp; QR, Expenses, Payments, Receipts, Investments, Salary Payments, Reports.</li>
             <li>A switched-off module disappears for that company's <b>admin, managers and staff</b> within a few seconds (no sign-out needed). Its pages cannot be opened and the server refuses to save in it.</li>
             <li>New companies start with everything on except <b>Warehouses &amp; Transfers</b> and <b>Labels &amp; QR</b>.</li>
+          </ul>
+        </li>
+        <li><div class="top"><h3>Create organizations and their logins</h3></div>
+          <ul>
+            <li><b>Platform → Organizations → Add Customer</b>: company name, its admin's name, email and password. Give the admin the login link shown.</li>
+            <li><b>Users</b> on a company's card: add logins (admin, manager or staff), change a role, <b>Reset</b> a forgotten password, or switch one person's login off.</li>
+            <li><b>Login on / off</b> switch on the card: switches the whole organization off (with its sub-organizations). Its people are signed out at once and cannot sign in until you switch it back on. Data is kept.</li>
+          </ul>
+        </li>
+        <li><div class="top"><h3>Sub-organizations (client with more than one business)</h3></div>
+          <ul>
+            <li>On the company's card set <b>Sub-organizations</b> to how many they may create (for example <b>1</b>). <b>None</b> = not allowed (default).</li>
+            <li>The company's admin then sees <b>Sub-organizations</b> in the menu and creates one (name, phone, GST). It starts with their categories and a Main Warehouse; products, stock, sales and reports are completely separate.</li>
+            <li>The admin switches between the main company and the sub-organization with the <b>Viewing</b> box at the top. Managers and staff stay in the organization they belong to.</li>
+            <li>You can also add one yourself with <b>+</b> next to the number (even above the allowed number). Sub-organizations appear on Organizations right after their main company, with their own Modules, Users and login switch.</li>
+          </ul>
+        </li>
+      </ol>
+    </section>
+
+    <section class="part" id="web">
+      <div class="part-head">
+        <span class="who office">GrowInch</span>
+        <h2>Host on the web (all customers online)</h2>
+        <p>Instead of a laptop at each client, one GrowInch web server can run every organization. Customers open it in any browser (computer, tablet, phone) - no installation. With <code>LICENSE_REQUIRED=true</code> each organization needs its own licence key (see <a href="#licence">Issue a licence</a>); with <code>false</code> no keys are needed.</p>
+      </div>
+      <ol class="steps office" style="--start:0">
+        <li><div class="top"><h3>Get a database and a server</h3></div>
+          <ul>
+            <li>Database: a managed <b>PostgreSQL</b> (Render, Neon, Supabase, AWS RDS, Azure, DigitalOcean...) or PostgreSQL on your VPS. Copy its connection address (<code>postgres://…</code>). The tables are created automatically on first start.</li>
+            <li>Server: any host that runs Node.js 20+ - a VPS (Hostinger VPS, DigitalOcean) or Render / Railway. Point a sub-domain such as <code>inventory.your-domain.com</code> to it, with HTTPS.</li>
+          </ul>
+        </li>
+        <li><div class="top"><h3>Build and start</h3></div>
+          <ul>
+            <li>Copy the project to the server. In <code>frontend</code>: <code>npm install</code> then <code>npm run build</code> (makes <code>frontend/dist</code>).</li>
+            <li>In <code>backend</code>: <code>npm install --omit=dev</code>, copy <code>.env.web.example</code> to <code>.env</code> and fill in <code>DATABASE_URL</code>, <code>JWT_SECRET</code> and <code>PUBLIC_APP_URL</code>. Keep <code>LICENSE_REQUIRED=false</code>.</li>
+            <li>Create your super admin: <code>SUPERADMIN_EMAIL=you@your-domain.com SUPERADMIN_PASSWORD=YourStrongPass node src/seeds/seedSuperAdmin.js</code>, then start: <code>node src/index.js</code> (on a VPS keep it running with <code>pm2 start src/index.js --name growinch</code>).</li>
+            <li>Open <code>https://inventory.your-domain.com</code>, sign in as super admin, <b>Platform → Organizations → Add Customer</b>.</li>
+          </ul>
+        </li>
+        <li><div class="top"><h3>Quickest: Render blueprint or Docker</h3></div>
+          <ul>
+            <li><b>Render</b>: push the project to GitHub → Render → <b>New → Blueprint</b> → pick the repository. <code>render.yaml</code> creates the web app <b>and</b> a PostgreSQL database and connects them. Then set <code>PUBLIC_APP_URL</code> and create the super admin from the service's <b>Shell</b> (command above).</li>
+            <li><b>Any server with Docker</b> (AWS, Azure, DigitalOcean, Hostinger VPS): copy <code>.env.example</code> to <code>.env</code>, fill it in, run <code>docker compose up -d</code>. It starts the app and its own PostgreSQL.</li>
+            <li><b>Docker with a managed database</b>: build the image from <code>Dockerfile</code> and run it with <code>DATABASE_URL</code>, <code>JWT_SECRET</code>, <code>PUBLIC_APP_URL</code> set.</li>
+          </ul>
+        </li>
+        <li><div class="top"><h3>Bring over data from the old MongoDB</h3></div>
+          <ul>
+            <li>In <code>backend</code> on any computer that can reach both databases: <code>npm install mongodb --no-save</code>, put the new <code>DATABASE_URL</code> in <code>backend/.env</code>, then run <code>node src/seeds/copyFromMongo.js "mongodb+srv://…/growinch-inventory"</code>.</li>
+            <li>All companies, users (same passwords), products, invoices… are copied with their ids, so links stay intact. Running it again skips what is already there. MongoDB is not changed.</li>
+            <li>On a client laptop use <code>COPY-DATA-FROM-OLD-DATABASE.bat</code> instead.</li>
+          </ul>
+        </li>
+        <li><div class="top"><h3>Screens on Hostinger, server elsewhere (optional)</h3></div>
+          <ul>
+            <li>Build with the server address: in <code>frontend/.env</code> set <code>VITE_API_URL=https://api.your-domain.com/api</code>, then <code>npm run build</code>.</li>
+            <li>Upload everything inside <code>frontend/dist</code> (including <code>.htaccess</code>) to the sub-domain's folder on Hostinger.</li>
+            <li>On the server set <code>FRONTEND_URL=https://inventory.your-domain.com</code> so the browser is allowed to call it.</li>
           </ul>
         </li>
       </ol>
@@ -503,7 +561,7 @@
           <tr><td><code>EMPTY-DATABASE.bat</code></td><td>Delete <b>all</b> data to start fresh: takes a backup, then type <code>DELETE</code>. Keeps the licence and the GrowInch super admin login. Offers to create a new company at the end.</td></tr>
           <tr><td><code>ALLOW-NETWORK-ACCESS.bat</code></td><td>Let other office computers connect</td></tr>
           <tr><td><code>CREATE-SUPERADMIN.bat</code></td><td>Create or reset the GrowInch super admin login</td></tr>
-          <tr><td><code>COPY-DATA-FROM-OLD-DATABASE.bat</code></td><td>Copy data from another GrowInch database</td></tr>
+          <tr><td><code>COPY-DATA-FROM-OLD-DATABASE.bat</code></td><td>Copy data from an old GrowInch MongoDB database (Atlas or MongoDB on this laptop) into PostgreSQL</td></tr>
           <tr><td><code>logs\server.log</code></td><td>Server messages and errors</td></tr>
           <tr><td>App menu bar (File / View / Help)</td><td>Shown only when a <b>super admin</b> is signed in. Anyone can press <b>Ctrl+Shift+S</b> to change the server address, and <b>F5</b> to reload.</td></tr>
         </tbody>
@@ -551,7 +609,7 @@ set ADMIN_PASSWORD=ChangeMe@2026
           <ul>
             <li>Old computer: <code>BACKUP-DATABASE.bat</code>; copy the newest file from <code>windows\backups</code>.</li>
             <li>New computer: steps 1–7 of this guide (answer the seed with any company; it is replaced), put the backup file in <code>windows\backups</code>, run <code>RESTORE-DATABASE.bat</code>.</li>
-            <li>Send the new Machine ID to GrowInch for a new licence.</li>
+            <li>The licence moves with the data (it belongs to the organization, not the computer).</li>
           </ul>
         </li>
       </ol>
@@ -563,7 +621,7 @@ set ADMIN_PASSWORD=ChangeMe@2026
         <thead><tr><th>Setting</th><th>Default</th><th>Meaning</th></tr></thead>
         <tbody>
           <tr><td><code>PORT</code></td><td><code>8080</code></td><td>Server port (<code>http://localhost:8080</code>)</td></tr>
-          <tr><td><code>MONGODB_URI</code></td><td><code>mongodb://127.0.0.1:27017/growinch-inventory</code></td><td>Local database</td></tr>
+          <tr><td><code>DATABASE_URL</code></td><td><code>postgres://postgres:…@127.0.0.1:5432/growinch</code></td><td>Database on this computer (written by setup)</td></tr>
           <tr><td><code>JWT_SECRET</code></td><td>random</td><td>Login security key. Never share; changing it signs everyone out</td></tr>
           <tr><td><code>LICENSE_REQUIRED</code></td><td><code>true</code></td><td>A GrowInch licence must be active to use the app</td></tr>
           <tr><td><code>DEFAULT_PLAN</code></td><td><code>enterprise</code></td><td>Every company gets the full plan (no trial or usage limits)</td></tr>
@@ -578,19 +636,20 @@ set ADMIN_PASSWORD=ChangeMe@2026
       <div class="tbl"><table>
         <thead><tr><th>Problem</th><th>Fix</th></tr></thead>
         <tbody>
-          <tr><td>Setup: "MongoDB is not installed as a Windows service"</td><td>Reinstall MongoDB Community Server with <b>Install MongoD as a Service</b> ticked.</td></tr>
+          <tr><td>Setup: "PostgreSQL is not installed on this computer"</td><td>Install PostgreSQL (step 1) and run setup again.</td></tr>
+          <tr><td>Setup: "Could not sign in to PostgreSQL with that password"</td><td>Type the password chosen when PostgreSQL was installed. Forgotten: reinstall PostgreSQL (no GrowInch data is lost if setup never finished).</td></tr>
           <tr><td>Setup: "Node.js was not found"</td><td>The <code>node</code> folder is missing: extract the whole server zip again into <code>C:\GrowInch</code>.</td></tr>
           <tr><td>App: "Can't reach the GrowInch server"</td><td>On the server run <code>3-START-SERVER.bat</code>, then <b>Retry</b>. Still failing: open <code>windows\logs\server.log</code>.</td></tr>
-          <tr><td>Log mentions <code>27017</code> / ECONNREFUSED</td><td>Database stopped: <b>Win + R</b> → <code>services.msc</code> → <b>MongoDB Server</b> → Start, Startup type <b>Automatic</b>.</td></tr>
-          <tr><td>"This licence is for another computer"</td><td>The key was made for a different Machine ID. Send GrowInch the Machine ID shown on this server's activation screen.</td></tr>
-          <tr><td>"The licence key is not genuine or was changed"</td><td>The key was cut off or edited. Use <b>Open .lic file</b>, or copy the whole key again (it starts with <code>GI1.</code>).</td></tr>
+          <tr><td>Log mentions <code>5432</code> / ECONNREFUSED / "PostgreSQL connection error"</td><td>Database stopped: <b>Win + R</b> → <code>services.msc</code> → <b>postgresql-x64-…</b> → Start, Startup type <b>Automatic</b>.</td></tr>
+          <tr><td>"This licence is for another organization"</td><td>The key was made for a different Organization ID. Send GrowInch the Organization ID shown on this organization's Licence page.</td></tr>
+          <tr><td>"The licence key is not genuine or was changed"</td><td>The key was cut off or edited. Use <b>Open .lic file</b>, or copy the whole key again (it starts with <code>GI2.</code>).</td></tr>
           <tr><td>"This licence expired on …"</td><td>Ask GrowInch for a renewal key and activate it.</td></tr>
           <tr><td>"Your GrowInch licence allows N users"</td><td>Deactivate an unused user, or ask GrowInch for a licence with more users.</td></tr>
           <tr><td>Need to change the server address in the app</td><td>Press <b>Ctrl+Shift+S</b> in GrowInch Inventory (the app also shows this screen by itself when it cannot reach the server).</td></tr>
           <tr><td>Port 8080 already used</td><td>Change <code>PORT=</code> in <code>.env.laptop</code> (e.g. 8090), restart the server, update the address in each app.</td></tr>
           <tr><td>Office PCs can't connect</td><td>Same Wi-Fi? Network set to <b>Private</b>? Run <code>ALLOW-NETWORK-ACCESS.bat</code> again and use the IP it shows.</td></tr>
           <tr><td>"Windows protected your PC" when installing</td><td><b>More info → Run anyway</b> (the installers are not code-signed).</td></tr>
-          <tr><td>Backup: "Database Tools are not installed"</td><td>Install MongoDB Database Tools (step 2).</td></tr>
+          <tr><td>Backup: "PostgreSQL is not installed"</td><td>The PostgreSQL command line tools are missing: run the PostgreSQL installer again and keep <b>Command Line Tools</b> ticked.</td></tr>
           <tr><td>Forgot the admin password</td><td>Contact GrowInch support (the super admin can help).</td></tr>
         </tbody>
       </table></div>
@@ -598,7 +657,7 @@ set ADMIN_PASSWORD=ChangeMe@2026
   </main>
 </div>
 
-<footer>GrowInch Inventory · Hosting &amp; Installation Guide · version 1.0.3</footer>
+<footer>GrowInch Inventory · Hosting &amp; Installation Guide · version 2.0.0</footer>
 
 <script>
 (function () {

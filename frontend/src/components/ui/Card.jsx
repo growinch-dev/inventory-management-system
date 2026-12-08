@@ -42,7 +42,7 @@ const Card = ({
 };
 
 const CardHeader = ({ children, className = '', border = false }) => (
-  <div className={`flex items-center justify-between ${border ? 'pb-4 mb-4 border-b border-secondary-100' : 'mb-4'} ${className}`}>
+  <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ${border ? 'pb-4 mb-4 border-b border-secondary-100' : 'mb-4'} ${className}`}>
     {children}
   </div>
 );

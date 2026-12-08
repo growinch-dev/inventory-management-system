@@ -5,6 +5,7 @@ import { productionAPI } from '../services/api';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 
+import { loc } from '../utils/country';
 const Production = () => {
   const navigate = useNavigate();
   const [productions, setProductions] = useState([]);
@@ -62,7 +63,7 @@ const Production = () => {
       efficiency: planned ? (sum(week, 'goodQuantity') / planned) * 100 : 0,
     };
   })();
-  const fmt = (n) => Number(n || 0).toLocaleString('en-IN');
+  const fmt = (n) => Number(n || 0).toLocaleString(loc());
 
   const getStatusBadge = (status) => {
     const variants = {
@@ -83,7 +84,7 @@ const Production = () => {
     {
       key: 'productionDate',
       label: 'Date',
-      render: (row) => new Date(row.productionDate).toLocaleDateString('en-IN'),
+      render: (row) => new Date(row.productionDate).toLocaleDateString(loc()),
     },
     {
       key: 'product',

@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, useId } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 const Select = forwardRef(({
@@ -14,6 +14,8 @@ const Select = forwardRef(({
   size = 'md',
   ...props
 }, ref) => {
+  const autoId = useId();
+  const fieldId = props.id || autoId;
   const sizeStyles = {
     sm: 'px-3 py-2 pr-9 text-sm',
     md: 'px-4 py-2.5 pr-10 text-sm',
@@ -32,7 +34,7 @@ const Select = forwardRef(({
   return (
     <div className={`${hasWidth ? '' : 'w-full'} ${className}`}>
       {label && (
-        <label className="block text-sm font-medium text-secondary mb-1.5">
+        <label htmlFor={fieldId} className="block text-sm font-medium text-secondary mb-1.5">
           {label}
           {required && <span className="text-danger ml-0.5">*</span>}
         </label>
@@ -40,6 +42,7 @@ const Select = forwardRef(({
       <div className="relative">
         <select
           ref={ref}
+          id={fieldId}
           className={`
             w-full rounded-lg border appearance-none bg-white cursor-pointer
             transition-all duration-200

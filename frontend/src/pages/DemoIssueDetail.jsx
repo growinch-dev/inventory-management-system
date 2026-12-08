@@ -21,6 +21,7 @@ import toast from 'react-hot-toast';
 import { PageHeader, Card, Button, Badge } from '../components/ui';
 import { format, formatDistanceToNow } from 'date-fns';
 
+import { curAmt } from '../utils/country';
 const statusColors = {
   draft: 'gray',
   issued: 'info',
@@ -356,7 +357,7 @@ const DemoIssueDetail = () => {
                 <div className="space-y-3 mt-4">
                   <div className="flex justify-between">
                     <span className="text-secondary-500">Amount</span>
-                    <span className="font-bold">₹{demoIssue.securityDeposit.amount?.toLocaleString()}</span>
+                    <span className="font-bold">{curAmt()}{demoIssue.securityDeposit.amount?.toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-secondary-500">Status</span>
@@ -409,7 +410,7 @@ const DemoIssueDetail = () => {
 
       {/* Return Modal */}
       {showReturnModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="px-6 py-4 border-b border-secondary-100">
               <h3 className="font-semibold text-lg">Return Demo Items</h3>
@@ -503,7 +504,7 @@ const DemoIssueDetail = () => {
 
       {/* Extend Modal */}
       {showExtendModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
             <div className="px-6 py-4 border-b border-secondary-100">
               <h3 className="font-semibold text-lg">Extend Return Date</h3>

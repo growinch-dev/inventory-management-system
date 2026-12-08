@@ -7,6 +7,8 @@ const StockMovement = require('../models/StockMovement');
 const Batch = require('../models/Batch');
 const Customer = require('../models/Customer');
 const Supplier = require('../models/Supplier');
+const Expense = require('../models/Expense');
+const SalaryPayment = require('../models/SalaryPayment');
 
 // Helper to parse date range
 const getDateRange = (range, startDate, endDate) => {
@@ -1005,10 +1007,25 @@ exports.getProfitLossReport = async (req, res, next) => {
       },
     ]);
 
-    const revenue = salesRevenue[0]?.totalRevenue || 0;
+    const revenue = salesRevenue[0]?.totalRevenue || 0; // invoice totals, tax included
+    const tax = salesRevenue[0]?.totalTax || 0; // collected for the government, not income
+    const netSales = revenue - tax;
     const costOfGoods = cogs[0]?.totalCost || 0;
-    const grossProfit = revenue - costOfGoods;
-    const grossMargin = revenue > 0 ? (grossProfit / revenue) * 100 : 0;
+    const grossProfit = netSales - costOfGoods;
+    const grossMargin = netSales > 0 ? (grossProfit / netSales) * 100 : 0;
+
+    // Running costs of the period: approved expenses and salary payments
+    const [exp] = await Expense.aggregate([
+      { $match: { tenant: req.user.tenant, expenseDate: { $gte: start, $lte: end }, approvalStatus: { $ne: 'rejected' } } },
+      { $group: { _id: null, total: { $sum: { $ifNull: ['$totalAmount', '$amount'] } } } },
+    ]);
+    const [sal] = await SalaryPayment.aggregate([
+      { $match: { tenant: req.user.tenant, date: { $gte: start, $lte: end } } },
+      { $group: { _id: null, total: { $sum: '$amount' } } },
+    ]);
+    const expenses = exp?.total || 0;
+    const salaries = sal?.total || 0;
+    const netProfit = grossProfit - expenses - salaries;
 
     // Monthly breakdown
     const monthlyBreakdown = await Invoice.aggregate([
@@ -1033,11 +1050,16 @@ exports.getProfitLossReport = async (req, res, next) => {
       data: {
         summary: {
           revenue,
+          tax,
+          netSales,
           costOfGoods,
           grossProfit,
           grossMargin: grossMargin.toFixed(2),
+          expenses,
+          salaries,
+          netProfit,
+          netMargin: (netSales > 0 ? (netProfit / netSales) * 100 : 0).toFixed(2),
           purchases: purchaseExpenses[0]?.totalPurchases || 0,
-          tax: salesRevenue[0]?.totalTax || 0,
           discount: salesRevenue[0]?.totalDiscount || 0,
         },
         monthlyBreakdown,

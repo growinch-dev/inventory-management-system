@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../db');
 
 const productSchema = new mongoose.Schema({
   // Multi-tenancy
@@ -25,12 +25,11 @@ const productSchema = new mongoose.Schema({
     maxlength: [2000, 'Description cannot exceed 2000 characters'],
   },
   category: {
-    // A category "value" (slug). The defaults are the mineral-water and
-    // raw-material categories; a tenant can add more via the Categories page,
-    // so this is a free string rather than a fixed enum.
+    // Optional. A category "value" (slug) from the company's own categories
+    // (each organization creates its own on the Categories page).
     type: String,
-    required: [true, 'Category is required'],
     trim: true,
+    default: '',
   },
   // Product Type (for manufacturing)
   productType: {
@@ -177,13 +176,18 @@ productSchema.virtual('isLowStock').get(function() {
   return this.quantity <= this.reorderLevel;
 });
 
-// Pre-save to generate SKU if not provided (scoped to tenant)
-productSchema.pre('save', async function() {
-  if (!this.sku) {
-    const prefix = this.category.substring(0, 3).toUpperCase();
-    const count = await this.constructor.countDocuments({ tenant: this.tenant });
-    this.sku = `${prefix}-${String(count + 1).padStart(5, '0')}`;
+// Make a SKU when none is given (before validation, so "SKU is required" never fires for a blank one).
+// Prefix from the product name (any language falls back to "PRD"), number unique within the organization.
+productSchema.pre('validate', async function() {
+  if (typeof this.sku === 'string') this.sku = this.sku.trim();
+  if (this.sku) return;
+  const prefix = (String(this.name || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3) || 'PRD').padEnd(3, 'X');
+  let n = (await this.constructor.countDocuments({ tenant: this.tenant })) + 1;
+  for (let tries = 0; tries < 50; tries++, n++) {
+    const sku = `${prefix}-${String(n).padStart(5, '0')}`;
+    if (!(await this.constructor.exists({ tenant: this.tenant, sku }))) { this.sku = sku; return; }
   }
+  this.sku = `${prefix}-${Date.now().toString(36).toUpperCase()}`;
 });
 
 module.exports = mongoose.model('Product', productSchema);

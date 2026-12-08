@@ -79,10 +79,9 @@
       <input id="customer" required placeholder="e.g. SBR Packaged Drinking Water" />
       <label for="email">Customer email</label>
       <input id="email" type="email" placeholder="owner@company.com" />
-      <label for="machineId">Machine ID of the client's server *</label>
-      <input id="machineId" class="mono" placeholder="XXXX-XXXX-XXXX-XXXX" />
-      <div class="hint">Shown on the client's GrowInch activation screen. The licence works only on that computer.</div>
-      <label class="check"><input type="checkbox" id="anyMachine" /> Any computer (not recommended)</label>
+      <label for="orgId">Organization ID *</label>
+      <input id="orgId" class="mono" placeholder="XXXX-XXXX-XXXX-XXXX" />
+      <div class="hint">Shown on the organization's Licence page and on its card in Platform → Organizations. The licence works only for that organization (and its sub-organizations).</div>
       <div class="row">
         <div>
           <label for="validity">Valid for</label>
@@ -130,7 +129,7 @@
     <h2>Issued licences</h2>
     <div style="overflow-x:auto">
       <table>
-        <thead><tr><th>Licence ID</th><th>Customer</th><th>Machine ID</th><th>Issued</th><th>Valid until</th><th>Users</th><th></th></tr></thead>
+        <thead><tr><th>Licence ID</th><th>Customer</th><th>Organization ID</th><th>Issued</th><th>Valid until</th><th>Users</th><th></th></tr></thead>
         <tbody id="historyBody"></tbody>
       </table>
     </div>
@@ -160,7 +159,7 @@
     return `<dt>Licence ID</dt><dd class="mono">${esc(d.id)}</dd>
       <dt>Customer</dt><dd>${esc(d.customer)}</dd>
       ${d.email ? `<dt>Email</dt><dd>${esc(d.email)}</dd>` : ''}
-      <dt>Machine ID</dt><dd class="mono">${esc(d.machineId)}</dd>
+      <dt>Organization ID</dt><dd class="mono">${esc(d.orgId || d.machineId)}</dd>
       <dt>Issued</dt><dd>${fmt(d.issued)}</dd>
       <dt>Valid until</dt><dd>${fmt(d.expires)}</dd>
       <dt>Users</dt><dd>${d.maxUsers ? d.maxUsers : 'Unlimited'}</dd>
@@ -179,7 +178,7 @@
     $('historyEmpty').hidden = rows.length > 0;
     $('historyBody').innerHTML = rows.map((h, i) => {
       const exp = h.expires && new Date(h.expires) < new Date();
-      return `<tr><td class="mono">${esc(h.id)}</td><td>${esc(h.customer)}</td><td class="mono">${esc(h.machineId)}</td>
+      return `<tr><td class="mono">${esc(h.id)}</td><td>${esc(h.customer)}</td><td class="mono">${esc(h.orgId || h.machineId)}</td>
         <td>${fmt(h.issued)}</td><td><span class="pill ${exp ? 'exp' : ''}">${fmt(h.expires)}</span></td>
         <td>${h.maxUsers || '∞'}</td><td><button class="secondary" data-copy="${i}">Copy key</button></td></tr>`;
     }).join('');
@@ -197,14 +196,13 @@
     await refresh();
   };
   $('validity').onchange = () => { $('customWrap').hidden = $('validity').value !== 'custom'; };
-  $('anyMachine').onchange = () => { $('machineId').disabled = $('anyMachine').checked; };
 
   $('form').onsubmit = async (e) => {
     e.preventDefault();
     msg($('formMsg'), '');
     const r = await window.lg.generate({
-      customer: $('customer').value, email: $('email').value, machineId: $('machineId').value,
-      anyMachine: $('anyMachine').checked, validity: $('validity').value, expires: $('expires').value,
+      customer: $('customer').value, email: $('email').value, orgId: $('orgId').value,
+      validity: $('validity').value, expires: $('expires').value,
       maxUsers: $('maxUsers').value, notes: $('notes').value,
     });
     if (!r.ok) { msg($('formMsg'), r.reason, 'bad'); return; }

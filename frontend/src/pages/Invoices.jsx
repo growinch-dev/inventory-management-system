@@ -28,6 +28,7 @@ import {
 import { INVOICE_STATUSES, STATUS_COLORS } from '../constants';
 import { useLanguage } from '../context/LanguageContext';
 
+import { curAmt, loc } from '../utils/country';
 const Invoices = () => {
   const { t } = useLanguage();
   const [invoices, setInvoices] = useState([]);
@@ -266,7 +267,7 @@ const Invoices = () => {
                     </Table.Cell>
                     <Table.Cell>
                       <time dateTime={invoice.invoiceDate} className="text-secondary">
-                        {new Date(invoice.invoiceDate).toLocaleDateString('en-IN', {
+                        {new Date(invoice.invoiceDate).toLocaleDateString(loc(), {
                           day: 'numeric',
                           month: 'short',
                           year: 'numeric'
@@ -278,13 +279,13 @@ const Invoices = () => {
                             ? 'text-danger font-medium'
                             : 'text-secondary-500'
                         }`}>
-                          Due: <time dateTime={invoice.dueDate}>{new Date(invoice.dueDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</time>
+                          Due: <time dateTime={invoice.dueDate}>{new Date(invoice.dueDate).toLocaleDateString(loc(), { day: 'numeric', month: 'short' })}</time>
                         </p>
                       )}
                     </Table.Cell>
                     <Table.Cell align="right">
                       <p className="font-semibold text-secondary tabular-nums">
-                        ₹{invoice.grandTotal?.toLocaleString('en-IN')}
+                        {curAmt()}{invoice.grandTotal?.toLocaleString(loc())}
                       </p>
                       <p className="text-xs text-secondary-500">
                         {invoice.items?.length || 0} {invoice.items?.length === 1 ? 'item' : 'items'}

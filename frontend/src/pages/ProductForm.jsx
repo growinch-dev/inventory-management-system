@@ -14,8 +14,9 @@ import {
   Textarea,
   LoadingSpinner,
 } from '../components/ui';
-import { PRODUCT_CATEGORIES, UNITS, TAX_RATES } from '../constants';
+import { UNITS } from '../constants';
 
+import { cur, defaultTaxRate, itemCodeLabel, taxRateOptions } from '../utils/country';
 const ProductForm = () => {
   const { user, tenant } = useAuthStore();
   const showWarehouses = hasModule(user, tenant, 'warehouses'); // switched on per company by GrowInch
@@ -26,13 +27,13 @@ const ProductForm = () => {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [warehouses, setWarehouses] = useState([]);
-  // Managed categories from the Categories page, with the built-in list as fallback.
-  const [categoryOptions, setCategoryOptions] = useState(PRODUCT_CATEGORIES);
+  // This organization's own categories (Categories page). A product may have none.
+  const [categoryOptions, setCategoryOptions] = useState([]);
   const [formData, setFormData] = useState({
     name: '',
     sku: '',
     description: '',
-    category: PRODUCT_CATEGORIES[0]?.value || 'mineral_water_500ml',
+    category: '',
     productType: 'finished_good',
     brand: '',
     hsnCode: '',
@@ -45,7 +46,7 @@ const ProductForm = () => {
     barcode: '',
     manufacturingDate: '',
     expiryDate: '',
-    taxRate: 18,
+    taxRate: defaultTaxRate(),
     warehouseRef: '',
     bottleSize: {
       size: '',
@@ -76,9 +77,9 @@ const ProductForm = () => {
       const cats = (response.data.data || [])
         .filter((c) => c.isActive !== false)
         .map((c) => ({ value: c.value, label: c.name }));
-      if (cats.length) setCategoryOptions(cats);
+      setCategoryOptions(cats);
     } catch (error) {
-      // Keep the built-in PRODUCT_CATEGORIES fallback.
+      setCategoryOptions([]);
     }
   };
 
@@ -106,7 +107,7 @@ const ProductForm = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!formData.name || !formData.category || !formData.unitPrice) {
+    if (!formData.name || !formData.unitPrice) {
       toast.error('Please fill in all required fields');
       return;
     }
@@ -183,15 +184,22 @@ const ProductForm = () => {
 
               <Select
                 label="Category"
-                value={formData.category}
+                value={formData.category || ''}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                options={categoryOptions}
-                placeholder="Select Category"
-                required
+                options={[
+                  { value: '', label: 'No category' },
+                  ...categoryOptions,
+                  // a category that was removed later still shows on old products
+                  ...(formData.category && !categoryOptions.some((c) => c.value === formData.category)
+                    ? [{ value: formData.category, label: formData.category }]
+                    : []),
+                ]}
+                placeholder={null}
+                helperText={categoryOptions.length ? 'Optional' : 'Optional. Add your own categories on the Categories page.'}
               />
 
               <Input
-                label="HSN Code"
+                label={`${itemCodeLabel()}`}
                 value={formData.hsnCode}
                 onChange={(e) => setFormData({ ...formData, hsnCode: e.target.value })}
                 placeholder="e.g., 9018"
@@ -275,7 +283,7 @@ const ProductForm = () => {
           <Card.Content>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-4">
               <Input
-                label="Unit Price (₹)"
+                label={`Unit Price (${cur()})`}
                 type="number"
                 value={formData.unitPrice}
                 onChange={(e) => setFormData({ ...formData, unitPrice: e.target.value })}
@@ -286,7 +294,7 @@ const ProductForm = () => {
               />
 
               <Input
-                label="Cost Price (₹)"
+                label={`Cost Price (${cur()})`}
                 type="number"
                 value={formData.costPrice}
                 onChange={(e) => setFormData({ ...formData, costPrice: e.target.value })}
@@ -299,7 +307,7 @@ const ProductForm = () => {
                 label="Tax Rate (%)"
                 value={formData.taxRate}
                 onChange={(e) => setFormData({ ...formData, taxRate: e.target.value })}
-                options={TAX_RATES.map((t) => ({ value: t.value.toString(), label: t.label }))}
+                options={taxRateOptions(formData.taxRate).map((t) => ({ value: t.value.toString(), label: t.label }))}
                 placeholder="Select Tax Rate"
               />
 
@@ -336,17 +344,16 @@ const ProductForm = () => {
         {/* Batch & Tracking Information */}
         <Card>
           <Card.Header>
-            <Card.Title>Batch & Tracking</Card.Title>
-            <p className="text-sm text-secondary-500">Batch tracking and product identification</p>
+            <Card.Title subtitle="Batch tracking and product identification">Batch & Tracking</Card.Title>
           </Card.Header>
           <Card.Content>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-4">
               <Input
-                label="Barcode / UPC"
+                label="Barcode / UPC (optional)"
                 value={formData.barcode || ''}
                 onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
                 placeholder="e.g., 8901234567890"
-                helperText="Scannable barcode"
+                helperText="Only if the product has a printed barcode. QR codes are made on the Labels page."
               />
 
               <Input

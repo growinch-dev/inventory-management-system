@@ -15,6 +15,7 @@ import { demoIssuesAPI, customersAPI, productsAPI } from '../services/api';
 import toast from 'react-hot-toast';
 import { PageHeader, Card, Button, FormSection } from '../components/ui';
 
+import { cur } from '../utils/country';
 const DemoIssueForm = () => {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -563,7 +564,7 @@ const DemoIssueForm = () => {
 
             <FormSection className="mt-4">
               <div>
-                <label className="label">Amount (₹)</label>
+                <label className="label">Amount ({cur()})</label>
                 <input
                   type="number"
                   name="securityDeposit.amount"

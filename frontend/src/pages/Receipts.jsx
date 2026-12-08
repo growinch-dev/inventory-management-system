@@ -1,13 +1,16 @@
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { paymentsAPI } from '../services/api';
-import { Plus, Edit2, Trash2, Search, Filter, Calendar, IndianRupee, Download } from 'lucide-react';
+import { Plus, Edit2, Trash2, Search, Filter, Calendar,  Download } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Modal from '../components/ui/Modal';
 import Select from '../components/ui/Select';
 import Textarea from '../components/ui/Textarea';
 
+import { curAmt, loc } from '../utils/country';
+import CurrencyIcon from '../components/CurrencyIcon';
+import { ScrollX } from '../components/ui';
 const Receipts = () => {
   // Receipts = payments received from customers (same records as the Payments page).
   const [receipts, setReceipts] = useState([]);
@@ -295,7 +298,7 @@ const Receipts = () => {
             </div>
             <div class="info-block" style="text-align: right;">
               <div class="info-label">Date</div>
-              <div class="info-value">${new Date(receipt.date).toLocaleDateString('en-IN', {
+              <div class="info-value">${new Date(receipt.date).toLocaleDateString(loc(), {
                 year: 'numeric',
                 month: 'long',
                 day: 'numeric'
@@ -333,7 +336,7 @@ const Receipts = () => {
           <div class="amount-section">
             <div class="total-amount">
               <span>Amount Received:</span>
-              <span>₹${receipt.amount.toLocaleString('en-IN')}</span>
+              <span>${curAmt()}${receipt.amount.toLocaleString(loc())}</span>
             </div>
           </div>
 
@@ -412,11 +415,11 @@ const Receipts = () => {
             <div>
               <p className="text-sm text-primary-600">Total Receipts</p>
               <p className="text-2xl font-bold text-primary-900 mt-1">
-                ₹{Math.round(totalReceipts).toLocaleString('en-IN')}
+                {curAmt()}{Math.round(totalReceipts).toLocaleString(loc())}
               </p>
             </div>
             <div className="p-3 bg-green-50 rounded-lg">
-              <IndianRupee className="w-6 h-6 text-green-600" />
+              <CurrencyIcon className="w-6 h-6 text-green-600" />
             </div>
           </div>
         </div>
@@ -426,7 +429,7 @@ const Receipts = () => {
             <div>
               <p className="text-sm text-primary-600">This Month</p>
               <p className="text-2xl font-bold text-primary-900 mt-1">
-                ₹{Math.round(receipts.filter((r) => (r.date || '').slice(0, 7) === new Date().toISOString().slice(0, 7)).reduce((t, r) => t + r.amount, 0)).toLocaleString('en-IN')}
+                {curAmt()}{Math.round(receipts.filter((r) => (r.date || '').slice(0, 7) === new Date().toISOString().slice(0, 7)).reduce((t, r) => t + r.amount, 0)).toLocaleString(loc())}
               </p>
             </div>
             <div className="p-3 bg-blue-50 rounded-lg">
@@ -454,11 +457,11 @@ const Receipts = () => {
             <div>
               <p className="text-sm text-primary-600">Avg per Receipt</p>
               <p className="text-2xl font-bold text-primary-900 mt-1">
-                ₹{filteredReceipts.length > 0 ? Math.round(totalReceipts / filteredReceipts.length).toLocaleString('en-IN') : 0}
+                {curAmt()}{filteredReceipts.length > 0 ? Math.round(totalReceipts / filteredReceipts.length).toLocaleString(loc()) : 0}
               </p>
             </div>
             <div className="p-3 bg-orange-50 rounded-lg">
-              <IndianRupee className="w-6 h-6 text-orange-600" />
+              <CurrencyIcon className="w-6 h-6 text-orange-600" />
             </div>
           </div>
         </div>
@@ -490,7 +493,7 @@ const Receipts = () => {
 
       {/* Receipts Table */}
       <div className="bg-white rounded-lg shadow-sm border border-primary-100 overflow-hidden">
-        <div className="overflow-x-auto">
+        <ScrollX>
           <table className="w-full min-w-[720px] divide-y divide-primary-200">
             <thead className="bg-primary-50">
               <tr>
@@ -534,7 +537,7 @@ const Receipts = () => {
                     {receipt.receiptNumber}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-primary-900">
-                    {new Date(receipt.date).toLocaleDateString('en-IN')}
+                    {new Date(receipt.date).toLocaleDateString(loc())}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-primary-900">
                     {receipt.customer}
@@ -546,7 +549,7 @@ const Receipts = () => {
                     {getPaymentModeLabel(receipt.paymentMode)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium text-green-600">
-                    ₹{receipt.amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                    {curAmt()}{receipt.amount.toLocaleString(loc(), { maximumFractionDigits: 2 })}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className={`px-2 py-1 text-xs font-medium rounded-full ${
@@ -586,7 +589,7 @@ const Receipts = () => {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollX>
       </div>
 
       {/* Add/Edit Receipt Modal */}

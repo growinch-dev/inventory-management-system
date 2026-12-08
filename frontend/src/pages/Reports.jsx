@@ -8,7 +8,7 @@ import {
   Package,
   FileText,
   Users,
-  IndianRupee,
+  
   AlertTriangle,
   ShoppingCart,
   Gavel,
@@ -39,13 +39,16 @@ import { useLanguage } from '../context/LanguageContext';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 
+import { curAmt, currencyCode, loc, shortMoney, taxName } from '../utils/country';
+import CurrencyIcon from '../components/CurrencyIcon';
+import { ScrollX } from '../components/ui';
 const COLORS = ['#059669', '#1E293B', '#B45309', '#6366F1', '#EC4899', '#14B8A6', '#F59E0B', '#8B5CF6'];
 
 const REPORT_TYPES = [
   { id: 'sales', label: 'Sales Report', icon: FileText },
   { id: 'purchases', label: 'Purchase Report', icon: ShoppingCart },
   { id: 'inventory', label: 'Inventory Report', icon: Package },
-  { id: 'payments', label: 'Payment Report', icon: IndianRupee },
+  { id: 'payments', label: 'Payment Report', icon: CurrencyIcon },
   { id: 'movements', label: 'Stock Movements', icon: Activity },
   { id: 'expiry', label: 'Expiry Report', icon: Clock },
   { id: 'tenders', label: 'Tender Report', icon: Gavel },
@@ -122,40 +125,54 @@ const Reports = () => {
   const exportReport = () => {
     if (!reportData) return;
 
-    let csvContent = 'data:text/csv;charset=utf-8,';
     const timestamp = format(new Date(), 'yyyy-MM-dd_HH-mm');
-
-    // Generate CSV based on report type
-    if (reportType === 'sales' && reportData.trend) {
-      csvContent += 'Date,Sales,Orders\n';
-      reportData.trend.forEach((row) => {
-        csvContent += `${row._id},${row.sales},${row.orders}\n`;
-      });
-    } else if (reportType === 'inventory' && reportData.byCategory) {
-      csvContent += 'Category,Count,Quantity,Value\n';
-      reportData.byCategory.forEach((row) => {
-        csvContent += `${row._id},${row.count},${row.totalQuantity},${row.totalValue}\n`;
-      });
-    } else if (reportType === 'expiry') {
-      csvContent += 'Status,Count,Quantity,Value\n';
-      Object.entries(reportData.summary || {}).forEach(([key, data]) => {
-        csvContent += `${key},${data.count},${data.quantity},${data.value || 0}\n`;
-      });
+    const title = (REPORT_TYPES.find((r) => r.id === reportType)?.label) || reportType;
+    const nice = (k) => String(k).replace(/^_id$/, 'Group').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
+    const cell = (v) => {
+      if (v === null || v === undefined) return '';
+      if (v instanceof Date) v = v.toISOString();
+      if (typeof v === 'object') v = Object.entries(v).map(([k, x]) => `${k}: ${typeof x === 'object' ? JSON.stringify(x) : x}`).join('; ');
+      const s = String(v);
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    // Every part of the report: single values first ("Name,Value"), then each table with its own header.
+    const lines = [`${title} - ${DATE_RANGES.find((d) => d.value === dateRange)?.label || dateRange}`, `Currency,${currencyCode()}`, ''];
+    const singles = [];
+    const tables = [];
+    for (const [key, val] of Object.entries(reportData)) {
+      if (key === 'dateRange') continue;
+      if (Array.isArray(val)) tables.push([key, val]);
+      else if (val && typeof val === 'object') {
+        const flat = Object.entries(val).filter(([, x]) => x === null || typeof x !== 'object');
+        const nested = Object.entries(val).filter(([, x]) => x && typeof x === 'object');
+        flat.forEach(([k, x]) => singles.push([`${nice(key)} - ${nice(k)}`, x]));
+        nested.forEach(([k, x]) => (Array.isArray(x) ? tables.push([`${key} ${k}`, x]) : singles.push([`${nice(key)} - ${nice(k)}`, x])));
+      } else singles.push([nice(key), val]);
     }
-
-    const encodedUri = encodeURI(csvContent);
+    if (singles.length) { lines.push('Item,Value'); singles.forEach(([k, v]) => lines.push(`${cell(k)},${cell(v)}`)); lines.push(''); }
+    for (const [key, rows] of tables) {
+      if (!rows.length) continue;
+      const cols = [...new Set(rows.flatMap((r) => (r && typeof r === 'object' ? Object.keys(r) : ['value'])))];
+      lines.push(nice(key), cols.map(nice).map(cell).join(','));
+      rows.forEach((r) => lines.push(cols.map((c) => cell(r && typeof r === 'object' ? r[c] : r)).join(',')));
+      lines.push('');
+    }
+    // BOM so Excel opens the currency signs and names correctly
+    const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `${reportType}_report_${timestamp}.csv`);
+    link.href = url;
+    link.download = `${reportType}_report_${timestamp}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 
     toast.success('Report exported successfully');
   };
 
   const formatCurrency = (value) => {
-    return `₹${Number(value || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+    return `${curAmt()}${Number(value || 0).toLocaleString(loc(), { maximumFractionDigits: 0 })}`;
   };
 
   const renderSalesReport = () => {
@@ -169,7 +186,7 @@ const Reports = () => {
           <SummaryCard
             title="Total Sales"
             value={formatCurrency(summary?.totalSales)}
-            icon={IndianRupee}
+            icon={CurrencyIcon}
             color="primary"
           />
           <SummaryCard
@@ -187,7 +204,7 @@ const Reports = () => {
           <SummaryCard
             title="Total Tax"
             value={formatCurrency(summary?.totalTax)}
-            icon={IndianRupee}
+            icon={CurrencyIcon}
             color="amber"
           />
         </div>
@@ -204,7 +221,7 @@ const Reports = () => {
                   <XAxis dataKey="_id" tick={{ fill: '#6B7280', fontSize: 12 }} />
                   <YAxis
                     tick={{ fill: '#6B7280', fontSize: 12 }}
-                    tickFormatter={(value) => `₹${(value / 1000).toFixed(0)}K`}
+                    tickFormatter={(value) => shortMoney(value)}
                   />
                   <Tooltip
                     formatter={(value) => [formatCurrency(value), 'Sales']}
@@ -249,7 +266,7 @@ const Reports = () => {
           {/* Top Customers */}
           <div className="card p-6">
             <h3 className="text-lg font-semibold text-secondary mb-4">Top Customers</h3>
-            <div className="overflow-x-auto">
+            <ScrollX>
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-gray-100">
@@ -270,13 +287,13 @@ const Reports = () => {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollX>
           </div>
 
           {/* Top Products */}
           <div className="card p-6">
             <h3 className="text-lg font-semibold text-secondary mb-4">Top Products</h3>
-            <div className="overflow-x-auto">
+            <ScrollX>
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-gray-100">
@@ -300,7 +317,7 @@ const Reports = () => {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollX>
           </div>
         </div>
       </>
@@ -348,7 +365,7 @@ const Reports = () => {
                 <BarChart data={trend || []}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
                   <XAxis dataKey="_id" tick={{ fill: '#6B7280', fontSize: 12 }} />
-                  <YAxis tickFormatter={(value) => `₹${(value / 1000).toFixed(0)}K`} />
+                  <YAxis tickFormatter={(value) => shortMoney(value)} />
                   <Tooltip formatter={(value) => [formatCurrency(value), 'Purchases']} />
                   <Bar dataKey="purchases" fill="#6366F1" radius={[4, 4, 0, 0]} />
                 </BarChart>
@@ -397,7 +414,7 @@ const Reports = () => {
           <SummaryCard
             title="Cost Value"
             value={formatCurrency(summary?.totalCostValue)}
-            icon={IndianRupee}
+            icon={CurrencyIcon}
             color="amber"
           />
           <SummaryCard
@@ -588,7 +605,7 @@ const Reports = () => {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={byMethod || []} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis type="number" tickFormatter={(value) => `₹${(value / 1000).toFixed(0)}K`} />
+                  <XAxis type="number" tickFormatter={(value) => shortMoney(value)} />
                   <YAxis type="category" dataKey="_id" width={100} />
                   <Tooltip formatter={(value) => formatCurrency(value)} />
                   <Bar dataKey="total" fill="#059669" radius={[0, 4, 4, 0]} />
@@ -670,7 +687,7 @@ const Reports = () => {
               <AlertTriangle className="text-red-500" size={20} />
               <h3 className="text-lg font-semibold text-secondary">Expired Items - Immediate Action Required</h3>
             </div>
-            <div className="overflow-x-auto">
+            <ScrollX>
               <table className="w-full">
                 <thead>
                   <tr className="border-b">
@@ -698,7 +715,7 @@ const Reports = () => {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollX>
           </div>
         )}
 
@@ -708,7 +725,7 @@ const Reports = () => {
           {(expiringIn30 || []).length === 0 ? (
             <p className="text-center text-gray-500 py-8">No items expiring in 30 days</p>
           ) : (
-            <div className="overflow-x-auto">
+            <ScrollX>
               <table className="w-full">
                 <thead>
                   <tr className="border-b">
@@ -734,7 +751,7 @@ const Reports = () => {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollX>
           )}
         </div>
       </>
@@ -775,7 +792,7 @@ const Reports = () => {
           <SummaryCard
             title="Pending EMD"
             value={formatCurrency(asArray(emdStatus).find((e) => e._id === 'submitted')?.totalAmount || 0)}
-            icon={IndianRupee}
+            icon={CurrencyIcon}
             color="amber"
           />
         </div>
@@ -851,28 +868,28 @@ const Reports = () => {
       <>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           <SummaryCard
-            title="Revenue"
-            value={formatCurrency(summary?.revenue)}
+            title="Net Sales (without tax)"
+            value={formatCurrency(summary?.netSales)}
             icon={TrendingUp}
             color="green"
           />
           <SummaryCard
-            title="Cost of Goods"
-            value={formatCurrency(summary?.costOfGoods)}
+            title="Gross Profit"
+            value={formatCurrency(summary?.grossProfit)}
             icon={Package}
             color="blue"
           />
           <SummaryCard
-            title="Gross Profit"
-            value={formatCurrency(summary?.grossProfit)}
-            icon={IndianRupee}
-            color="primary"
+            title="Expenses + Salaries"
+            value={formatCurrency((summary?.expenses || 0) + (summary?.salaries || 0))}
+            icon={CurrencyIcon}
+            color="amber"
           />
           <SummaryCard
-            title="Gross Margin"
-            value={`${summary?.grossMargin || 0}%`}
+            title="Net Profit"
+            value={formatCurrency(summary?.netProfit)}
             icon={TrendingUp}
-            color={parseFloat(summary?.grossMargin) >= 20 ? 'green' : 'amber'}
+            color={(summary?.netProfit || 0) >= 0 ? 'green' : 'red'}
           />
         </div>
 
@@ -885,7 +902,7 @@ const Reports = () => {
                 <BarChart data={monthlyBreakdown || []}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="_id" />
-                  <YAxis tickFormatter={(value) => `₹${(value / 100000).toFixed(1)}L`} />
+                  <YAxis tickFormatter={(value) => shortMoney(value)} />
                   <Tooltip formatter={(value) => formatCurrency(value)} />
                   <Bar dataKey="revenue" fill="#059669" radius={[4, 4, 0, 0]} />
                 </BarChart>
@@ -898,24 +915,40 @@ const Reports = () => {
             <h3 className="text-lg font-semibold text-secondary mb-4">Summary</h3>
             <div className="space-y-4">
               <div className="flex justify-between py-3 border-b">
-                <span className="text-gray-600">Total Revenue</span>
-                <span className="font-semibold text-green-600">{formatCurrency(summary?.revenue)}</span>
+                <span className="text-gray-600">Sales (invoice totals, with {taxName()})</span>
+                <span className="font-semibold">{formatCurrency(summary?.revenue)}</span>
               </div>
               <div className="flex justify-between py-3 border-b">
-                <span className="text-gray-600">(-) Cost of Goods Sold</span>
+                <span className="text-gray-600">(-) {taxName()} collected</span>
+                <span className="font-semibold">{formatCurrency(summary?.tax)}</span>
+              </div>
+              <div className="flex justify-between py-3 border-b">
+                <span className="font-medium text-secondary">Net sales</span>
+                <span className="font-semibold text-green-600">{formatCurrency(summary?.netSales)}</span>
+              </div>
+              <div className="flex justify-between py-3 border-b">
+                <span className="text-gray-600">(-) Cost of goods sold</span>
                 <span className="font-semibold text-red-600">{formatCurrency(summary?.costOfGoods)}</span>
               </div>
               <div className="flex justify-between py-3 border-b">
-                <span className="text-gray-600">(-) Discounts Given</span>
-                <span className="font-semibold">{formatCurrency(summary?.discount)}</span>
+                <span className="font-medium text-secondary">Gross profit ({summary?.grossMargin || 0}%)</span>
+                <span className="font-semibold text-primary">{formatCurrency(summary?.grossProfit)}</span>
+              </div>
+              <div className="flex justify-between py-3 border-b">
+                <span className="text-gray-600">(-) Expenses</span>
+                <span className="font-semibold text-red-600">{formatCurrency(summary?.expenses)}</span>
+              </div>
+              <div className="flex justify-between py-3 border-b">
+                <span className="text-gray-600">(-) Salary payments</span>
+                <span className="font-semibold text-red-600">{formatCurrency(summary?.salaries)}</span>
               </div>
               <div className="flex justify-between py-3 border-b bg-green-50 -mx-6 px-6">
-                <span className="font-semibold text-secondary">Gross Profit</span>
-                <span className="font-bold text-primary">{formatCurrency(summary?.grossProfit)}</span>
+                <span className="font-semibold text-secondary">Net profit ({summary?.netMargin || 0}%)</span>
+                <span className={`font-bold ${(summary?.netProfit || 0) >= 0 ? 'text-primary' : 'text-red-600'}`}>{formatCurrency(summary?.netProfit)}</span>
               </div>
               <div className="flex justify-between py-3">
-                <span className="text-gray-600">Tax Collected</span>
-                <span className="font-semibold">{formatCurrency(summary?.tax)}</span>
+                <span className="text-gray-600">Discounts given (already taken off sales)</span>
+                <span className="font-semibold">{formatCurrency(summary?.discount)}</span>
               </div>
             </div>
           </div>
@@ -982,7 +1015,7 @@ const Reports = () => {
           {/* Top Moved Products */}
           <div className="card p-6">
             <h3 className="text-lg font-semibold text-secondary mb-4">Most Active Products</h3>
-            <div className="overflow-x-auto">
+            <ScrollX>
               <table className="w-full">
                 <thead>
                   <tr className="border-b">
@@ -1006,7 +1039,7 @@ const Reports = () => {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollX>
           </div>
         </div>
       </>

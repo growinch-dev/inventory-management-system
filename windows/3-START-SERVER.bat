@@ -12,7 +12,8 @@ if not errorlevel 1 (
   goto open
 )
 
-sc query MongoDB | find "RUNNING" >nul || net start MongoDB >nul 2>nul
+call "%~dp0find-pg-tools.bat" >nul 2>nul
+if defined GI_PGSERVICE ( sc query %GI_PGSERVICE% | find "RUNNING" >nul || net start %GI_PGSERVICE% >nul 2>nul )
 
 echo Starting GrowInch server in the background...
 wscript "%~dp0run-hidden.vbs"

@@ -2,13 +2,16 @@ import { useState, useEffect } from 'react';
 import { ImportButton } from '../components/ImportModal';
 import toast from 'react-hot-toast';
 import { expensesAPI } from '../services/api';
-import { Plus, Edit2, Trash2, Search, Filter, Calendar, IndianRupee } from 'lucide-react';
+import { Plus, Edit2, Trash2, Search, Filter, Calendar } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Modal from '../components/ui/Modal';
 import Select from '../components/ui/Select';
 import Textarea from '../components/ui/Textarea';
 
+import { curAmt, loc } from '../utils/country';
+import CurrencyIcon from '../components/CurrencyIcon';
+import { ScrollX } from '../components/ui';
 const Expenses = () => {
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -206,11 +209,11 @@ const Expenses = () => {
             <div>
               <p className="text-sm text-primary-600">Total Expenses</p>
               <p className="text-2xl font-bold text-primary-900 mt-1">
-                ₹{totalExpenses.toLocaleString('en-IN')}
+                {curAmt()}{totalExpenses.toLocaleString(loc())}
               </p>
             </div>
             <div className="p-3 bg-red-50 rounded-lg">
-              <IndianRupee className="w-6 h-6 text-red-600" />
+              <CurrencyIcon className="w-6 h-6 text-red-600" />
             </div>
           </div>
         </div>
@@ -220,7 +223,7 @@ const Expenses = () => {
             <div>
               <p className="text-sm text-primary-600">This Month</p>
               <p className="text-2xl font-bold text-primary-900 mt-1">
-                ₹{Math.round(expenses.filter((x) => (x.date || '').slice(0, 7) === new Date().toISOString().slice(0, 7)).reduce((t, x) => t + x.amount, 0)).toLocaleString('en-IN')}
+                {curAmt()}{Math.round(expenses.filter((x) => (x.date || '').slice(0, 7) === new Date().toISOString().slice(0, 7)).reduce((t, x) => t + x.amount, 0)).toLocaleString(loc())}
               </p>
             </div>
             <div className="p-3 bg-orange-50 rounded-lg">
@@ -248,11 +251,11 @@ const Expenses = () => {
             <div>
               <p className="text-sm text-primary-600">Avg per Entry</p>
               <p className="text-2xl font-bold text-primary-900 mt-1">
-                ₹{filteredExpenses.length > 0 ? Math.round(totalExpenses / filteredExpenses.length).toLocaleString('en-IN') : 0}
+                {curAmt()}{filteredExpenses.length > 0 ? Math.round(totalExpenses / filteredExpenses.length).toLocaleString(loc()) : 0}
               </p>
             </div>
             <div className="p-3 bg-purple-50 rounded-lg">
-              <IndianRupee className="w-6 h-6 text-purple-600" />
+              <CurrencyIcon className="w-6 h-6 text-purple-600" />
             </div>
           </div>
         </div>
@@ -285,7 +288,7 @@ const Expenses = () => {
 
       {/* Expenses Table */}
       <div className="bg-white rounded-lg shadow-sm border border-primary-100 overflow-hidden">
-        <div className="overflow-x-auto">
+        <ScrollX>
           <table className="w-full min-w-[720px] divide-y divide-primary-200">
             <thead className="bg-primary-50">
               <tr>
@@ -323,7 +326,7 @@ const Expenses = () => {
               {filteredExpenses.map((expense) => (
                 <tr key={expense.id} className="hover:bg-primary-50">
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-primary-900">
-                    {new Date(expense.date).toLocaleDateString('en-IN')}
+                    {new Date(expense.date).toLocaleDateString(loc())}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className="px-2 py-1 text-xs font-medium bg-primary-100 text-primary-800 rounded-full">
@@ -340,7 +343,7 @@ const Expenses = () => {
                     {getPaymentModeLabel(expense.paymentMode)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium text-primary-900">
-                    ₹{expense.amount.toLocaleString('en-IN')}
+                    {curAmt()}{expense.amount.toLocaleString(loc())}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     <div className="flex items-center justify-end gap-2">
@@ -362,7 +365,7 @@ const Expenses = () => {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollX>
       </div>
 
       {/* Add/Edit Expense Modal */}

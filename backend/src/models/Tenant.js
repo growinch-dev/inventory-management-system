@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../db');
 
 const tenantSchema = new mongoose.Schema({
   // Company Information
@@ -48,6 +48,27 @@ const tenantSchema = new mongoose.Schema({
     type: String,
     trim: true,
   },
+  // Sub-organization: a separate business of the same client with its own
+  // inventory. Created by the main company's admin (when GrowInch allows it).
+  parentTenant: { type: mongoose.Schema.Types.ObjectId, ref: 'Tenant', default: null, index: true },
+  // How many sub-organizations the main company's admin may create (set by GrowInch). 0 = not allowed.
+  subOrgLimit: { type: Number, default: 0, min: 0, max: 50 },
+  // How many logins (admin + managers + staff, active ones) the company may have. Set by GrowInch. 0 = no limit.
+  userLimit: { type: Number, default: 3, min: 0, max: 1000 },
+  // Country of the organization: tax system, currency and labels (config/countries.js)
+  countryCode: { type: String, default: 'IN', uppercase: true, trim: true, index: true },
+  // Organization's own tax settings (override the country defaults; set by GrowInch):
+  // { taxName, taxIdLabel, taxRates: [..], defaultTaxRate }
+  taxSettings: { type: mongoose.Schema.Types.Mixed, default: null },
+  // Products the company may add (set by GrowInch): 0 = no limit, -1 = not allowed, N = at most N.
+  // Raw materials are not counted.
+  productLimit: { type: Number, default: 0, min: -1, max: 1000000 },
+  // GrowInch licence of this organization { key, activatedAt, licenseId } (see services/licenseService.js)
+  license: { type: mongoose.Schema.Types.Mixed, default: null, select: false },
+  // Licence period set by the GrowInch super admin (overrides keys when present):
+  // { enabled, startsAt, endsAt (null = no end), maxUsers, note, updatedAt, updatedBy }
+  licenseControl: { type: mongoose.Schema.Types.Mixed, default: null },
+
   // Modules switched on / off per company by the GrowInch super admin
   // (Platform → Organizations). Hidden from the company while off.
   // The list lives in config/modules.js.

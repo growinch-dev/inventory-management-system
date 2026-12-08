@@ -1,61 +1,65 @@
 /**
- * GrowInch Inventory licensing (offline, signature based).
+ * GrowInch Inventory licensing - one licence per ORGANIZATION (offline, signature based).
  *
- * Licence key:  GI1.<base64url(JSON details)>.<base64url(Ed25519 signature)>
- * Details:      { v, id, customer, email, machineId, issued, expires, maxUsers, plan, notes }
- *               machineId "ANY" = not tied to one computer; expires null = lifetime.
+ * Organization ID: XXXX-XXXX-XXXX-XXXX, derived from the organization's record id.
+ *   A sub-organization uses its main company's ID (one licence covers the client).
+ * Licence key:     GI2.<base64url(JSON details)>.<base64url(Ed25519 signature)>
+ * Details:         { v: 2, id, customer, email, orgId, issued, expires, maxUsers, plan, notes }
+ *                  expires null = lifetime; maxUsers 0 = no user limit from the licence.
  *
  * Keys are created by the GrowInch License Generator (private key). This server only
- * verifies them with the public key, so a key cannot be forged or edited.
- * Enforcement is on only when LICENSE_REQUIRED=true (client installations).
+ * verifies them with the public key, so a key cannot be forged or edited, and a key
+ * made for one organization does not work for another.
+ * Enforcement is on only when LICENSE_REQUIRED=true. The GrowInch super admin is never blocked.
  */
 const crypto = require('crypto');
-const os = require('os');
-const { execSync } = require('child_process');
-const mongoose = require('mongoose');
-const PUBLIC_KEY = require('../config/licensePublicKey');
+const mongoose = require('../db');
+// Automatic tests sign licences with a throwaway key pair; that public key is accepted only
+// when NODE_ENV=test (never set on real servers), so the real private key never leaves GrowInch.
+const PUBLIC_KEY = process.env.NODE_ENV === 'test' && process.env.TEST_LICENSE_PUBLIC_KEY
+  ? process.env.TEST_LICENSE_PUBLIC_KEY.replace(/\\n/g, '\n')
+  : require('../config/licensePublicKey');
+if (PUBLIC_KEY !== require('../config/licensePublicKey')) console.warn('[licence] TEST MODE: using the test licence key (NODE_ENV=test)');
 
-const PREFIX = 'GI1';
+const PREFIX = 'GI2';
 
-// ---- storage (one document in "systemsettings") ----------------------------
-const SystemSetting = mongoose.models.SystemSetting || mongoose.model(
-  'SystemSetting',
-  new mongoose.Schema({ _id: String, value: mongoose.Schema.Types.Mixed }, { timestamps: true, strict: false }),
-  'systemsettings'
-);
+const isRequired = () => String(process.env.LICENSE_REQUIRED || '').toLowerCase() === 'true';
 
-// ---- machine id ---------------------------------------------------------
-let machineIdCache;
-function readWindowsMachineGuid() {
-  try {
-    const out = execSync('reg query "HKLM\\SOFTWARE\\Microsoft\\Cryptography" /v MachineGuid', {
-      stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true, timeout: 5000,
-    }).toString();
-    const m = out.match(/MachineGuid\s+REG_SZ\s+([0-9a-f-]+)/i);
-    return m ? m[1].toLowerCase() : null;
-  } catch {
-    return null;
-  }
+// ---- organization id ---------------------------------------------------------
+/** "7F3A-91C2-0B5D-44E8" for an organization record id. */
+function orgIdFor(tenantId) {
+  const hex = crypto.createHash('sha256').update(`growinch-org:${String(tenantId)}`).digest('hex').slice(0, 16).toUpperCase();
+  return hex.match(/.{4}/g).join('-');
 }
-/** Stable id of this computer, e.g. "7F3A-91C2-0B5D-44E8". */
-function getMachineId() {
-  if (machineIdCache) return machineIdCache;
-  const source = (process.platform === 'win32' && readWindowsMachineGuid())
-    || `${os.hostname()}|${os.cpus()[0]?.model || ''}|${os.platform()}`;
-  const hex = crypto.createHash('sha256').update(`growinch:${source}`).digest('hex').slice(0, 16).toUpperCase();
-  machineIdCache = hex.match(/.{4}/g).join('-');
-  return machineIdCache;
+const normalizeOrgId = (v) => {
+  const s = String(v || '').toUpperCase().replace(/[^0-9A-F]/g, '');
+  return s.length === 16 ? s.match(/.{4}/g).join('-') : null;
+};
+
+/** The organization that holds the licence: the main company of a sub-organization. */
+async function licenceHolder(tenantId) {
+  const Tenant = mongoose.model('Tenant');
+  const t = await Tenant.findById(tenantId).select('name parentTenant license licenseControl').lean();
+  if (!t) return null;
+  if (t.parentTenant) {
+    const main = await Tenant.findById(t.parentTenant).select('name parentTenant license licenseControl').lean();
+    if (main) return main;
+  }
+  return t;
 }
 
 // ---- verify ---------------------------------------------------------------
 const b64urlDecode = (s) => Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
 
-/** Returns { valid, reason, details }. Never throws. */
-function verifyKey(rawKey) {
+/** Returns { valid, reason, details }. Never throws. `orgId` = the organization it must belong to. */
+function verifyKey(rawKey, orgId) {
   const key = String(rawKey || '').replace(/\s+/g, '');
   const parts = key.split('.');
+  if (parts.length === 3 && parts[0] === 'GI1') {
+    return { valid: false, reason: 'This is an old computer licence (GI1). Ask GrowInch for an organization licence key (starts with GI2.).' };
+  }
   if (parts.length !== 3 || parts[0] !== PREFIX) {
-    return { valid: false, reason: 'This is not a GrowInch licence key. Paste the whole key, starting with GI1.' };
+    return { valid: false, reason: 'This is not a GrowInch licence key. Paste the whole key, starting with GI2.' };
   }
   let details;
   try {
@@ -65,8 +69,8 @@ function verifyKey(rawKey) {
   } catch {
     return { valid: false, reason: 'The licence key is damaged. Copy it again from the licence file or email.' };
   }
-  if (details.machineId && details.machineId !== 'ANY' && details.machineId !== getMachineId()) {
-    return { valid: false, details, reason: `This licence is for another computer (${details.machineId}). This computer's ID is ${getMachineId()}.` };
+  if (orgId && normalizeOrgId(details.orgId) !== orgId) {
+    return { valid: false, details, reason: `This licence is for another organization (${details.orgId}). This organization's ID is ${orgId}.` };
   }
   if (details.expires && new Date(details.expires).getTime() < Date.now()) {
     return { valid: false, details, reason: `This licence expired on ${new Date(details.expires).toLocaleDateString('en-IN')}.` };
@@ -74,77 +78,125 @@ function verifyKey(rawKey) {
   return { valid: true, details };
 }
 
-// ---- current licence (cached) ---------------------------------------------
-let cache = { at: 0, status: null };
+// ---- status per organization (cached) ------------------------------------------
+const cache = new Map(); // tenantId -> { at, status }
 const CACHE_MS = 60 * 1000;
+const clearCache = () => cache.clear();
 
-const isRequired = () => String(process.env.LICENSE_REQUIRED || '').toLowerCase() === 'true';
-
-async function getStatus({ fresh = false } = {}) {
-  if (!fresh && cache.status && Date.now() - cache.at < CACHE_MS) return cache.status;
-  const doc = await SystemSetting.findById('license').lean().catch(() => null);
+/** Licence status of the organization `tenantId` (or of its main company). */
+async function getOrgStatus(tenantId, { fresh = false } = {}) {
+  const key = String(tenantId || '');
+  const hit = cache.get(key);
+  if (!fresh && hit && Date.now() - hit.at < CACHE_MS) return hit.status;
+  const holder = key ? await licenceHolder(key) : null;
   let status;
-  if (!doc?.value?.key) {
-    status = { active: false, required: isRequired(), reason: 'No licence has been activated on this server yet.' };
+  if (!holder) {
+    status = { required: isRequired(), active: false, reason: 'No organization.' };
   } else {
-    const r = verifyKey(doc.value.key);
-    const d = r.details || {};
-    const daysLeft = d.expires ? Math.ceil((new Date(d.expires) - Date.now()) / 86400000) : null;
-    status = {
-      active: r.valid,
-      required: isRequired(),
-      reason: r.valid ? undefined : r.reason,
-      licenseId: d.id,
-      customer: d.customer,
-      expires: d.expires || null,
-      daysLeft,
-      maxUsers: d.maxUsers || 0,
-      plan: d.plan,
-      activatedAt: doc.value.activatedAt,
-    };
+    const orgId = orgIdFor(holder._id);
+    const lic = holder.license || {};
+    const ctl = holder.licenseControl;
+    if (ctl) {
+      // licence period managed by GrowInch: decides on its own (no key needed)
+      const now = Date.now();
+      const start = ctl.startsAt ? new Date(ctl.startsAt).getTime() : null;
+      const end = ctl.endsAt ? new Date(ctl.endsAt).getTime() : null;
+      const fmtD = (t) => new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+      let reason;
+      if (ctl.enabled === false) reason = 'The licence of this organization has been switched off by GrowInch. Contact GrowInch.';
+      else if (start && now < start) reason = `The licence of this organization starts on ${fmtD(start)}.`;
+      else if (end && now > end) reason = `The licence of this organization expired on ${fmtD(end)}. Contact GrowInch to renew.`;
+      status = {
+        required: true,
+        active: !reason,
+        reason,
+        managed: true,
+        enabled: ctl.enabled !== false,
+        orgId,
+        organization: holder.name,
+        customer: holder.name,
+        starts: ctl.startsAt || null,
+        expires: ctl.endsAt || null,
+        daysLeft: end ? Math.ceil((end - now) / 86400000) : null,
+        maxUsers: ctl.maxUsers || 0,
+        plan: 'enterprise',
+        note: ctl.note || undefined,
+        activatedAt: ctl.updatedAt || null,
+      };
+    } else if (!lic.key) {
+      status = { required: isRequired(), active: false, orgId, organization: holder.name, reason: 'No licence has been activated for this organization yet.' };
+    } else {
+      const r = verifyKey(lic.key, orgId);
+      const d = r.details || {};
+      status = {
+        required: isRequired(),
+        active: r.valid,
+        reason: r.valid ? undefined : r.reason,
+        orgId,
+        organization: holder.name,
+        licenseId: d.id,
+        customer: d.customer,
+        expires: d.expires || null,
+        daysLeft: d.expires ? Math.ceil((new Date(d.expires) - Date.now()) / 86400000) : null,
+        maxUsers: d.maxUsers || 0,
+        plan: d.plan,
+        activatedAt: lic.activatedAt || null,
+      };
+    }
+    status.holderId = String(holder._id);
   }
-  status.machineId = getMachineId();
-  cache = { at: Date.now(), status };
+  cache.set(key, { at: Date.now(), status });
   return status;
 }
 
-async function activate(rawKey) {
-  const r = verifyKey(rawKey);
+/** Activate `rawKey` for the organization `tenantId` (stored on its main company). */
+async function activateForOrg(tenantId, rawKey) {
+  const holder = await licenceHolder(tenantId);
+  if (!holder) return { ok: false, reason: 'Organization not found.' };
+  const orgId = orgIdFor(holder._id);
+  const r = verifyKey(rawKey, orgId);
   if (!r.valid) return { ok: false, reason: r.reason };
-  await SystemSetting.findByIdAndUpdate(
-    'license',
-    { value: { key: String(rawKey).replace(/\s+/g, ''), activatedAt: new Date(), licenseId: r.details.id } },
-    { upsert: true }
+  await mongoose.model('Tenant').updateOne(
+    { _id: holder._id },
+    { $set: { license: { key: String(rawKey).replace(/\s+/g, ''), activatedAt: new Date(), licenseId: r.details.id } } }
   );
-  cache = { at: 0, status: null };
-  return { ok: true, status: await getStatus({ fresh: true }) };
+  clearCache();
+  return { ok: true, status: await getOrgStatus(tenantId, { fresh: true }) };
 }
 
-/** Express middleware: block the API until a valid licence is active (when required). */
-function requireLicense(req, res, next) {
-  if (!isRequired()) return next();
-  const p = req.path;
-  if (!p.startsWith('/api/') || p === '/api/health' || p.startsWith('/api/license')) return next();
-  getStatus()
-    .then((s) => {
-      if (s.active) return next();
-      res.status(403).json({ success: false, code: 'LICENSE_REQUIRED', message: s.reason || 'A valid GrowInch licence is required.' });
-    })
-    .catch(next);
+/** Remove the licence of an organization (super admin). */
+/**
+ * Super admin: set / remove the licence period of an organization (stored on its main company).
+ *   control = { enabled, startsAt, endsAt, maxUsers, note } or null to remove (back to keys)
+ */
+async function setControlForOrg(tenantId, control, userId) {
+  const holder = await licenceHolder(tenantId);
+  if (!holder) return { ok: false, reason: 'Organization not found.' };
+  const value = control ? { ...control, updatedAt: new Date(), updatedBy: userId ? String(userId) : undefined } : null;
+  await mongoose.model('Tenant').updateOne({ _id: holder._id }, { $set: { licenseControl: value } });
+  clearCache();
+  return { ok: true, status: await getOrgStatus(tenantId, { fresh: true }) };
 }
 
-/** Throws when adding another user would exceed the licensed user count. */
-async function assertUserSlot() {
-  if (!isRequired()) return;
-  const s = await getStatus();
-  if (!s.active || !s.maxUsers) return;
-  const User = mongoose.model('User');
-  const count = await User.countDocuments({ role: { $ne: 'super_admin' }, isActive: { $ne: false } });
-  if (count >= s.maxUsers) {
-    const err = new Error(`Your GrowInch licence allows ${s.maxUsers} users. Deactivate a user or contact GrowInch to add more.`);
-    err.statusCode = 403;
-    throw err;
-  }
+async function removeForOrg(tenantId) {
+  const holder = await licenceHolder(tenantId);
+  if (!holder) return;
+  await mongoose.model('Tenant').updateOne({ _id: holder._id }, { $set: { license: null } });
+  clearCache();
 }
 
-module.exports = { getMachineId, verifyKey, getStatus, activate, requireLicense, assertUserSlot, isRequired };
+/** Users allowed by the organization's licence (0 = no licence limit). */
+async function licensedUsers(tenantId) {
+  const s = await getOrgStatus(tenantId);
+  if (!s.required) return 0;
+  return s.active ? s.maxUsers || 0 : 0;
+}
+
+/** Old global middleware - licensing is now checked per organization in middleware/auth.js. */
+function requireLicense(req, res, next) { next(); }
+async function assertUserSlot() { /* per organization: services/orgService.assertUserCapacity */ }
+
+module.exports = {
+  orgIdFor, normalizeOrgId, verifyKey, getOrgStatus, activateForOrg, removeForOrg, setControlForOrg, licensedUsers,
+  isRequired, clearCache, requireLicense, assertUserSlot,
+};

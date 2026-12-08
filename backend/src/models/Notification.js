@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../db');
 
 const notificationSchema = new mongoose.Schema(
   {
@@ -95,6 +95,7 @@ notificationSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 }); // TTL in
 // Static method to create low stock notification
 notificationSchema.statics.createLowStockAlert = async function (product, users) {
   const notifications = users.map((userId) => ({
+    tenant: product.tenant,
     user: userId,
     type: 'low_stock',
     title: 'Low Stock Alert',
@@ -120,6 +121,7 @@ notificationSchema.statics.createExpiryAlert = async function (batch, users, day
   const title = daysUntilExpiry <= 0 ? 'Product Expired' : 'Expiry Alert';
 
   const notifications = users.map((userId) => ({
+    tenant: batch.tenant,
     user: userId,
     type,
     title,

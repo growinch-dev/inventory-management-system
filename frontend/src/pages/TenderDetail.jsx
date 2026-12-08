@@ -6,7 +6,7 @@ import {
   FileText,
   Building2,
   Calendar,
-  IndianRupee,
+  
   Banknote,
   Shield,
   Package,
@@ -19,9 +19,11 @@ import {
 } from 'lucide-react';
 import { tendersAPI } from '../services/api';
 import toast from 'react-hot-toast';
-import { PageHeader, Card, Button, Badge } from '../components/ui';
+import { ScrollX, PageHeader, Card, Button, Badge } from '../components/ui';
 import { format } from 'date-fns';
 
+import { curAmt, currencyCode, loc } from '../utils/country';
+import CurrencyIcon from '../components/CurrencyIcon';
 const statusColors = {
   draft: 'gray',
   submitted: 'info',
@@ -64,10 +66,10 @@ const TenderDetail = () => {
   };
 
   const formatCurrency = (amount) => {
-    if (!amount) return '₹0';
-    return new Intl.NumberFormat('en-IN', {
+    if (!amount) return `${curAmt()}0`;
+    return new Intl.NumberFormat(loc(), {
       style: 'currency',
-      currency: 'INR',
+      currency: currencyCode(),
       maximumFractionDigits: 0,
     }).format(amount);
   };
@@ -172,7 +174,7 @@ const TenderDetail = () => {
               </div>
 
               {tender.items?.length > 0 ? (
-                <div className="overflow-x-auto">
+                <ScrollX>
                   <table className="w-full">
                     <thead className="bg-secondary-50">
                       <tr>
@@ -220,7 +222,7 @@ const TenderDetail = () => {
                       </tr>
                     </tfoot>
                   </table>
-                </div>
+                </ScrollX>
               ) : (
                 <p className="text-center text-secondary-400 py-4">No items added</p>
               )}
@@ -270,7 +272,7 @@ const TenderDetail = () => {
           {/* Payments */}
           <Card>
             <Card.Content className="p-6">
-              <Card.Title icon={IndianRupee}>Payment History</Card.Title>
+              <Card.Title icon={CurrencyIcon}>Payment History</Card.Title>
 
               {tender.payments?.length > 0 ? (
                 <div className="space-y-3 mt-4">
@@ -331,7 +333,7 @@ const TenderDetail = () => {
           {/* Financial Summary */}
           <Card>
             <Card.Content className="p-6">
-              <Card.Title icon={IndianRupee}>Financial Summary</Card.Title>
+              <Card.Title icon={CurrencyIcon}>Financial Summary</Card.Title>
               <div className="space-y-4 mt-4">
                 <div className="flex justify-between">
                   <span className="text-secondary-500">Estimated Value</span>

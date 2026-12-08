@@ -1,6 +1,7 @@
 const nodemailer = require('nodemailer');
 const Notification = require('../models/Notification');
 const User = require('../models/User');
+const { countryForTenant, formatMoney } = require('./countryService');
 const Product = require('../models/Product');
 const Batch = require('../models/Batch');
 const Invoice = require('../models/Invoice');
@@ -205,7 +206,7 @@ const emailTemplates = {
               </tr>
               <tr>
                 <td style="padding: 8px 0;"><strong>Amount:</strong></td>
-                <td style="color: #6366F1; font-weight: bold;">₹${data.amount.toLocaleString()}</td>
+                <td style="color: #6366F1; font-weight: bold;">${data.amountText || data.amount}</td>
               </tr>
               <tr>
                 <td style="padding: 8px 0;"><strong>Due Date:</strong></td>
@@ -231,7 +232,7 @@ const emailTemplates = {
         </div>
       </div>
     `,
-    text: `Payment ${data.isOverdue ? 'Overdue' : 'Due'}: Invoice ${data.invoiceNumber} - Customer: ${data.customerName}, Amount: ₹${data.amount}, Due: ${data.daysMessage}`,
+    text: `Payment ${data.isOverdue ? 'Overdue' : 'Due'}: Invoice ${data.invoiceNumber} - Customer: ${data.customerName}, Amount: ${data.amountText || data.amount}, Due: ${data.daysMessage}`,
   }),
 
   demo_return_due: (data) => ({
@@ -332,10 +333,10 @@ const sendEmail = async (to, template, data) => {
 };
 
 // Get users who should receive notifications
-const getNotificationRecipients = async (notificationType) => {
-  // Get all active users (in future, filter by notification preferences)
-  const users = await User.find({ isActive: { $ne: false } }).select('_id email name');
-  return users;
+// Active users of ONE company (alerts must never reach another company's users).
+const getNotificationRecipients = async (notificationType, tenantId) => {
+  if (!tenantId) return [];
+  return User.find({ tenant: tenantId, isActive: { $ne: false } }).select('_id email name');
 };
 
 // Check and create low stock alerts
@@ -354,10 +355,10 @@ const checkLowStockAlerts = async () => {
 
   console.log(`⚠️ Found ${lowStockProducts.length} low stock items`);
 
-  const users = await getNotificationRecipients('low_stock');
-  const userIds = users.map((u) => u._id);
 
   for (const product of lowStockProducts) {
+    const users = await getNotificationRecipients('low_stock', product.tenant);
+    const userIds = users.map((u) => u._id);
     // Check if notification already exists in last 24 hours
     const existingNotification = await Notification.findOne({
       referenceType: 'product',
@@ -404,8 +405,6 @@ const checkExpiryAlerts = async () => {
   const today = new Date();
   const alertDays = [30, 15, 7, 0]; // Days before expiry to alert
 
-  const users = await getNotificationRecipients('expiry_alert');
-  const userIds = users.map((u) => u._id);
 
   for (const days of alertDays) {
     const targetDate = new Date(today);
@@ -432,6 +431,8 @@ const checkExpiryAlerts = async () => {
     }
 
     for (const batch of batches) {
+      const users = await getNotificationRecipients('expiry_alert', batch.tenant);
+      const userIds = users.map((u) => u._id);
       // Check if notification already exists for this batch and day range
       const existingNotification = await Notification.findOne({
         referenceType: 'batch',
@@ -474,8 +475,6 @@ const checkPaymentDueAlerts = async () => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const users = await getNotificationRecipients('payment_due');
-  const userIds = users.map((u) => u._id);
 
   // Alert days: 7 days before, 3 days before, 1 day before, on due date, and overdue
   const alertDays = [7, 3, 1, 0, -1, -3, -7];
@@ -506,6 +505,10 @@ const checkPaymentDueAlerts = async () => {
     const invoices = await Invoice.find(query);
 
     for (const invoice of invoices) {
+      const money = (n) => formatMoney(country, n);
+      const country = await countryForTenant(invoice.tenant);
+      const users = await getNotificationRecipients('payment_due', invoice.tenant);
+      const userIds = users.map((u) => u._id);
       const daysUntilDue = Math.ceil((new Date(invoice.dueDate) - today) / (1000 * 60 * 60 * 24));
       const isOverdue = daysUntilDue < 0;
 
@@ -532,10 +535,11 @@ const checkPaymentDueAlerts = async () => {
       // Create in-app notification
       for (const userId of userIds) {
         await Notification.create({
+          tenant: invoice.tenant,
           user: userId,
           type: 'invoice_overdue',
           title: `Payment ${isOverdue ? 'Overdue' : 'Due'}: ${invoice.invoiceNumber}`,
-          message: `Invoice for ${invoice.customer.name} - ₹${invoice.grandTotal.toLocaleString()} is ${daysMessage.toLowerCase()}`,
+          message: `Invoice for ${invoice.customer.name} - ${money(invoice.grandTotal)} is ${daysMessage.toLowerCase()}`,
           priority: isOverdue ? 'high' : 'medium',
           referenceType: 'invoice',
           referenceId: invoice._id,
@@ -551,6 +555,7 @@ const checkPaymentDueAlerts = async () => {
             invoiceNumber: invoice.invoiceNumber,
             customerName: invoice.customer.name,
             amount: invoice.grandTotal,
+            amountText: money(invoice.grandTotal),
             dueDate: invoice.dueDate,
             daysMessage,
             isOverdue,
@@ -569,8 +574,6 @@ const checkDemoReturnAlerts = async () => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const users = await getNotificationRecipients('demo_return');
-  const userIds = users.map((u) => u._id);
 
   // Find demo issues with pending returns
   const demoIssues = await DemoIssue.find({
@@ -579,6 +582,8 @@ const checkDemoReturnAlerts = async () => {
   }).populate('items.product', 'name');
 
   for (const issue of demoIssues) {
+    const users = await getNotificationRecipients('demo_return', issue.tenant);
+    const userIds = users.map((u) => u._id);
     const daysUntilReturn = Math.ceil(
       (new Date(issue.expectedReturnDate) - today) / (1000 * 60 * 60 * 24)
     );
@@ -609,6 +614,7 @@ const checkDemoReturnAlerts = async () => {
     // Create in-app notification
     for (const userId of userIds) {
       await Notification.create({
+        tenant: issue.tenant,
         user: userId,
         type: 'demo_return',
         title: `Demo Return ${isOverdue ? 'Overdue' : 'Due'}: ${issue.issueNumber}`,
@@ -645,8 +651,6 @@ const checkTenderAlerts = async () => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const users = await getNotificationRecipients('tender');
-  const userIds = users.map((u) => u._id);
 
   // Check for submission deadlines
   const submissionDueTenders = await Tender.find({
@@ -658,6 +662,8 @@ const checkTenderAlerts = async () => {
   });
 
   for (const tender of submissionDueTenders) {
+    const users = await getNotificationRecipients('tender', tender.tenant);
+    const userIds = users.map((u) => u._id);
     const daysUntil = Math.ceil(
       (new Date(tender.submissionDeadline) - today) / (1000 * 60 * 60 * 24)
     );
@@ -674,6 +680,7 @@ const checkTenderAlerts = async () => {
 
     for (const userId of userIds) {
       await Notification.create({
+        tenant: tender.tenant,
         user: userId,
         type: 'tender_deadline',
         title: `Tender Submission Due: ${tender.tenderNumber}`,
@@ -707,6 +714,9 @@ const checkTenderAlerts = async () => {
   });
 
   for (const tender of emdRefundDue) {
+    const tenderCountry = await countryForTenant(tender.tenant);
+    const users = await getNotificationRecipients('tender', tender.tenant);
+    const userIds = users.map((u) => u._id);
     const existingNotification = await Notification.findOne({
       referenceType: 'tender',
       referenceId: tender._id,
@@ -718,10 +728,11 @@ const checkTenderAlerts = async () => {
 
     for (const userId of userIds) {
       await Notification.create({
+        tenant: tender.tenant,
         user: userId,
         type: 'tender_emd',
         title: `EMD Refund Pending: ${tender.tenderNumber}`,
-        message: `EMD of ₹${tender.emd.amount.toLocaleString()} pending refund - ${tender.organization.name}`,
+        message: `EMD of ${formatMoney(tenderCountry, tender.emd.amount)} pending refund - ${tender.organization.name}`,
         priority: 'medium',
         referenceType: 'tender',
         referenceId: tender._id,

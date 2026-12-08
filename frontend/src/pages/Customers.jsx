@@ -30,6 +30,10 @@ import {
 } from '../components/ui';
 import { useLanguage } from '../context/LanguageContext';
 
+import { loc, taxIdLabel, taxName } from '../utils/country';
+
+// Address is stored in billingAddress; the form and list use flat fields
+const withFlatAddress = (list) => (Array.isArray(list) ? list : []).map((c) => ({ ...c, address: c.billingAddress?.street ?? c.address ?? '', city: c.billingAddress?.city ?? c.city ?? '', state: c.billingAddress?.state ?? c.state ?? '', pincode: c.billingAddress?.pincode ?? c.pincode ?? '' }));
 const Customers = () => {
   const { t } = useLanguage();
   const [customers, setCustomers] = useState([]);
@@ -78,7 +82,7 @@ const Customers = () => {
         ...(search && { search }),
       };
       const response = await customersAPI.getAll(params);
-      setCustomers(response.data.data);
+      setCustomers(withFlatAddress(response.data.data));
       setPagination({
         page: response.data.currentPage,
         totalPages: response.data.totalPages,
@@ -232,7 +236,7 @@ const Customers = () => {
                     <div className="min-w-0 flex-1">
                       <h3 className="font-semibold text-secondary truncate max-w-full" title={customer.name}>{customer.name}</h3>
                       {customer.gstNumber && (
-                        <p className="text-xs text-secondary-500 font-mono truncate" title={`GST: ${customer.gstNumber}`}>GST: {customer.gstNumber}</p>
+                        <p className="text-xs text-secondary-500 font-mono truncate" title={`${taxName()}: ${customer.gstNumber}`}>{taxName()}: {customer.gstNumber}</p>
                       )}
                     </div>
                   </div>
@@ -309,7 +313,7 @@ const Customers = () => {
 
                 <div className="mt-4 pt-4 border-t border-secondary-100 flex items-center justify-between">
                   <time className="text-xs text-secondary-400" dateTime={customer.createdAt}>
-                    Added {new Date(customer.createdAt).toLocaleDateString('en-IN', {
+                    Added {new Date(customer.createdAt).toLocaleDateString(loc(), {
                       day: 'numeric',
                       month: 'short',
                       year: 'numeric'
@@ -362,7 +366,7 @@ const Customers = () => {
 
       {/* Add/Edit Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-modal p-4 animate-fade-in">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-modal p-4 animate-fade-in" role="dialog" aria-modal="true">
           <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl animate-scale-in">
             <div className="flex items-center justify-between p-6 border-b border-secondary-100 sticky top-0 bg-white rounded-t-2xl">
               <h2 className="text-xl font-heading font-semibold text-secondary">
@@ -417,7 +421,7 @@ const Customers = () => {
                 </div>
 
                 <div className="md:col-span-2">
-                  <label htmlFor="gstNumber" className="label">GST Number</label>
+                  <label htmlFor="gstNumber" className="label">{taxIdLabel()}</label>
                   <input
                     id="gstNumber"
                     type="text"

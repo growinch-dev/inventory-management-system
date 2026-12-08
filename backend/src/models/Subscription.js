@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../db');
 
 // Subscription Plans Configuration
 const SUBSCRIPTION_PLANS = {

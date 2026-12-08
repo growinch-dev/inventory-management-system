@@ -29,6 +29,10 @@ import {
   EmptyState,
 } from '../components/ui';
 
+import { loc, taxIdLabel, taxName } from '../utils/country';
+
+// Address is stored in billingAddress; the form and list use flat fields
+const withFlatAddress = (list) => (Array.isArray(list) ? list : []).map((c) => ({ ...c, address: c.billingAddress?.street ?? c.address ?? '', city: c.billingAddress?.city ?? c.city ?? '', state: c.billingAddress?.state ?? c.state ?? '', pincode: c.billingAddress?.pincode ?? c.pincode ?? '' }));
 const Vendors = () => {
   const [vendors, setVendors] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -73,7 +77,7 @@ const Vendors = () => {
         ...(search && { search }),
       };
       const response = await customersAPI.getAll(params);
-      setVendors(response.data.data);
+      setVendors(withFlatAddress(response.data.data));
       setPagination({
         page: response.data.currentPage,
         totalPages: response.data.totalPages,
@@ -226,7 +230,7 @@ const Vendors = () => {
                     <div className="min-w-0 flex-1">
                       <h3 className="font-semibold text-secondary truncate max-w-full" title={vendor.name}>{vendor.name}</h3>
                       {vendor.gstNumber && (
-                        <p className="text-xs text-secondary-500 font-mono truncate" title={`GST: ${vendor.gstNumber}`}>GST: {vendor.gstNumber}</p>
+                        <p className="text-xs text-secondary-500 font-mono truncate" title={`${taxName()}: ${vendor.gstNumber}`}>{taxName()}: {vendor.gstNumber}</p>
                       )}
                     </div>
                   </div>
@@ -295,7 +299,7 @@ const Vendors = () => {
 
                 <div className="mt-4 pt-4 border-t border-secondary-100 flex items-center justify-between">
                   <time className="text-xs text-secondary-400" dateTime={vendor.createdAt}>
-                    Added {new Date(vendor.createdAt).toLocaleDateString('en-IN', {
+                    Added {new Date(vendor.createdAt).toLocaleDateString(loc(), {
                       day: 'numeric',
                       month: 'short',
                       year: 'numeric'
@@ -348,7 +352,7 @@ const Vendors = () => {
 
       {/* Add/Edit Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-modal p-4 animate-fade-in">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-modal p-4 animate-fade-in" role="dialog" aria-modal="true">
           <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl animate-scale-in">
             <div className="flex items-center justify-between p-6 border-b border-secondary-100 sticky top-0 bg-white rounded-t-2xl">
               <h2 className="text-xl font-heading font-semibold text-secondary">
@@ -403,7 +407,7 @@ const Vendors = () => {
                 </div>
 
                 <div className="md:col-span-2">
-                  <label htmlFor="gstNumber" className="label">GST Number</label>
+                  <label htmlFor="gstNumber" className="label">{taxIdLabel()}</label>
                   <input
                     id="gstNumber"
                     type="text"

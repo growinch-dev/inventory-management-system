@@ -55,7 +55,7 @@ const Button = ({
   ...props
 }) => {
   const baseStyles = `
-    inline-flex items-center justify-center font-medium rounded-lg
+    inline-flex items-center justify-center font-medium rounded-lg whitespace-nowrap
     transition-all duration-200 ease-out
     disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none
     active:scale-[0.98]
@@ -65,14 +65,14 @@ const Button = ({
 
   return (
     <Component
-      className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${className}`}
+      className={`${baseStyles} ${variants[variant] || variants.secondary} ${sizes[size] || sizes.md} ${className}`}
       disabled={disabled || loading}
       {...props}
     >
-      {loading && <Loader2 className="animate-spin" size={iconSize} />}
-      {!loading && Icon && iconPosition === 'left' && <Icon size={iconSize} />}
+      {loading && <Loader2 className="animate-spin flex-shrink-0" size={iconSize} />}
+      {!loading && Icon && iconPosition === 'left' && <Icon size={iconSize} className="flex-shrink-0" aria-hidden="true" />}
       {children}
-      {!loading && Icon && iconPosition === 'right' && <Icon size={iconSize} />}
+      {!loading && Icon && iconPosition === 'right' && <Icon size={iconSize} className="flex-shrink-0" aria-hidden="true" />}
     </Component>
   );
 };

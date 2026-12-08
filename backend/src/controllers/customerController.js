@@ -1,6 +1,19 @@
 const Customer = require('../models/Customer');
 const Invoice = require('../models/Invoice');
 
+/** The Customer and Vendor forms send address / city / state / pincode flat; they are stored in billingAddress. */
+const ADDR = { address: 'street', street: 'street', city: 'city', state: 'state', pincode: 'pincode', country: 'country' };
+function normalizeAddress(body) {
+  if (!body || typeof body !== 'object') return body;
+  const flat = Object.keys(ADDR).filter((k) => typeof body[k] === 'string');
+  if (flat.length) {
+    body.billingAddress = { ...(body.billingAddress || {}) };
+    for (const k of flat) { if (body.billingAddress[ADDR[k]] === undefined) body.billingAddress[ADDR[k]] = body[k].trim(); delete body[k]; }
+  }
+  delete body.tenant;
+  return body;
+}
+
 // @desc    Get all customers
 // @route   GET /api/customers
 exports.getCustomers = async (req, res, next) => {
@@ -94,6 +107,7 @@ exports.getCustomer = async (req, res, next) => {
 // @route   POST /api/customers
 exports.createCustomer = async (req, res, next) => {
   try {
+    normalizeAddress(req.body);
     req.body.createdBy = req.user.id;
     req.body.tenant = req.user.tenant;
 
@@ -112,6 +126,7 @@ exports.createCustomer = async (req, res, next) => {
 // @route   PUT /api/customers/:id
 exports.updateCustomer = async (req, res, next) => {
   try {
+    normalizeAddress(req.body);
     const customer = await Customer.findOneAndUpdate(
       { _id: req.params.id, tenant: req.user.tenant },
       req.body,

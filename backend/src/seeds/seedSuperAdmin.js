@@ -7,7 +7,7 @@
  *   SUPERADMIN_EMAIL=you@growinch.com SUPERADMIN_PASSWORD=Strong@123 node src/seeds/seedSuperAdmin.js
  */
 const dns = require('dns');
-const mongoose = require('mongoose');
+const mongoose = require('../db');
 const dotenv = require('dotenv');
 const path = require('path');
 
@@ -24,7 +24,7 @@ const PASSWORD = process.env.SUPERADMIN_PASSWORD || 'Growinch@2026';
 
 (async () => {
   try {
-    await mongoose.connect(process.env.MONGODB_URI);
+    await mongoose.connect(process.env.DATABASE_URL);
     console.log('Connected to MongoDB');
 
     let user = await User.findOne({ email: EMAIL });

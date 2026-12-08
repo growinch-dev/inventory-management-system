@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../db');
 const dotenv = require('dotenv');
 const path = require('path');
 
@@ -101,7 +101,7 @@ const defaultCategories = [
 const seedCategories = async () => {
   try {
     // Connect to MongoDB
-    await mongoose.connect(process.env.MONGODB_URI);
+    await mongoose.connect(process.env.DATABASE_URL);
     console.log('Connected to MongoDB');
 
     // Find or create tenant

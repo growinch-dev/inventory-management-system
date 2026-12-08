@@ -16,6 +16,9 @@ dotenv.config(process.env.ENV_FILE ? { path: path.resolve(process.cwd(), process
 connectDB();
 
 const app = express();
+// Web hosting (Render, Railway, Nginx, Hostinger VPS...): the app sits behind a
+// proxy that handles HTTPS, so trust its X-Forwarded-* headers (correct https links).
+app.set('trust proxy', 1);
 
 // Body parser
 app.use(express.json({ limit: '10mb' }));
@@ -44,7 +47,6 @@ app.use(cors({
 // Licence: status/activation are open; everything else needs a valid licence
 // when LICENSE_REQUIRED=true (client installations).
 app.use('/api/license', require('./routes/license'));
-app.use(require('./services/licenseService').requireLicense);
 
 // Routes
 app.use('/api/auth', require('./routes/auth'));

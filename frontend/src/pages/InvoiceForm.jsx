@@ -22,8 +22,8 @@ import {
   LoadingSpinner,
   EmptyState,
 } from '../components/ui';
-import { TAX_RATES } from '../constants';
 
+import { curAmt, money, defaultTaxRate, itemCodeLabel, loc, splitTax, taxName, taxRateOptions } from '../utils/country';
 const InvoiceForm = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -46,7 +46,7 @@ const InvoiceForm = () => {
     items: [],
     notes: '',
     terms: 'Payment due within 30 days of invoice date.',
-    taxType: 'gst', // gst or igst
+    taxType: splitTax() ? 'gst' : 'igst', // India: gst (CGST+SGST) or igst; other countries: one tax
   });
 
   const [totals, setTotals] = useState({
@@ -75,22 +75,22 @@ const InvoiceForm = () => {
       const response = await invoicesAPI.getOne(id);
       const invoice = response.data.data;
       setFormData({
-        customer: invoice.customer._id,
-        customerName: invoice.customer.name,
+        customer: invoice.customerRef?._id || invoice.customerRef || '',
+        customerName: invoice.customer?.name || '',
         invoiceDate: new Date(invoice.invoiceDate).toISOString().split('T')[0],
         dueDate: invoice.dueDate ? new Date(invoice.dueDate).toISOString().split('T')[0] : '',
         items: invoice.items.map((item) => ({
-          product: item.product?._id || '',
-          productName: item.name,
-          hsn: item.hsn || '',
+          product: item.product?._id || item.product || '',
+          productName: item.productName || item.name || '',
+          hsn: item.hsnCode || item.hsn || '',
           quantity: item.quantity,
-          unitPrice: item.unitPrice,
+          unitPrice: item.rate ?? item.unitPrice ?? 0,
           taxRate: item.taxRate,
-          total: item.total,
+          total: item.taxableAmount ?? item.quantity * (item.rate ?? 0),
         })),
         notes: invoice.notes || '',
-        terms: invoice.terms || '',
-        taxType: invoice.igst > 0 ? 'igst' : 'gst',
+        terms: invoice.termsAndConditions || invoice.terms || '',
+        taxType: !splitTax() || (invoice.taxBreakdown?.igst?.amount || invoice.igst || 0) > 0 ? 'igst' : 'gst',
       });
     } catch (error) {
       toast.error('Failed to load invoice');
@@ -154,7 +154,7 @@ const InvoiceForm = () => {
       ...formData,
       customer: customer._id,
       customerName: customer.name,
-      taxType: sameStateAsCompany(customer) ? 'gst' : 'igst',
+      taxType: splitTax() && sameStateAsCompany(customer) ? 'gst' : 'igst',
     });
     setShowCustomerDropdown(false);
     setCustomerSearch('');
@@ -175,9 +175,9 @@ const InvoiceForm = () => {
         productName: product.name,
         hsn: product.hsnCode || '',
         quantity: 1,
-        unitPrice: product.sellingPrice,
-        taxRate: product.gstRate || 18,
-        total: product.sellingPrice,
+        unitPrice: Number(product.unitPrice ?? product.sellingPrice ?? 0),
+        taxRate: product.taxRate ?? defaultTaxRate(), // the product's own rate (0% stays 0%)
+        total: Number(product.unitPrice ?? product.sellingPrice ?? 0),
       };
       setFormData({ ...formData, items: [...formData.items, newItem] });
     }
@@ -205,7 +205,7 @@ const InvoiceForm = () => {
   const handleSubmit = async (e, status = 'draft') => {
     e.preventDefault();
 
-    if (!formData.customer) {
+    if (!formData.customer && !formData.customerName) {
       toast.error('Please select a customer');
       return;
     }
@@ -217,26 +217,22 @@ const InvoiceForm = () => {
 
     try {
       setSaving(true);
+      // The server recalculates every amount; it needs the customer, the lines (price = rate) and the tax type.
       const invoiceData = {
-        customer: formData.customer,
+        ...(formData.customer ? { customerId: formData.customer } : { customer: { name: formData.customerName } }),
         invoiceDate: formData.invoiceDate,
         dueDate: formData.dueDate || null,
+        taxType: formData.taxType,
         items: formData.items.map((item) => ({
           product: item.product || null,
-          name: item.productName,
-          hsn: item.hsn,
-          quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          taxRate: item.taxRate,
-          total: item.total,
+          productName: item.productName,
+          hsnCode: item.hsn,
+          quantity: Number(item.quantity),
+          rate: Number(item.unitPrice),
+          taxRate: Number(item.taxRate),
         })),
-        subtotal: totals.subtotal,
-        cgst: totals.cgst,
-        sgst: totals.sgst,
-        igst: totals.igst,
-        grandTotal: totals.grandTotal,
         notes: formData.notes,
-        terms: formData.terms,
+        termsAndConditions: formData.terms,
         status,
       };
 
@@ -318,6 +314,7 @@ const InvoiceForm = () => {
                   {showCustomerDropdown && filteredCustomers.length > 0 && (
                     <ul
                       className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto"
+                      onMouseDown={(e) => e.preventDefault()}
                       role="listbox"
                     >
                       {filteredCustomers.map((customer) => (
@@ -360,7 +357,7 @@ const InvoiceForm = () => {
                     />
 
                     {showProductDropdown && productSearch && filteredProducts.length > 0 && (
-                      <ul className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto" role="listbox">
+                      <ul className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto" role="listbox" onMouseDown={(e) => e.preventDefault()}>
                         {filteredProducts.map((product) => (
                           <li key={product._id} role="option">
                             <button
@@ -370,7 +367,7 @@ const InvoiceForm = () => {
                             >
                               <p className="font-medium text-secondary">{product.name}</p>
                               <p className="text-sm text-gray-500">
-                                SKU: {product.sku} • ₹{product.sellingPrice?.toLocaleString('en-IN')}
+                                SKU: {product.sku} • {money(product.unitPrice ?? product.sellingPrice ?? 0)}
                               </p>
                             </button>
                           </li>
@@ -403,7 +400,7 @@ const InvoiceForm = () => {
                     <Table.Head>
                       <Table.Row>
                         <Table.Header>Product</Table.Header>
-                        <Table.Header>HSN</Table.Header>
+                        <Table.Header>{itemCodeLabel()}</Table.Header>
                         <Table.Header align="center">Qty</Table.Header>
                         <Table.Header align="right">Unit Price</Table.Header>
                         <Table.Header align="center">Tax %</Table.Header>
@@ -429,7 +426,7 @@ const InvoiceForm = () => {
                               value={item.hsn}
                               onChange={(e) => handleItemChange(index, 'hsn', e.target.value)}
                               className="w-24 px-2 py-1.5 border border-gray-300 rounded focus:border-primary focus:ring-1 focus:ring-primary/20"
-                              aria-label={`HSN code for item ${index + 1}`}
+                              aria-label={`${itemCodeLabel()} code for item ${index + 1}`}
                             />
                           </Table.Cell>
                           <Table.Cell align="center">
@@ -460,13 +457,13 @@ const InvoiceForm = () => {
                               className="w-20 px-2 py-1.5 border border-gray-300 rounded focus:border-primary focus:ring-1 focus:ring-primary/20"
                               aria-label={`Tax rate for item ${index + 1}`}
                             >
-                              {TAX_RATES.map((rate) => (
+                              {taxRateOptions(item.taxRate).map((rate) => (
                                 <option key={rate.value} value={rate.value}>{rate.label}</option>
                               ))}
                             </select>
                           </Table.Cell>
                           <Table.Cell align="right" className="font-semibold">
-                            ₹{item.total?.toLocaleString('en-IN')}
+                            {curAmt()}{item.total?.toLocaleString(loc())}
                           </Table.Cell>
                           <Table.Cell>
                             <button
@@ -532,15 +529,17 @@ const InvoiceForm = () => {
                   value={formData.dueDate}
                   onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
                 />
-                <Select
-                  label="Tax Type"
-                  value={formData.taxType}
-                  onChange={(e) => setFormData({ ...formData, taxType: e.target.value })}
-                  options={[
-                    { value: 'gst', label: 'CGST + SGST (Within State)' },
-                    { value: 'igst', label: 'IGST (Inter State)' },
-                  ]}
-                />
+                {splitTax() && (
+                  <Select
+                    label="Tax Type"
+                    value={formData.taxType}
+                    onChange={(e) => setFormData({ ...formData, taxType: e.target.value })}
+                    options={[
+                      { value: 'gst', label: 'CGST + SGST (Within State)' },
+                      { value: 'igst', label: 'IGST (Inter State)' },
+                    ]}
+                  />
+                )}
               </Card.Content>
             </Card>
 
@@ -553,29 +552,29 @@ const InvoiceForm = () => {
                 <dl className="space-y-3">
                   <div className="flex justify-between">
                     <dt className="text-gray-600">Subtotal</dt>
-                    <dd className="font-medium">₹{totals.subtotal.toLocaleString('en-IN')}</dd>
+                    <dd className="font-medium">{curAmt()}{totals.subtotal.toLocaleString(loc())}</dd>
                   </div>
                   {formData.taxType === 'gst' ? (
                     <>
                       <div className="flex justify-between">
                         <dt className="text-gray-600">CGST</dt>
-                        <dd className="font-medium">₹{totals.cgst.toLocaleString('en-IN')}</dd>
+                        <dd className="font-medium">{curAmt()}{totals.cgst.toLocaleString(loc())}</dd>
                       </div>
                       <div className="flex justify-between">
                         <dt className="text-gray-600">SGST</dt>
-                        <dd className="font-medium">₹{totals.sgst.toLocaleString('en-IN')}</dd>
+                        <dd className="font-medium">{curAmt()}{totals.sgst.toLocaleString(loc())}</dd>
                       </div>
                     </>
                   ) : (
                     <div className="flex justify-between">
-                      <dt className="text-gray-600">IGST</dt>
-                      <dd className="font-medium">₹{totals.igst.toLocaleString('en-IN')}</dd>
+                      <dt className="text-gray-600">{splitTax() ? 'IGST' : taxName()}</dt>
+                      <dd className="font-medium">{curAmt()}{totals.igst.toLocaleString(loc())}</dd>
                     </div>
                   )}
                   <div className="border-t border-gray-100 pt-3 flex justify-between">
                     <dt className="font-semibold text-secondary">Grand Total</dt>
                     <dd className="font-bold text-xl text-primary">
-                      ₹{totals.grandTotal.toLocaleString('en-IN')}
+                      {curAmt()}{totals.grandTotal.toLocaleString(loc())}
                     </dd>
                   </div>
                 </dl>

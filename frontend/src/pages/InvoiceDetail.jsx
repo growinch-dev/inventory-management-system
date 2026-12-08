@@ -11,16 +11,23 @@ import {
   Clock,
   AlertCircle,
   XCircle,
+  Truck,
 } from 'lucide-react';
 import { invoicesAPI } from '../services/api';
 import useAuthStore from '../store/authStore';
 import toast from 'react-hot-toast';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { logoForPdf } from '../utils/logo';
 
+import { curAmt, curPdf, itemCodeLabel, loc, splitTax, taxIdLabel, taxName } from '../utils/country';
+import { ScrollX } from '../components/ui';
 const STATUS_CONFIG = {
   draft: { icon: Clock, color: 'text-gray-500', bg: 'bg-gray-100', label: 'Draft' },
   sent: { icon: Clock, color: 'text-blue-500', bg: 'bg-blue-100', label: 'Sent' },
+  confirmed: { icon: CheckCircle, color: 'text-blue-500', bg: 'bg-blue-100', label: 'Confirmed' },
+  dispatched: { icon: Truck, color: 'text-indigo-500', bg: 'bg-indigo-100', label: 'Dispatched' },
+  delivered: { icon: CheckCircle, color: 'text-teal-600', bg: 'bg-teal-100', label: 'Delivered' },
   paid: { icon: CheckCircle, color: 'text-green-500', bg: 'bg-green-100', label: 'Paid' },
   overdue: { icon: AlertCircle, color: 'text-red-500', bg: 'bg-red-100', label: 'Overdue' },
   cancelled: { icon: XCircle, color: 'text-gray-500', bg: 'bg-gray-100', label: 'Cancelled' },
@@ -66,34 +73,55 @@ const InvoiceDetail = () => {
     }
   };
 
-  const handleStatusUpdate = async (status) => {
+  const runAction = async (fn, done) => {
     try {
       setUpdating(true);
-      await invoicesAPI.updateStatus(id, status);
-      toast.success(`Invoice marked as ${status}`);
+      await fn();
+      toast.success(done);
       fetchInvoice();
     } catch (error) {
-      toast.error('Failed to update status');
+      toast.error(error.response?.data?.message || 'Could not update the invoice');
     } finally {
       setUpdating(false);
     }
   };
 
-  const generatePDF = () => {
+  const handleStatusUpdate = async (status) => {
+    try {
+      setUpdating(true);
+      await invoicesAPI.updateStatus(id, { status });
+      toast.success(`Invoice marked as ${status}`);
+      fetchInvoice();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to update status');
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const generatePDF = async () => {
     const doc = new jsPDF();
 
-    // Header
+    // Header: the organization's logo (optional) left of its name
+    let left = 20;
+    const logo = await logoForPdf(tenant?.settings?.logo);
+    if (logo) {
+      const h = 22;
+      const w = Math.min(40, (logo.width / logo.height) * h);
+      doc.addImage(logo.dataUrl, 'PNG', 20, 13, w, w === 40 ? (logo.height / logo.width) * 40 : h);
+      left = 20 + w + 5;
+    }
     doc.setFontSize(20);
     doc.setTextColor(30, 41, 59);
-    doc.text((tenant?.name || 'GrowInch').toUpperCase(), 20, 25);
+    doc.text((tenant?.name || 'GrowInch').toUpperCase(), left, 25, { maxWidth: 125 - left });
 
     doc.setFontSize(10);
     doc.setTextColor(100);
     const _a = tenant?.address || {};
     const _compAddr = [_a.street, _a.city, _a.state, _a.pincode].filter(Boolean).join(', ');
-    if (_compAddr) doc.text(_compAddr, 20, 32);
-    if (tenant?.gstNumber) doc.text(`GSTIN: ${tenant.gstNumber}`, 20, 37);
-    if (tenant?.phone) doc.text(`Phone: ${tenant.phone}`, 20, 42);
+    if (_compAddr) doc.text(_compAddr, left, 32, { maxWidth: 125 - left });
+    if (tenant?.gstNumber) doc.text(`${taxIdLabel()}: ${tenant.gstNumber}`, left, 37);
+    if (tenant?.phone) doc.text(`Phone: ${tenant.phone}`, left, 42);
 
     // Invoice Title
     doc.setFontSize(24);
@@ -103,9 +131,9 @@ const InvoiceDetail = () => {
     doc.setFontSize(11);
     doc.setTextColor(30, 41, 59);
     doc.text(`Invoice #: ${invoice.invoiceNumber}`, 140, 35);
-    doc.text(`Date: ${new Date(invoice.invoiceDate).toLocaleDateString('en-IN')}`, 140, 41);
+    doc.text(`Date: ${new Date(invoice.invoiceDate).toLocaleDateString(loc())}`, 140, 41);
     if (invoice.dueDate) {
-      doc.text(`Due Date: ${new Date(invoice.dueDate).toLocaleDateString('en-IN')}`, 140, 47);
+      doc.text(`Due Date: ${new Date(invoice.dueDate).toLocaleDateString(loc())}`, 140, 47);
     }
 
     // Bill To
@@ -119,7 +147,7 @@ const InvoiceDetail = () => {
     doc.text(invoice.customer.address || '', 20, 73);
     doc.text(`${invoice.customer.city || ''}, ${invoice.customer.state || ''} ${invoice.customer.pincode || ''}`, 20, 79);
     if (invoice.customer.gstNumber) {
-      doc.text(`GSTIN: ${invoice.customer.gstNumber}`, 20, 85);
+      doc.text(`${taxIdLabel()}: ${invoice.customer.gstNumber}`, 20, 85);
     }
 
     // Items Table
@@ -128,14 +156,14 @@ const InvoiceDetail = () => {
       item.productName || item.name || '',
       item.hsnCode || item.hsn || '-',
       item.quantity,
-      `₹${(item.rate || item.unitPrice || 0).toLocaleString('en-IN')}`,
+      `${curAmt()}${(item.rate || item.unitPrice || 0).toLocaleString(loc())}`,
       `${item.taxRate || 0}%`,
-      `₹${(item.totalAmount || item.total || 0).toLocaleString('en-IN')}`,
+      `${curAmt()}${(item.totalAmount || item.total || 0).toLocaleString(loc())}`,
     ]);
 
     autoTable(doc, {
       startY: 95,
-      head: [['#', 'Description', 'HSN', 'Qty', 'Unit Price', 'Tax', 'Total']],
+      head: [['#', 'Description', `${itemCodeLabel()}`, 'Qty', 'Unit Price', 'Tax', 'Total']],
       body: tableData,
       theme: 'striped',
       headStyles: {
@@ -168,16 +196,16 @@ const InvoiceDetail = () => {
 
     doc.setFontSize(10);
     doc.text('Subtotal:', totalsX, finalY);
-    doc.text(`₹${(invoice.subtotal || 0).toLocaleString('en-IN')}`, 180, finalY, { align: 'right' });
+    doc.text(`${curPdf()}${(invoice.subtotal || 0).toLocaleString(loc())}`, 180, finalY, { align: 'right' });
 
-    if (igstAmount > 0) {
-      doc.text('IGST:', totalsX, finalY + 6);
-      doc.text(`₹${igstAmount.toLocaleString('en-IN')}`, 180, finalY + 6, { align: 'right' });
+    if (!splitTax() || igstAmount > 0) {
+      doc.text(`${splitTax() ? 'IGST' : taxName()}:`, totalsX, finalY + 6);
+      doc.text(`${curPdf()}${igstAmount.toLocaleString(loc())}`, 180, finalY + 6, { align: 'right' });
     } else {
       doc.text('CGST:', totalsX, finalY + 6);
-      doc.text(`₹${cgstAmount.toLocaleString('en-IN')}`, 180, finalY + 6, { align: 'right' });
+      doc.text(`${curPdf()}${cgstAmount.toLocaleString(loc())}`, 180, finalY + 6, { align: 'right' });
       doc.text('SGST:', totalsX, finalY + 12);
-      doc.text(`₹${sgstAmount.toLocaleString('en-IN')}`, 180, finalY + 12, { align: 'right' });
+      doc.text(`${curPdf()}${sgstAmount.toLocaleString(loc())}`, 180, finalY + 12, { align: 'right' });
     }
 
     const grandTotalY = igstAmount > 0 ? finalY + 14 : finalY + 20;
@@ -188,7 +216,7 @@ const InvoiceDetail = () => {
     doc.setFont(undefined, 'bold');
     doc.text('Grand Total:', totalsX, grandTotalY + 7);
     doc.setTextColor(5, 150, 105);
-    doc.text(`₹${invoice.grandTotal.toLocaleString('en-IN')}`, 180, grandTotalY + 7, { align: 'right' });
+    doc.text(`${curPdf()}${invoice.grandTotal.toLocaleString(loc())}`, 180, grandTotalY + 7, { align: 'right' });
 
     // Amount in words
     if (invoice.amountInWords) {
@@ -267,7 +295,7 @@ const InvoiceDetail = () => {
                 {STATUS_CONFIG[invoice.status]?.label}
               </span>
               <span className="text-gray-500">
-                {new Date(invoice.invoiceDate).toLocaleDateString('en-IN', {
+                {new Date(invoice.invoiceDate).toLocaleDateString(loc(), {
                   year: 'numeric',
                   month: 'long',
                   day: 'numeric',
@@ -277,8 +305,8 @@ const InvoiceDetail = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          {invoice.status === 'draft' && (
+        <div className="flex flex-wrap items-center gap-2">
+          {(invoice.status === 'draft' || (invoice.status === 'confirmed' && !invoice.stockDeducted)) && (
             <button
               onClick={() => navigate(`/invoices/${id}/edit`)}
               className="btn-secondary"
@@ -295,24 +323,29 @@ const InvoiceDetail = () => {
             <Download size={18} className="mr-2" />
             Download PDF
           </button>
-          {invoice.status === 'sent' && (
-            <button
-              onClick={() => handleStatusUpdate('paid')}
-              disabled={updating}
-              className="btn-primary"
-            >
-              {updating ? <Loader2 className="animate-spin mr-2" size={18} /> : <CheckCircle size={18} className="mr-2" />}
-              Mark as Paid
+          {/* Draft -> Confirmed -> Dispatched (stock leaves) -> Delivered; Paid at any point after the draft */}
+          {invoice.status === 'draft' && (
+            <button onClick={() => runAction(() => invoicesAPI.confirm(id), 'Invoice confirmed')} disabled={updating} className="btn-primary">
+              {updating ? <Loader2 className="animate-spin mr-2" size={18} /> : <Mail size={18} className="mr-2" />}
+              Confirm
             </button>
           )}
-          {invoice.status === 'draft' && (
-            <button
-              onClick={() => handleStatusUpdate('sent')}
-              disabled={updating}
-              className="btn-primary"
-            >
-              {updating ? <Loader2 className="animate-spin mr-2" size={18} /> : <Mail size={18} className="mr-2" />}
-              Mark as Sent
+          {invoice.status === 'confirmed' && (
+            <button onClick={() => runAction(() => invoicesAPI.dispatch(id, {}), 'Invoice dispatched - stock taken out')} disabled={updating} className="btn-secondary">
+              <Truck size={18} className="mr-2" />
+              Dispatch
+            </button>
+          )}
+          {invoice.status === 'dispatched' && (
+            <button onClick={() => runAction(() => invoicesAPI.deliver(id), 'Marked as delivered')} disabled={updating} className="btn-secondary">
+              <CheckCircle size={18} className="mr-2" />
+              Mark Delivered
+            </button>
+          )}
+          {['confirmed', 'dispatched', 'delivered', 'overdue'].includes(invoice.status) && (
+            <button onClick={() => handleStatusUpdate('paid')} disabled={updating} className="btn-primary">
+              {updating ? <Loader2 className="animate-spin mr-2" size={18} /> : <CheckCircle size={18} className="mr-2" />}
+              Mark as Paid
             </button>
           )}
         </div>
@@ -337,16 +370,16 @@ const InvoiceDetail = () => {
                 const line = [a.street, a.city, a.state, a.pincode].filter(Boolean).join(', ');
                 return line ? <p className="text-gray-600 mt-1">{line}</p> : null;
               })()}
-              {tenant?.gstNumber && <p className="text-gray-600">GSTIN: {tenant.gstNumber}</p>}
+              {tenant?.gstNumber && <p className="text-gray-600">{taxIdLabel()}: {tenant.gstNumber}</p>}
               {tenant?.phone && <p className="text-gray-600">Phone: {tenant.phone}</p>}
             </div>
           </div>
           <div className="text-right">
             <h1 className="text-3xl font-bold text-primary">TAX INVOICE</h1>
             <p className="mt-2 text-gray-600">Invoice #: <span className="font-semibold text-secondary">{invoice.invoiceNumber}</span></p>
-            <p className="text-gray-600">Date: {new Date(invoice.invoiceDate).toLocaleDateString('en-IN')}</p>
+            <p className="text-gray-600">Date: {new Date(invoice.invoiceDate).toLocaleDateString(loc())}</p>
             {invoice.dueDate && (
-              <p className="text-gray-600">Due Date: {new Date(invoice.dueDate).toLocaleDateString('en-IN')}</p>
+              <p className="text-gray-600">Due Date: {new Date(invoice.dueDate).toLocaleDateString(loc())}</p>
             )}
           </div>
         </div>
@@ -362,19 +395,19 @@ const InvoiceDetail = () => {
             {invoice.customer.pincode}
           </p>
           {invoice.customer.gstNumber && (
-            <p className="text-gray-600">GSTIN: {invoice.customer.gstNumber}</p>
+            <p className="text-gray-600">{taxIdLabel()}: {invoice.customer.gstNumber}</p>
           )}
           <p className="text-gray-600">{invoice.customer.email} | {invoice.customer.phone}</p>
         </div>
 
         {/* Items Table */}
-        <div className="overflow-x-auto mb-8">
+        <ScrollX className="mb-8">
           <table className="w-full">
             <thead>
               <tr className="bg-primary text-white">
                 <th className="px-4 py-3 text-left text-sm font-semibold">#</th>
                 <th className="px-4 py-3 text-left text-sm font-semibold">Description</th>
-                <th className="px-4 py-3 text-left text-sm font-semibold">HSN</th>
+                <th className="px-4 py-3 text-left text-sm font-semibold">{itemCodeLabel()}</th>
                 <th className="px-4 py-3 text-center text-sm font-semibold">Qty</th>
                 <th className="px-4 py-3 text-right text-sm font-semibold">Unit Price</th>
                 <th className="px-4 py-3 text-center text-sm font-semibold">Tax %</th>
@@ -388,42 +421,42 @@ const InvoiceDetail = () => {
                   <td className="px-4 py-3 font-medium text-secondary">{item.productName || item.name || ''}</td>
                   <td className="px-4 py-3 text-gray-600">{item.hsnCode || item.hsn || '-'}</td>
                   <td className="px-4 py-3 text-center text-gray-600">{item.quantity}</td>
-                  <td className="px-4 py-3 text-right text-gray-600">₹{(item.rate || item.unitPrice || 0).toLocaleString('en-IN')}</td>
+                  <td className="px-4 py-3 text-right text-gray-600">{curAmt()}{(item.rate || item.unitPrice || 0).toLocaleString(loc())}</td>
                   <td className="px-4 py-3 text-center text-gray-600">{item.taxRate || 0}%</td>
-                  <td className="px-4 py-3 text-right font-semibold">₹{(item.totalAmount || item.total || 0).toLocaleString('en-IN')}</td>
+                  <td className="px-4 py-3 text-right font-semibold">{curAmt()}{(item.totalAmount || item.total || 0).toLocaleString(loc())}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollX>
 
         {/* Totals */}
         <div className="flex justify-end mb-8">
           <div className="w-80">
             <div className="flex justify-between py-2">
               <span className="text-gray-600">Subtotal</span>
-              <span className="font-medium">₹{(invoice.subtotal || 0).toLocaleString('en-IN')}</span>
+              <span className="font-medium">{curAmt()}{(invoice.subtotal || 0).toLocaleString(loc())}</span>
             </div>
-            {(invoice.taxBreakdown?.igst?.amount || 0) > 0 ? (
+            {!splitTax() || (invoice.taxBreakdown?.igst?.amount || 0) > 0 ? (
               <div className="flex justify-between py-2">
-                <span className="text-gray-600">IGST</span>
-                <span className="font-medium">₹{(invoice.taxBreakdown?.igst?.amount || 0).toLocaleString('en-IN')}</span>
+                <span className="text-gray-600">{splitTax() ? 'IGST' : taxName()}</span>
+                <span className="font-medium">{curAmt()}{(invoice.taxBreakdown?.igst?.amount || invoice.totalTax || 0).toLocaleString(loc())}</span>
               </div>
             ) : (
               <>
                 <div className="flex justify-between py-2">
                   <span className="text-gray-600">CGST</span>
-                  <span className="font-medium">₹{(invoice.taxBreakdown?.cgst?.amount || 0).toLocaleString('en-IN')}</span>
+                  <span className="font-medium">{curAmt()}{(invoice.taxBreakdown?.cgst?.amount || 0).toLocaleString(loc())}</span>
                 </div>
                 <div className="flex justify-between py-2">
                   <span className="text-gray-600">SGST</span>
-                  <span className="font-medium">₹{(invoice.taxBreakdown?.sgst?.amount || 0).toLocaleString('en-IN')}</span>
+                  <span className="font-medium">{curAmt()}{(invoice.taxBreakdown?.sgst?.amount || 0).toLocaleString(loc())}</span>
                 </div>
               </>
             )}
             <div className="flex justify-between py-3 border-t-2 border-gray-200 mt-2">
               <span className="text-lg font-bold text-secondary">Grand Total</span>
-              <span className="text-xl font-bold text-primary">₹{(invoice.grandTotal || 0).toLocaleString('en-IN')}</span>
+              <span className="text-xl font-bold text-primary">{curAmt()}{(invoice.grandTotal || 0).toLocaleString(loc())}</span>
             </div>
             {invoice.amountInWords && (
               <p className="text-sm text-gray-500 mt-2">

@@ -7,7 +7,7 @@ const crypto = require('crypto');
 
 app.setPath('userData', process.env.GROWINCH_USER_DATA || path.join(app.getPath('appData'), 'GrowInch License Generator'));
 const KEY_NAME = 'growinch-license-private.pem';
-const PREFIX = 'GI1';
+const PREFIX = 'GI2'; // organization licences (GI1 = old per-computer keys)
 
 const dataFile = (name) => path.join(app.getPath('userData'), name);
 const b64url = (buf) => Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -52,7 +52,7 @@ function addHistory(entry) {
 }
 
 // ---- licence ---------------------------------------------------------------
-function normalizeMachineId(id) {
+function normalizeOrgId(id) {
   const s = String(id || '').toUpperCase().replace(/[^0-9A-F]/g, '');
   if (s.length !== 16) return null;
   return s.match(/.{4}/g).join('-');
@@ -66,11 +66,8 @@ function generate(input) {
   if (!privateKey) throw new Error('Load the GrowInch private key first.');
   const customer = String(input.customer || '').trim();
   if (!customer) throw new Error('Enter the customer (company) name.');
-  let machineId = 'ANY';
-  if (!input.anyMachine) {
-    machineId = normalizeMachineId(input.machineId);
-    if (!machineId) throw new Error('Machine ID must look like 7F3A-91C2-0B5D-44E8 (16 letters/digits).');
-  }
+  const orgId = normalizeOrgId(input.orgId);
+  if (!orgId) throw new Error('Organization ID must look like 7F3A-91C2-0B5D-44E8 (16 letters/digits).');
   let expires = null;
   if (input.validity !== 'lifetime') {
     const d = input.validity === 'custom' ? new Date(input.expires) : new Date();
@@ -84,11 +81,11 @@ function generate(input) {
   }
   const maxUsers = Math.max(0, parseInt(input.maxUsers, 10) || 0);
   const details = {
-    v: 1,
+    v: 2,
     id: newId(),
     customer,
     email: String(input.email || '').trim() || undefined,
-    machineId,
+    orgId,
     issued: new Date().toISOString(),
     expires,
     maxUsers,
@@ -104,7 +101,7 @@ function generate(input) {
 function check(rawKey) {
   const key = String(rawKey || '').replace(/\s+/g, '');
   const parts = key.split('.');
-  if (parts.length !== 3 || parts[0] !== PREFIX) return { ok: false, reason: 'Not a GrowInch licence key (must start with GI1.).' };
+  if (parts.length !== 3 || (parts[0] !== PREFIX && parts[0] !== 'GI1')) return { ok: false, reason: 'Not a GrowInch licence key (must start with GI2.).' };
   let details;
   try { details = JSON.parse(b64urlDecode(parts[1]).toString('utf8')); } catch { return { ok: false, reason: 'The key is damaged.' }; }
   const genuine = privateKey ? crypto.verify(null, Buffer.from(`${parts[0]}.${parts[1]}`), publicKey(), b64urlDecode(parts[2])) : null;
@@ -176,12 +173,12 @@ ipcMain.handle('lg:save', async (_e, { key, details }) => {
     'GrowInch Inventory licence',
     `Licence ID : ${details.id}`,
     `Customer   : ${details.customer}`,
-    `Machine ID : ${details.machineId}`,
+    `Organization ID: ${details.orgId || details.machineId}`,
     `Valid until: ${details.expires ? new Date(details.expires).toLocaleDateString('en-IN') : 'Lifetime'}`,
     `Users      : ${details.maxUsers || 'Unlimited'}`,
     '',
-    'How to activate: open GrowInch Inventory, click "Open .lic file" on the',
-    'activation screen and choose this file (or paste the key below).',
+    'How to activate: the organization admin signs in to GrowInch Inventory, opens',
+    'the Licence page, clicks "Open .lic file" and chooses this file (or pastes the key below).',
     '',
     key,
     '',

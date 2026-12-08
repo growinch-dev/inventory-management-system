@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../db');
 
 const challanItemSchema = new mongoose.Schema({
   product: {

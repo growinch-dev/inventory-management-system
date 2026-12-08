@@ -10,7 +10,7 @@ import {
   Package,
   Eye,
 } from 'lucide-react';
-import { productsAPI } from '../services/api';
+import { productsAPI, categoriesAPI } from '../services/api';
 import toast from 'react-hot-toast';
 import { Search } from 'lucide-react';
 import {
@@ -24,11 +24,12 @@ import {
   EmptyState,
   Modal,
 } from '../components/ui';
-import { PRODUCT_CATEGORIES } from '../constants';
 import { useLanguage } from '../context/LanguageContext';
 import usePlanLimits from '../hooks/usePlanLimits';
+import useAuthStore from '../store/authStore';
 import UpgradeModal from '../components/UpgradeModal';
 
+import { curAmt, defaultTaxRate, itemCodeLabel, loc, taxName } from '../utils/country';
 const Products = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
@@ -44,10 +45,22 @@ const Products = () => {
 
   // Plan limits hook
   const { enforceLimit, upgradeModal, closeUpgradeModal } = usePlanLimits();
+  // Products this organization may add (set by GrowInch): 0 = no limit, -1 = not allowed
+  const { user, tenant } = useAuthStore();
+  const productLimit = user?.role === 'super_admin' && !tenant ? 0 : Number(tenant?.productLimit || 0);
+  const addingBlocked = productLimit < 0;
 
+  // this organization's own categories
+  const [orgCategories, setOrgCategories] = useState([]);
+  useEffect(() => {
+    categoriesAPI.getAll()
+      .then((r) => setOrgCategories((r.data.data || []).map((c) => ({ value: c.value, label: c.name }))))
+      .catch(() => setOrgCategories([]));
+  }, []);
+  const categoryLabel = (v) => (v ? orgCategories.find((c) => c.value === v)?.label || v : '');
   const categoryOptions = [
     { value: '', label: t('common.all') + ' ' + t('products.category') },
-    ...PRODUCT_CATEGORIES,
+    ...orgCategories,
   ];
 
   useEffect(() => {
@@ -105,6 +118,10 @@ const Products = () => {
 
   const handleAddProduct = (e) => {
     e.preventDefault();
+    if (addingBlocked) {
+      toast.error('Adding products is not enabled for your organization. Contact GrowInch.');
+      return;
+    }
     // Check if user can add more products
     if (enforceLimit('products')) {
       navigate('/products/new');
@@ -126,8 +143,14 @@ const Products = () => {
         subtitle={t('products.subtitle')}
         actions={
           <>
-            <ImportButton module="products" onImported={fetchProducts} />
-            <Button onClick={handleAddProduct} icon={Plus}>
+            {productLimit !== 0 && (
+              <span className={`self-center text-sm ${addingBlocked ? 'text-danger' : 'text-secondary-500'}`}>
+                {addingBlocked ? 'Adding products: not enabled' : `Product limit: ${productLimit}`}
+              </span>
+            )}
+            {!addingBlocked && <ImportButton module="products" onImported={fetchProducts} />}
+            <Button onClick={handleAddProduct} icon={Plus} disabled={addingBlocked}
+              title={addingBlocked ? 'Adding products is not enabled for your organization (GrowInch)' : undefined}>
               {t('products.addProduct')}
             </Button>
           </>
@@ -246,7 +269,7 @@ const Products = () => {
                       </code>
                     </Table.Cell>
                     <Table.Cell>
-                      <Badge variant="info" size="sm">{product.category}</Badge>
+                      {product.category ? <Badge variant="info" size="sm">{categoryLabel(product.category)}</Badge> : <span className="text-secondary-400">—</span>}
                     </Table.Cell>
                     <Table.Cell align="center">
                       <span className={`inline-flex items-center gap-1.5 font-medium ${
@@ -263,7 +286,7 @@ const Products = () => {
                       </span>
                     </Table.Cell>
                     <Table.Cell align="right" className="font-semibold tabular-nums text-secondary">
-                      ₹{product.unitPrice?.toLocaleString('en-IN')}
+                      {curAmt()}{product.unitPrice?.toLocaleString(loc())}
                     </Table.Cell>
                     <Table.Cell align="center">
                       <Badge variant={product.isActive ? 'success' : 'gray'} size="sm">
@@ -332,10 +355,12 @@ const Products = () => {
                   <p className="text-sm text-secondary-500 mt-2 line-clamp-2">{selectedProduct.description}</p>
                 )}
                 <div className="flex flex-wrap gap-2 mt-3">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700">
-                    <Package size={12} />
-                    {selectedProduct.category}
-                  </span>
+                  {selectedProduct.category && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700">
+                      <Package size={12} />
+                      {categoryLabel(selectedProduct.category)}
+                    </span>
+                  )}
                   {selectedProduct.brand && (
                     <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-secondary-100 text-secondary-600">
                       {selectedProduct.brand}
@@ -361,15 +386,15 @@ const Products = () => {
                 )}
               </div>
               <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 text-center">
-                <p className="text-2xl font-bold text-secondary">₹{selectedProduct.unitPrice?.toLocaleString('en-IN') || 0}</p>
+                <p className="text-2xl font-bold text-secondary">{curAmt()}{selectedProduct.unitPrice?.toLocaleString(loc()) || 0}</p>
                 <p className="text-xs text-secondary-500 mt-0.5">Unit Price</p>
               </div>
               <div className="bg-amber-50 border border-amber-100 rounded-xl p-4 text-center">
-                <p className="text-2xl font-bold text-secondary">₹{selectedProduct.costPrice?.toLocaleString('en-IN') || 0}</p>
+                <p className="text-2xl font-bold text-secondary">{curAmt()}{selectedProduct.costPrice?.toLocaleString(loc()) || 0}</p>
                 <p className="text-xs text-secondary-500 mt-0.5">Cost Price</p>
               </div>
               <div className="bg-purple-50 border border-purple-100 rounded-xl p-4 text-center">
-                <p className="text-2xl font-bold text-secondary">₹{((selectedProduct.unitPrice || 0) * selectedProduct.quantity).toLocaleString('en-IN')}</p>
+                <p className="text-2xl font-bold text-secondary">{curAmt()}{((selectedProduct.unitPrice || 0) * selectedProduct.quantity).toLocaleString(loc())}</p>
                 <p className="text-xs text-secondary-500 mt-0.5">Stock Value</p>
               </div>
             </div>
@@ -380,7 +405,7 @@ const Products = () => {
               <div className="space-y-4">
                 <h4 className="text-xs font-semibold text-secondary-400 uppercase tracking-wider">Product Information</h4>
                 <div className="space-y-3">
-                  <DetailRow label="HSN Code" value={selectedProduct.hsnCode || '-'} />
+                  <DetailRow label={`${itemCodeLabel()}`} value={selectedProduct.hsnCode || '-'} />
                   <DetailRow label="Unit" value={selectedProduct.unit || 'PCS'} />
                   <DetailRow label="Model Number" value={selectedProduct.modelNumber || '-'} />
                   <DetailRow label="Manufacturer" value={selectedProduct.manufacturer?.name || '-'} />
@@ -400,11 +425,11 @@ const Products = () => {
                       : '-'
                     }
                   />
-                  <DetailRow label="Tax Rate (GST)" value={`${selectedProduct.taxRate || 18}%`} />
+                  <DetailRow label={`Tax Rate (${taxName()})`} value={`${selectedProduct.taxRate ?? defaultTaxRate()}%`} />
                   <DetailRow label="Batch Number" value={selectedProduct.batchNumber || '-'} />
                   <DetailRow
                     label="Expiry Date"
-                    value={selectedProduct.expiryDate ? new Date(selectedProduct.expiryDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'}
+                    value={selectedProduct.expiryDate ? new Date(selectedProduct.expiryDate).toLocaleDateString(loc(), { day: '2-digit', month: 'short', year: 'numeric' }) : '-'}
                   />
                 </div>
               </div>
@@ -412,8 +437,8 @@ const Products = () => {
 
             {/* Footer */}
             <div className="flex items-center justify-between pt-4 border-t border-secondary-100 text-xs text-secondary-400">
-              <span>Created {new Date(selectedProduct.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
-              <span>Last updated {new Date(selectedProduct.updatedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+              <span>Created {new Date(selectedProduct.createdAt).toLocaleDateString(loc(), { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+              <span>Last updated {new Date(selectedProduct.updatedAt).toLocaleDateString(loc(), { day: '2-digit', month: 'short', year: 'numeric' })}</span>
             </div>
           </div>
         )}

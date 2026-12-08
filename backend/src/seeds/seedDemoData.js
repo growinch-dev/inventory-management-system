@@ -14,7 +14,7 @@
  * tenants or non-demo data.
  */
 const dns = require('dns');
-const mongoose = require('mongoose');
+const mongoose = require('../db');
 const dotenv = require('dotenv');
 const path = require('path');
 
@@ -43,7 +43,7 @@ const addr = (city, state, pincode, street) => ({
 
 const seed = async () => {
   try {
-    await mongoose.connect(process.env.MONGODB_URI);
+    await mongoose.connect(process.env.DATABASE_URL);
     console.log('Connected to MongoDB');
 
     // --- Pick the tenant to seed ---------------------------------------

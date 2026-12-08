@@ -12,9 +12,10 @@ import {
   MapPin,
 } from 'lucide-react';
 import { deliveryChallansAPI, productsAPI, customersAPI } from '../services/api';
-import { Button, Input, Card, Select, LoadingSpinner, Textarea } from '../components/ui';
+import { ScrollX, Button, Input, Card, Select, LoadingSpinner, Textarea } from '../components/ui';
 import toast from 'react-hot-toast';
 
+import { curAmt, money, taxIdLabel } from '../utils/country';
 const challanTypes = [
   { value: 'demo', label: 'Demo' },
   { value: 'approval', label: 'Approval Basis' },
@@ -448,12 +449,12 @@ const DeliveryChallanForm = () => {
             </div>
             <div>
               <label className="block text-sm font-medium text-secondary-700 mb-1">
-                GST Number
+                {taxIdLabel()}
               </label>
               <Input
                 value={formData.consignee.gstNumber}
                 onChange={(e) => handleNestedChange('consignee', 'gstNumber', e.target.value)}
-                placeholder="GST Number (optional)"
+                placeholder={`${taxIdLabel()} (optional)`}
               />
             </div>
           </div>
@@ -481,7 +482,7 @@ const DeliveryChallanForm = () => {
               icon={Search}
             />
             {showProductDropdown && productSearch && (
-              <div className={`absolute z-10 w-full mt-1 bg-white border border-secondary-200 rounded-lg shadow-lg max-h-60 overflow-auto ${filteredProducts.length === 0 ? 'pointer-events-none' : ''}`}>
+              <div className={`absolute z-10 w-full mt-1 bg-white border border-secondary-200 rounded-lg shadow-lg max-h-60 overflow-auto ${filteredProducts.length === 0 ? 'pointer-events-none' : ''}`} onMouseDown={(e) => e.preventDefault()}>
                 {filteredProducts.length === 0 ? (
                   <div className="p-4 text-center text-secondary-500">
                     No products found
@@ -500,7 +501,7 @@ const DeliveryChallanForm = () => {
                       <div className="text-right">
                         <p className="text-sm text-secondary-600">Stock: {product.quantity}</p>
                         <p className="text-sm font-medium text-primary">
-                          ₹{product.unitPrice?.toLocaleString()}
+                          {money(product.unitPrice || 0)}
                         </p>
                       </div>
                     </div>
@@ -512,7 +513,7 @@ const DeliveryChallanForm = () => {
 
           {/* Items Table */}
           {formData.items.length > 0 ? (
-            <div className="overflow-x-auto">
+            <ScrollX>
               <table className="w-full">
                 <thead className="bg-secondary-50">
                   <tr>
@@ -574,7 +575,7 @@ const DeliveryChallanForm = () => {
                         />
                       </td>
                       <td className="px-4 py-2 text-right font-medium text-secondary">
-                        ₹{(item.quantity * item.rate).toLocaleString()}
+                        {curAmt()}{(item.quantity * item.rate).toLocaleString()}
                       </td>
                       <td className="px-4 py-2 text-center">
                         <Button
@@ -596,13 +597,13 @@ const DeliveryChallanForm = () => {
                       Total Value:
                     </td>
                     <td className="px-4 py-3 text-right font-bold text-primary text-lg">
-                      ₹{calculateTotal().toLocaleString()}
+                      {curAmt()}{calculateTotal().toLocaleString()}
                     </td>
                     <td></td>
                   </tr>
                 </tfoot>
               </table>
-            </div>
+            </ScrollX>
           ) : (
             <div className="text-center py-8 text-secondary-500">
               <Package size={40} className="mx-auto mb-2 opacity-50" />

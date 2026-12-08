@@ -1,7 +1,7 @@
 {
   "name": "growinch-license-generator",
   "productName": "GrowInch License Generator",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Creates licence keys for GrowInch Inventory (GrowInch office use only)",
   "author": "GrowInch",
   "license": "UNLICENSED",

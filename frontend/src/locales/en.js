@@ -103,7 +103,7 @@ const en = {
     unit: 'Unit',
     supplier: 'Supplier',
     description: 'Description',
-    hsnCode: 'HSN Code',
+    hsnCode: '{itemCodeLabel}',
     taxRate: 'Tax Rate',
     lowStock: 'Low Stock',
     inStock: 'In Stock',
@@ -155,8 +155,8 @@ const en = {
     customerName: 'Customer Name',
     contactPerson: 'Contact Person',
     type: 'Type',
-    gstNumber: 'GST Number',
-    panNumber: 'PAN Number',
+    gstNumber: '{taxIdLabel}',
+    panNumber: '{regLabel}',
     billingAddress: 'Billing Address',
     shippingAddress: 'Shipping Address',
   },
@@ -169,8 +169,8 @@ const en = {
     editSupplier: 'Edit Supplier',
     supplierName: 'Supplier Name',
     contactPerson: 'Contact Person',
-    gstNumber: 'GST Number',
-    panNumber: 'PAN Number',
+    gstNumber: '{taxIdLabel}',
+    panNumber: '{regLabel}',
   },
 
   // Warehouses
@@ -285,7 +285,7 @@ const en = {
     companyAddress: 'Company Address',
     companyPhone: 'Company Phone',
     companyEmail: 'Company Email',
-    gstNumber: 'GST Number',
+    gstNumber: '{taxIdLabel}',
   },
 
   // Auth

@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import en from '../locales/en';
 import hi from '../locales/hi';
+import { taxName, taxIdLabel, regLabel, itemCodeLabel } from '../utils/country';
 
 const translations = { en, hi };
 
@@ -49,8 +50,10 @@ export const LanguageProvider = ({ children }) => {
     }
 
     // Replace parameters like {name} with actual values
-    if (typeof value === 'string' && Object.keys(params).length > 0) {
-      return value.replace(/\{(\w+)\}/g, (_, paramKey) => params[paramKey] || `{${paramKey}}`);
+    if (typeof value === 'string' && value.includes('{')) {
+      // {taxName} {taxIdLabel} {regLabel} {itemCodeLabel} come from the organization's country
+      const countryParams = { taxName: taxName(), taxIdLabel: taxIdLabel(), regLabel: regLabel(), itemCodeLabel: itemCodeLabel() };
+      return value.replace(/\{(\w+)\}/g, (_, paramKey) => params[paramKey] ?? countryParams[paramKey] ?? `{${paramKey}}`);
     }
 
     return value;

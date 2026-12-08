@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const { assertUserCapacity } = require('../services/orgService');
 const Role = require('../models/Role');
 const { ALL_PERMISSIONS, DEFAULT_ROLE_PERMISSIONS, defaultPermissionsForRole } = require('../config/rolePermissions');
 
@@ -20,6 +21,10 @@ exports.getRolePermissions = async (req, res) => {
 // Get all users
 exports.getUsers = async (req, res) => {
   try {
+    // The list of logins (names, emails, roles) is for the company admin only
+    if (!['admin', 'super_admin'].includes(req.user.role)) {
+      return res.status(403).json({ success: false, message: 'Only an admin can see the users' });
+    }
     const users = await User.find({ tenant: req.user.tenant })
       .select('-password')
       .sort({ createdAt: -1 });
@@ -41,6 +46,9 @@ exports.getUsers = async (req, res) => {
 // Get single user
 exports.getUser = async (req, res) => {
   try {
+    if (!['admin', 'super_admin'].includes(req.user.role) && String(req.user.id) !== String(req.params.id)) {
+      return res.status(403).json({ success: false, message: 'Not authorized to see this user' });
+    }
     const user = await User.findOne({
       _id: req.params.id,
       tenant: req.user.tenant,
@@ -96,6 +104,20 @@ exports.createUser = async (req, res) => {
       });
     }
 
+    // One email = one login on the whole platform (the sign-in screen has no company field)
+    if (userData.email && (await User.exists({ email: String(userData.email).toLowerCase().trim() }))) {
+      return res.status(400).json({ success: false, message: 'A login with this email already exists' });
+    }
+
+    // Number of logins allowed for this organization (set by GrowInch)
+    if (userData.role !== 'super_admin' && userData.isActive !== false) {
+      try {
+        await assertUserCapacity(req.user.tenant);
+      } catch (e) {
+        return res.status(e.status || 403).json({ success: false, code: e.code, message: e.message });
+      }
+    }
+
     const user = await User.create(userData);
 
     // Remove password from response
@@ -146,14 +168,35 @@ exports.updateUser = async (req, res) => {
       });
     }
 
-    // Prevent updating password through this endpoint
-    if (req.body.password) {
-      delete req.body.password;
+    // A user changing their own record (not an admin) may change only these
+    const selfOnly = !['admin', 'super_admin'].includes(req.user.role);
+    if (selfOnly) {
+      const allowed = {};
+      for (const k of ['name', 'email', 'phone']) if (req.body[k] !== undefined) allowed[k] = req.body[k];
+      req.body = allowed;
+    }
+
+    // Never through this endpoint: password, organization, ids, owner flag
+    for (const k of ['password', 'tenant', '_id', 'id', 'createdAt', 'updatedAt']) delete req.body[k];
+    if (req.body.role !== undefined && req.user.role !== 'super_admin' && !['admin', 'manager', 'staff'].includes(req.body.role)) {
+      return res.status(400).json({ success: false, message: 'Role must be admin, manager or staff' });
+    }
+    if (user.isOwner && req.body.role !== undefined && req.body.role !== user.role) {
+      return res.status(400).json({ success: false, message: "The owner's role cannot be changed" });
     }
 
     // Prevent changing owner status
     if (req.body.isOwner !== undefined) {
       delete req.body.isOwner;
+    }
+
+    // Switching a login back on needs a free place in the organization's login limit
+    if ((req.body.isActive === true || req.body.isActive === 'true') && user.isActive === false && user.role !== 'super_admin') {
+      try {
+        await assertUserCapacity(user.tenant);
+      } catch (e) {
+        return res.status(e.status || 403).json({ success: false, code: e.code, message: e.message });
+      }
     }
 
     // Prevent non-super_admin from setting super_admin role

@@ -22,7 +22,7 @@
 const path = require('path');
 const fs = require('fs');
 const dns = require('dns');
-const mongoose = require('mongoose');
+const mongoose = require('../db');
 require('dotenv').config({ path: path.join(__dirname, '../..', process.env.ENV_FILE || '.env') });
 
 if (process.env.DNS_SERVERS) dns.setServers(process.env.DNS_SERVERS.split(',').map((s) => s.trim()));
@@ -125,16 +125,21 @@ async function createCompany() {
 
 async function addDefaults(tenant) {
   if (!tenant) return;
-  let added = 0;
-  for (const [name, value, type] of DEFAULT_CATEGORIES) {
-    const r = await Category.updateOne(
-      { tenant: tenant._id, value },
-      { $setOnInsert: { tenant: tenant._id, value, name, type, isActive: true, isDefault: true } },
-      { upsert: true }
-    );
-    added += r.upsertedCount || 0;
+  // Each company adds its own categories. Sample categories only with the demo data.
+  if (process.env.SEED_DEMO === '1') {
+    let added = 0;
+    for (const [name, value, type] of DEFAULT_CATEGORIES) {
+      const r = await Category.updateOne(
+        { tenant: tenant._id, value },
+        { $setOnInsert: { tenant: tenant._id, value, name, type, isActive: true, isDefault: false } },
+        { upsert: true }
+      );
+      added += r.upsertedCount || 0;
+    }
+    console.log(`✅ Sample categories: ${added} added`);
+  } else {
+    console.log('✅ Categories: none (the company adds its own)');
   }
-  console.log(`✅ Categories: ${added} added (${DEFAULT_CATEGORIES.length - added} already there)`);
 
   const hasWarehouse = await Warehouse.exists({ tenant: tenant._id });
   if (!hasWarehouse) {
@@ -221,9 +226,9 @@ async function askDetails() {
 (async () => {
   try {
     if (process.argv.includes('--interactive')) await askDetails();
-    if (!process.env.MONGODB_URI) throw new Error('MONGODB_URI is not set (run 1-SETUP.bat first)');
-    await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
-    console.log(`Connected to ${process.env.MONGODB_URI.replace(/\/\/[^@]*@/, '//***@')}`);
+    if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set (run 1-SETUP.bat first)');
+    await mongoose.connect(process.env.DATABASE_URL, { serverSelectionTimeoutMS: 10000 });
+    console.log(`Connected to ${process.env.DATABASE_URL.replace(/\/\/[^@]*@/, '//***@')}`);
     await createAllCollections();
     const tenant = await createCompany();
     await addDefaults(tenant);

@@ -30,6 +30,7 @@ import {
 } from '../components/ui';
 import { useLanguage } from '../context/LanguageContext';
 
+import { regLabel, taxIdLabel } from '../utils/country';
 // Module scope (NOT inside the component) so inputs inside it keep focus while typing.
 const FormSection = ({ icon: Icon, title, children }) => (
   <div className="space-y-4">
@@ -255,7 +256,7 @@ const Suppliers = () => {
                   <Table.Header>Supplier</Table.Header>
                   <Table.Header>Contact</Table.Header>
                   <Table.Header>Location</Table.Header>
-                  <Table.Header>GST Number</Table.Header>
+                  <Table.Header>{taxIdLabel()}</Table.Header>
                   <Table.Header align="center">Status</Table.Header>
                   <Table.Header align="center" className="w-16">Actions</Table.Header>
                 </Table.Row>
@@ -345,7 +346,7 @@ const Suppliers = () => {
 
       {/* Add/Edit Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-modal p-4 animate-fade-in">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-modal p-4 animate-fade-in" role="dialog" aria-modal="true">
           <div className="bg-white rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl animate-scale-in">
             <div className="flex items-center justify-between p-6 border-b border-secondary-100 sticky top-0 bg-white rounded-t-2xl z-10">
               <h2 className="text-xl font-heading font-semibold text-secondary">
@@ -456,7 +457,7 @@ const Suppliers = () => {
               <FormSection icon={FileText} title="Tax Information">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="gstNumber" className="label">GST Number</label>
+                    <label htmlFor="gstNumber" className="label">{taxIdLabel()}</label>
                     <input
                       id="gstNumber"
                       type="text"
@@ -469,7 +470,7 @@ const Suppliers = () => {
                   </div>
 
                   <div>
-                    <label htmlFor="panNumber" className="label">PAN Number</label>
+                    <label htmlFor="panNumber" className="label">{regLabel()}</label>
                     <input
                       id="panNumber"
                       type="text"

@@ -20,20 +20,17 @@ if errorlevel 1 (
 )
 for /f %%v in ('node -v') do echo [OK] Node.js %%v
 
-REM ---- 2. MongoDB service ---------------------------------------------
-sc query MongoDB >nul 2>nul
-if errorlevel 1 (
-  echo [X] MongoDB is not installed as a Windows service.
-  echo     Install "MongoDB Community Server" with "Install MongoD as a Service" ticked
-  echo     ^(see the GrowInch Hosting Guide, step 1^), then run this again.
-  pause & exit /b 1
+REM ---- 2. PostgreSQL ------------------------------------------------------
+call "%~dp0find-pg-tools.bat"
+if errorlevel 1 ( pause & exit /b 1 )
+echo [OK] PostgreSQL found: %PGBIN%
+if defined GI_PGSERVICE (
+  sc query %GI_PGSERVICE% | find "RUNNING" >nul
+  if errorlevel 1 (
+    echo [..] Starting PostgreSQL service %GI_PGSERVICE%...
+    net start %GI_PGSERVICE% >nul 2>nul
+  )
 )
-sc query MongoDB | find "RUNNING" >nul
-if errorlevel 1 (
-  echo [..] Starting MongoDB service...
-  net start MongoDB >nul 2>nul
-)
-echo [OK] MongoDB service is installed
 
 REM ---- 3. Server libraries ----------------------------------------------
 cd /d "%ROOT%\backend"
@@ -55,7 +52,41 @@ if not exist ".env.laptop" (
   echo [OK] backend\.env.laptop already exists - keeping your settings
 )
 
-REM ---- 5. App screens ---------------------------------------------------
+REM ---- 5. Database connection (asked once) -------------------------------
+findstr /r /b /c:"DATABASE_URL=postgres" ".env.laptop" >nul
+if not errorlevel 1 (
+  echo [OK] Database connection already set
+  goto screens
+)
+echo.
+echo Enter the password of the PostgreSQL "postgres" user
+echo ^(the one you chose when installing PostgreSQL^).
+:askpw
+set "PGPW="
+set /p "PGPW=PostgreSQL password: "
+if not defined PGPW goto askpw
+set "PGPASSWORD=%PGPW%"
+"%PGBIN%\psql.exe" -h 127.0.0.1 -U postgres -d postgres -w -tAc "select 1" >nul 2>nul
+if errorlevel 1 (
+  echo [X] Could not sign in to PostgreSQL with that password. Try again.
+  goto askpw
+)
+"%PGBIN%\psql.exe" -h 127.0.0.1 -U postgres -d postgres -w -tAc "select 1 from pg_database where datname='growinch'" | find "1" >nul
+if errorlevel 1 (
+  "%PGBIN%\createdb.exe" -h 127.0.0.1 -U postgres -w growinch
+  if errorlevel 1 ( echo [X] Could not create the "growinch" database & pause & exit /b 1 )
+  echo [OK] Created database "growinch"
+) else (
+  echo [OK] Database "growinch" already exists
+)
+REM write DATABASE_URL (password read from the environment, URL-encoded)
+node -e "const fs=require('fs');const f='.env.laptop';let s=fs.readFileSync(f,'utf8');const url='postgres://postgres:'+encodeURIComponent(process.env.PGPW)+'@127.0.0.1:5432/growinch';if(s.includes('DATABASE_URL_PLACEHOLDER'))s=s.replace('DATABASE_URL_PLACEHOLDER',url);else s=s.replace(/^\s*MONGODB_URI=.*$/m,'')+'\r\nDATABASE_URL='+url+'\r\n';fs.writeFileSync(f,s)"
+set "PGPW="
+set "PGPASSWORD="
+echo [OK] Database connection saved in backend\.env.laptop
+
+:screens
+REM ---- 6. App screens ---------------------------------------------------
 if exist "%ROOT%\frontend\dist-desktop\index.html" (
   echo [OK] App screens included in this package
 ) else (

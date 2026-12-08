@@ -5,6 +5,7 @@ import api from '../services/api';
 import { Modal, Button } from './ui';
 import { IMPORT_TEMPLATES } from '../utils/importTemplates';
 
+import { loc } from '../utils/country';
 // ExcelJS is large; load it only when someone actually imports/downloads.
 const loadExcel = () => import('exceljs').then((m) => m.default || m);
 
@@ -176,7 +177,7 @@ async function readFile(file, tpl) {
 
 const display = (v) => {
   if (v === undefined || v === null || v === '') return '';
-  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) return new Date(v).toLocaleDateString('en-IN');
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) return new Date(v).toLocaleDateString(loc());
   return String(v);
 };
 

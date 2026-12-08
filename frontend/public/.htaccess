@@ -1,5 +1,6 @@
-# SPA fallback for Hostinger (Apache): send every non-file request to index.html
-# so refreshing a page like /invoices doesn't return 404.
+# Only used when the web screens are hosted separately on Apache / Hostinger
+# (upload the contents of frontend/dist). Sends every page address to index.html
+# so links like /products or /alpha-water-co open correctly.
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /

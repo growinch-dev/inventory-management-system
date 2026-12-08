@@ -19,6 +19,8 @@ const { checkLimit } = require('../middleware/limitEnforcement');
 router.use(protect);
 
 router.get('/stats', getInvoiceStats);
+// POS / Quick Sale: the whole sale in one step (stock, paid invoice, movements, payment)
+router.post('/pos-sale', require('../controllers/posController').posSale);
 
 router.route('/')
   .get(getInvoices)

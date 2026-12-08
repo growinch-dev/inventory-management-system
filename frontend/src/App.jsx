@@ -7,6 +7,7 @@ import ModuleRoute from './components/ModuleRoute';
 
 // Components
 import ProtectedRoute from './components/ProtectedRoute';
+import LicensePage from './pages/LicensePage';
 
 // Context
 import { LanguageProvider } from './context/LanguageContext';
@@ -29,6 +30,8 @@ import LabelGenerator from './pages/LabelGenerator';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
 import Organizations from './pages/Organizations';
+import ActivityLog from './pages/ActivityLog';
+import SubOrganizations from './pages/SubOrganizations';
 import Investments from './pages/Investments';
 import Salaries from './pages/Salaries';
 import PurchaseOrders from './pages/PurchaseOrders';
@@ -115,6 +118,16 @@ function App() {
           }
         />
 
+        {/* Organization licence (outside the main layout: works while unlicensed) */}
+        <Route
+          path="/license"
+          element={
+            <ProtectedRoute>
+              <LicensePage />
+            </ProtectedRoute>
+          }
+        />
+
         {/* Protected Routes */}
         <Route
           path="/"
@@ -164,6 +177,7 @@ function App() {
 
           {/* Users */}
           <Route path="users" element={<Users />} />
+          <Route path="sub-organizations" element={<SubOrganizations />} />
 
           {/* Vendors */}
           <Route path="vendors" element={<Vendors />} />
@@ -233,6 +247,7 @@ function App() {
 
           {/* Platform admin (super admin) — customer onboarding */}
           <Route path="admin/organizations" element={<Organizations />} />
+          <Route path="admin/activity" element={<ActivityLog />} />
         </Route>
 
         {/* Per-customer branded login: inventory.growinch.com/<slug> */}

@@ -32,6 +32,7 @@ import {
 import { useLanguage } from '../context/LanguageContext';
 import BarcodeScanner from '../components/BarcodeScanner';
 
+import { loc } from '../utils/country';
 const transferStatuses = [
   { value: 'draft', label: 'Draft', color: 'gray', icon: Clock },
   { value: 'pending', label: 'Pending', color: 'warning', icon: Clock },
@@ -561,7 +562,7 @@ const Transfers = () => {
                       <Table.Cell>
                         <div>
                           <p className="text-sm text-secondary">
-                            {new Date(transfer.createdAt).toLocaleDateString('en-IN', {
+                            {new Date(transfer.createdAt).toLocaleDateString(loc(), {
                               day: '2-digit',
                               month: 'short',
                               year: 'numeric',
@@ -594,7 +595,7 @@ const Transfers = () => {
 
       {/* Create Transfer Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-modal p-4 animate-fade-in">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-modal p-4 animate-fade-in" role="dialog" aria-modal="true">
           <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl animate-scale-in">
             <div className="flex items-center justify-between p-6 border-b border-secondary-100 sticky top-0 bg-white rounded-t-2xl z-10">
               <h2 className="text-xl font-heading font-semibold text-secondary">
@@ -770,7 +771,7 @@ const Transfers = () => {
 
       {/* View Transfer Modal */}
       {showViewModal && viewingTransfer && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-modal p-4 animate-fade-in">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-modal p-4 animate-fade-in" role="dialog" aria-modal="true">
           <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl animate-scale-in">
             <div className="flex items-center justify-between p-6 border-b border-secondary-100">
               <div>
@@ -855,7 +856,7 @@ const Transfers = () => {
                       <Clock size={16} className="text-secondary-400" />
                       <span className="text-secondary-600">Requested</span>
                       <span className="text-secondary ml-auto">
-                        {new Date(viewingTransfer.requestedDate).toLocaleString('en-IN')}
+                        {new Date(viewingTransfer.requestedDate).toLocaleString(loc())}
                       </span>
                     </div>
                   )}
@@ -864,7 +865,7 @@ const Transfers = () => {
                       <Truck size={16} className="text-info" />
                       <span className="text-secondary-600">Shipped</span>
                       <span className="text-secondary ml-auto">
-                        {new Date(viewingTransfer.shippedDate).toLocaleString('en-IN')}
+                        {new Date(viewingTransfer.shippedDate).toLocaleString(loc())}
                       </span>
                     </div>
                   )}
@@ -873,7 +874,7 @@ const Transfers = () => {
                       <CheckCircle2 size={16} className="text-success" />
                       <span className="text-secondary-600">Received</span>
                       <span className="text-secondary ml-auto">
-                        {new Date(viewingTransfer.receivedDate).toLocaleString('en-IN')}
+                        {new Date(viewingTransfer.receivedDate).toLocaleString(loc())}
                       </span>
                     </div>
                   )}

@@ -1,5 +1,5 @@
 const dns = require('dns');
-const mongoose = require('mongoose');
+const mongoose = require('../db');
 const dotenv = require('dotenv');
 const path = require('path');
 
@@ -18,7 +18,7 @@ const ADMIN_EMAIL = 'admin@growinch.com';
 
 const changeAdminPassword = async () => {
   try {
-    await mongoose.connect(process.env.MONGODB_URI);
+    await mongoose.connect(process.env.DATABASE_URL);
     console.log('Connected to MongoDB');
 
     // Need the password field (select:false) so .save() sees the doc correctly

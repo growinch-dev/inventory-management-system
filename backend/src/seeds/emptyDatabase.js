@@ -10,46 +10,42 @@
  *         add --count to only show what is in the database (deletes nothing)
  */
 const path = require('path');
-const dns = require('dns');
-const mongoose = require('mongoose');
+const mongoose = require('../db');
 require('dotenv').config({ path: path.join(__dirname, '../..', process.env.ENV_FILE || '.env') });
 
-if (process.env.DNS_SERVERS) dns.setServers(process.env.DNS_SERVERS.split(',').map((s) => s.trim()));
 
 const KEEP_COLLECTIONS = new Set(['systemsettings']);
 const countOnly = process.argv.includes('--count');
 const confirmed = process.argv.includes('--yes');
 
 (async () => {
-  const uri = process.env.MONGODB_URI;
-  if (!uri) throw new Error('MONGODB_URI is not set (run 1-SETUP.bat first)');
+  const uri = process.env.DATABASE_URL;
+  if (!uri) throw new Error('DATABASE_URL is not set (run 1-SETUP.bat first)');
   if (!countOnly && !confirmed) throw new Error('Refusing to delete without --yes');
 
-  await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
-  const db = mongoose.connection.db;
-  console.log(`Database: ${db.databaseName}`);
-
-  const collections = (await db.listCollections({}, { nameOnly: true }).toArray())
-    .map((c) => c.name)
-    .filter((n) => !n.startsWith('system.'))
-    .sort();
+  await mongoose.connect(uri);
+  // load every model so each table is known
+  for (const f of require('fs').readdirSync(path.join(__dirname, '../models'))) require(path.join(__dirname, '../models', f));
+  require('../services/licenseService');
+  await mongoose.syncAll();
+  console.log(`Database: ${mongoose.connection.name}`);
 
   let total = 0;
-  for (const name of collections) {
-    const col = db.collection(name);
+  for (const M of Object.values(mongoose.models).sort((a, b) => a.collectionName.localeCompare(b.collectionName))) {
+    const name = M.collectionName;
     const keep = KEEP_COLLECTIONS.has(name);
     const filter = name === 'users' ? { role: { $ne: 'super_admin' } } : {};
-    const n = keep ? 0 : await col.countDocuments(filter);
+    const n = keep ? 0 : await M.countDocuments(filter);
     if (countOnly) {
       if (n) console.log(`  ${name.padEnd(28)} ${n}`);
     } else if (n) {
-      await col.deleteMany(filter);
+      await M.deleteMany(filter);
       console.log(`  emptied ${name.padEnd(28)} ${n} removed`);
     }
     total += n;
   }
 
-  const supers = await db.collection('users').countDocuments({ role: 'super_admin' }).catch(() => 0);
+  const supers = await mongoose.model('User').countDocuments({ role: 'super_admin' }).catch(() => 0);
   if (countOnly) {
     console.log(`Rows that would be removed: ${total}`);
   } else {

@@ -6,7 +6,7 @@ import {
   FileText,
   Building2,
   Calendar,
-  IndianRupee,
+  
   Plus,
   Trash2,
   Banknote,
@@ -17,6 +17,7 @@ import { tendersAPI, customersAPI, productsAPI } from '../services/api';
 import toast from 'react-hot-toast';
 import { PageHeader, Card, Button, FormSection } from '../components/ui';
 
+import { cur, curAmt, loc } from '../utils/country';
 const TenderForm = () => {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -550,7 +551,7 @@ const TenderForm = () => {
               </div>
 
               <div>
-                <label className="label">Estimated Value (₹)</label>
+                <label className="label">Estimated Value ({cur()})</label>
                 <input
                   type="number"
                   name="estimatedValue"
@@ -562,7 +563,7 @@ const TenderForm = () => {
               </div>
 
               <div>
-                <label className="label">Quoted Value (₹)</label>
+                <label className="label">Quoted Value ({cur()})</label>
                 <input
                   type="number"
                   name="quotedValue"
@@ -598,7 +599,7 @@ const TenderForm = () => {
             {formData.emd.required && (
               <FormSection>
                 <div>
-                  <label className="label">Amount (₹)</label>
+                  <label className="label">Amount ({cur()})</label>
                   <input
                     type="number"
                     name="emd.amount"
@@ -701,7 +702,7 @@ const TenderForm = () => {
             {formData.securityDeposit.required && (
               <FormSection>
                 <div>
-                  <label className="label">Amount (₹)</label>
+                  <label className="label">Amount ({cur()})</label>
                   <input
                     type="number"
                     name="securityDeposit.amount"
@@ -829,7 +830,7 @@ const TenderForm = () => {
                       </div>
 
                       <div>
-                        <label className="label">Unit Price (₹)</label>
+                        <label className="label">Unit Price ({cur()})</label>
                         <input
                           type="number"
                           value={item.unitPrice}
@@ -843,7 +844,7 @@ const TenderForm = () => {
                         <label className="label">Total</label>
                         <input
                           type="text"
-                          value={`₹${((item.quantity || 0) * (item.unitPrice || 0)).toLocaleString('en-IN')}`}
+                          value={`${curAmt()}${((item.quantity || 0) * (item.unitPrice || 0)).toLocaleString(loc())}`}
                           className="input w-full bg-secondary-50"
                           disabled
                         />
@@ -893,7 +894,7 @@ const TenderForm = () => {
                   <div className="text-right">
                     <p className="text-sm text-secondary-500">Total Items Value</p>
                     <p className="text-xl font-bold text-secondary">
-                      ₹{formData.items.reduce((sum, item) => sum + ((item.quantity || 0) * (item.unitPrice || 0)), 0).toLocaleString('en-IN')}
+                      {curAmt()}{formData.items.reduce((sum, item) => sum + ((item.quantity || 0) * (item.unitPrice || 0)), 0).toLocaleString(loc())}
                     </p>
                   </div>
                 </div>

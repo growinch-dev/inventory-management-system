@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import Card from './Card';
 
+import { curAmt, loc } from '../../utils/country';
 const iconBgColors = {
   primary: 'bg-gradient-to-br from-primary to-primary-600',
   success: 'bg-gradient-to-br from-success to-green-600',
@@ -40,12 +41,12 @@ const StatCard = ({
     // Already-formatted text (e.g. '₹3,84,000') is shown as-is.
     if (typeof val === 'string' && Number.isNaN(Number(val))) return val;
     if (format === 'currency') {
-      return `₹${Number(val).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+      return `${curAmt()}${Number(val).toLocaleString(loc(), { maximumFractionDigits: 0 })}`;
     }
     if (format === 'percentage') {
       return `${val}%`;
     }
-    return Number(val).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    return Number(val).toLocaleString(loc(), { maximumFractionDigits: 2 });
   };
 
   const getTrendIcon = () => {

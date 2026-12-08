@@ -31,6 +31,7 @@ import QRCode from 'qrcode';
 import jsPDF from 'jspdf';
 import { useLanguage } from '../context/LanguageContext';
 
+import { curAmt, loc } from '../utils/country';
 const LabelGenerator = () => {
   const { t } = useLanguage();
   const [searchParams] = useSearchParams();
@@ -219,7 +220,7 @@ const LabelGenerator = () => {
         </div>
 
         ${showSku ? `<div style="font-size: ${sizeConfig.width < 50 ? '5pt' : '7pt'}; font-family: monospace;">${label.product.sku}</div>` : ''}
-        ${showPrice ? `<div style="font-size: ${sizeConfig.width < 50 ? '6pt' : '8pt'}; font-weight: bold;">₹${label.product.unitPrice?.toLocaleString('en-IN')}</div>` : ''}
+        ${showPrice ? `<div style="font-size: ${sizeConfig.width < 50 ? '6pt' : '8pt'}; font-weight: bold;">${curAmt()}${label.product.unitPrice?.toLocaleString(loc())}</div>` : ''}
       </div>
     `).join('');
 
@@ -368,7 +369,7 @@ const LabelGenerator = () => {
           pdf.setFontSize(9);
           pdf.setFont('helvetica', 'bold');
           pdf.setTextColor(0, 0, 0);
-          const price = `Rs. ${label.product.unitPrice?.toLocaleString('en-IN') || 0}`;
+          const price = `Rs. ${label.product.unitPrice?.toLocaleString(loc()) || 0}`;
           pdf.text(price, x + labelWidth / 2, yOffset, { align: 'center' });
         }
 
@@ -557,7 +558,7 @@ const LabelGenerator = () => {
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold text-secondary truncate">{product.name}</p>
                           <p className="text-xs text-secondary-500 font-mono">{product.sku}</p>
-                          <p className="text-xs text-primary font-medium mt-0.5">₹{product.unitPrice?.toLocaleString('en-IN')}</p>
+                          <p className="text-xs text-primary font-medium mt-0.5">{curAmt()}{product.unitPrice?.toLocaleString(loc())}</p>
                         </div>
                         <button
                           onClick={() => removeProduct(product._id)}
@@ -663,7 +664,7 @@ const LabelGenerator = () => {
                         )}
                         {showPrice && (
                           <p className="text-xs font-bold text-secondary">
-                            ₹{label.product.unitPrice?.toLocaleString('en-IN')}
+                            {curAmt()}{label.product.unitPrice?.toLocaleString(loc())}
                           </p>
                         )}
                       </div>

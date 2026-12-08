@@ -9,6 +9,7 @@ if "%OUT%"=="" set "OUT=F:\GrowInch\inventory final bulid"
 echo [1/4] App screens...
 pushd frontend
 call npm run build:desktop || ( popd & echo [X] Frontend build failed & pause & exit /b 1 )
+call npm run build || ( popd & echo [X] Web build failed & pause & exit /b 1 )
 popd
 
 echo [2/4] GrowInch Inventory MSI...

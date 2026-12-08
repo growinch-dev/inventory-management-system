@@ -87,3 +87,51 @@ exports.updateTenant = async (req, res, next) => {
     next(error);
   }
 };
+
+// ---------------------------------------------------------------------------
+// Sub-organizations (separate businesses of the same client)
+// ---------------------------------------------------------------------------
+const { createSubOrganization, listFamily } = require('../services/orgService');
+
+const isCompanyAdmin = (user) => user.role === 'admin' || user.isOwner || user.role === 'super_admin';
+
+// @desc    Main company + its sub-organizations (for the "Viewing" box and the Sub-organizations page)
+// @route   GET /api/tenant/organizations
+exports.getOrganizations = async (req, res, next) => {
+  try {
+    const homeId = req.homeTenant || req.user.tenant;
+    if (!homeId) return res.status(200).json({ success: true, data: { main: null, subs: [], limit: 0, canCreate: false } });
+    const home = await Tenant.findById(homeId).select('parentTenant').lean();
+    const family = await listFamily(home?.parentTenant || homeId);
+    if (!family) return res.status(404).json({ success: false, message: 'Organization not found' });
+    const isMainAdmin = isCompanyAdmin(req.user) && !home?.parentTenant;
+    res.status(200).json({
+      success: true,
+      data: {
+        main: { id: family.main._id, name: family.main.name, isActive: family.main.isActive },
+        // only the main company's admin sees / switches to the sub-organizations
+        subs: isMainAdmin ? family.subs.map((s) => ({ id: s._id, ...s, _id: undefined })) : [],
+        limit: family.main.subOrgLimit || 0,
+        canCreate: isMainAdmin && family.subs.length < (family.main.subOrgLimit || 0),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Create a sub-organization (main company admin, within the GrowInch limit)
+// @route   POST /api/tenant/organizations   { name, phone?, gstNumber?, email?, address? }
+exports.createOrganization = async (req, res, next) => {
+  try {
+    if (!isCompanyAdmin(req.user)) {
+      return res.status(403).json({ success: false, message: 'Only the company admin can create sub-organizations' });
+    }
+    const homeId = req.homeTenant || req.user.tenant;
+    const sub = await createSubOrganization(homeId, { ...req.body, enforceLimit: req.user.role !== 'super_admin' });
+    res.status(201).json({ success: true, data: { id: sub._id, name: sub.name, slug: sub.slug } });
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ success: false, code: error.code, message: error.message });
+    next(error);
+  }
+};

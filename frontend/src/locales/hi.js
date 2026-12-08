@@ -103,7 +103,7 @@ const hi = {
     unit: 'इकाई',
     supplier: 'आपूर्तिकर्ता',
     description: 'विवरण',
-    hsnCode: 'HSN कोड',
+    hsnCode: '{itemCodeLabel}',
     taxRate: 'कर दर',
     lowStock: 'कम स्टॉक',
     inStock: 'स्टॉक में',
@@ -155,8 +155,8 @@ const hi = {
     customerName: 'ग्राहक का नाम',
     contactPerson: 'संपर्क व्यक्ति',
     type: 'प्रकार',
-    gstNumber: 'GST नंबर',
-    panNumber: 'PAN नंबर',
+    gstNumber: '{taxIdLabel}',
+    panNumber: '{regLabel}',
     billingAddress: 'बिलिंग पता',
     shippingAddress: 'शिपिंग पता',
   },
@@ -169,8 +169,8 @@ const hi = {
     editSupplier: 'आपूर्तिकर्ता संपादित करें',
     supplierName: 'आपूर्तिकर्ता का नाम',
     contactPerson: 'संपर्क व्यक्ति',
-    gstNumber: 'GST नंबर',
-    panNumber: 'PAN नंबर',
+    gstNumber: '{taxIdLabel}',
+    panNumber: '{regLabel}',
   },
 
   // Warehouses
@@ -285,7 +285,7 @@ const hi = {
     companyAddress: 'कंपनी का पता',
     companyPhone: 'कंपनी फोन',
     companyEmail: 'कंपनी ईमेल',
-    gstNumber: 'GST नंबर',
+    gstNumber: '{taxIdLabel}',
   },
 
   // Auth

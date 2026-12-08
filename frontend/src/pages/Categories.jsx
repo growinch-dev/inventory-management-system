@@ -9,6 +9,7 @@ import Select from '../components/ui/Select';
 import Textarea from '../components/ui/Textarea';
 import Modal from '../components/ui/Modal';
 import Card from '../components/ui/Card';
+import { ScrollX } from '../components/ui';
 
 const Categories = () => {
   const [categories, setCategories] = useState([]);
@@ -86,11 +87,6 @@ const Categories = () => {
   };
 
   const handleDelete = async (category) => {
-    if (category.isDefault) {
-      toast.error('Cannot delete default categories');
-      return;
-    }
-
     if (!window.confirm(`Are you sure you want to delete "${category.name}"?`)) {
       return;
     }
@@ -186,7 +182,7 @@ const Categories = () => {
               <p className="text-secondary-500">No categories found</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <ScrollX>
               <table className="w-full min-w-[720px] divide-y divide-secondary-200">
                 <thead className="bg-secondary-50">
                   <tr>
@@ -216,9 +212,6 @@ const Categories = () => {
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm font-medium text-primary-900">
                           {category.name}
-                          {category.isDefault && (
-                            <span className="ml-2 text-xs text-secondary-500">(Default)</span>
-                          )}
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
@@ -254,7 +247,7 @@ const Categories = () => {
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
-                          {!category.isDefault && (
+                          {(
                             <button
                               onClick={() => handleDelete(category)}
                               className="text-red-600 hover:text-red-900"
@@ -269,7 +262,7 @@ const Categories = () => {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollX>
           )}
         </Card.Content>
       </Card>

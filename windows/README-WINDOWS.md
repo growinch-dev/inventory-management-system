@@ -13,7 +13,7 @@ Full step-by-step instructions: **GrowInch-Hosting-Guide.html** (in the server p
 | `BACKUP-DATABASE.bat` / `RESTORE-DATABASE.bat` | Backup / restore (files in `backups\`) |
 | `EMPTY-DATABASE.bat` | Delete ALL data (backup first, type DELETE). Keeps the licence and super admin login |
 | `CREATE-SUPERADMIN.bat` | Create or reset the GrowInch super admin login |
-| `COPY-DATA-FROM-OLD-DATABASE.bat` | Copy data from another GrowInch database |
+| `COPY-DATA-FROM-OLD-DATABASE.bat` | Copy data from an old GrowInch MongoDB database into PostgreSQL |
 | `OPEN-APP.bat` | Open the app (installed app, or Edge if not installed) |
 | `BUILD-RELEASE.bat` | GrowInch office only: build MSIs + server package into `F:\GrowInch\inventory final bulid` |
 

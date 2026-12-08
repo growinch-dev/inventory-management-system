@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const { logActivity } = require('../services/activityService');
 const Tenant = require('../models/Tenant');
 
 // @desc    Register new organization (tenant) with admin user
@@ -101,6 +102,9 @@ exports.login = async (req, res, next) => {
     }).select('+password').sort({ isOwner: -1 });
 
     if (!user) {
+      // known but switched-off login -> record the attempt for its organization
+      const known = await User.findOne({ email: String(email).toLowerCase().trim() }).select('tenant name role email');
+      if (known) await logActivity(req, { user: known, action: 'login_failed', reason: 'Login is switched off' });
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials',
@@ -111,6 +115,7 @@ exports.login = async (req, res, next) => {
     const isMatch = await user.matchPassword(password);
 
     if (!isMatch) {
+      await logActivity(req, { user, action: 'login_failed', reason: 'Wrong password' });
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials',
@@ -130,6 +135,7 @@ exports.login = async (req, res, next) => {
     if (user.tenant) {
       tenant = await Tenant.findById(user.tenant);
       if (tenant && !tenant.isActive) {
+        await logActivity(req, { user, action: 'login_failed', reason: 'Organization is switched off' });
         return res.status(401).json({
           success: false,
           message: 'Your organization account has been deactivated.',
@@ -140,11 +146,20 @@ exports.login = async (req, res, next) => {
     // Update last login
     user.lastLogin = new Date();
     await user.save();
+    await logActivity(req, { user, action: 'login' });
 
     sendTokenResponse(user, 200, res, tenant);
   } catch (error) {
     next(error);
   }
+};
+
+// @desc    Sign out (recorded in the usage log; the app then forgets its token)
+// @route   POST /api/auth/logout
+exports.logout = async (req, res) => {
+  const user = await User.findById(req.user.id).select('tenant name email role').catch(() => null);
+  if (user) await logActivity(req, { user, action: 'logout' });
+  res.status(200).json({ success: true, message: 'Signed out' });
 };
 
 // @desc    Get current logged in user
@@ -159,7 +174,7 @@ exports.getMe = async (req, res, next) => {
     let tenant = null;
     if (tenantId) {
       tenant = await Tenant.findById(tenantId).select(
-        'name slug email phone address gstNumber panNumber bankDetails businessType modules subscription limits usage settings onboarding'
+        'name slug email phone address gstNumber panNumber bankDetails businessType modules parentTenant subOrgLimit userLimit productLimit countryCode taxSettings subscription limits usage settings onboarding'
       );
     }
 
@@ -177,10 +192,15 @@ exports.getMe = async (req, res, next) => {
 // @route   PUT /api/auth/updatedetails
 exports.updateDetails = async (req, res, next) => {
   try {
-    const fieldsToUpdate = {
-      name: req.body.name,
-      email: req.body.email,
-    };
+    const fieldsToUpdate = {};
+    if (req.body.name !== undefined) fieldsToUpdate.name = String(req.body.name).trim();
+    if (req.body.phone !== undefined) fieldsToUpdate.phone = String(req.body.phone).trim();
+    if (req.body.email !== undefined) {
+      const email = String(req.body.email).trim().toLowerCase();
+      const taken = await User.findOne({ email, _id: { $ne: req.user.id } }).select('_id');
+      if (taken) return res.status(400).json({ success: false, message: 'This email is already used by another login' });
+      fieldsToUpdate.email = email;
+    }
 
     const user = await User.findByIdAndUpdate(req.user.id, fieldsToUpdate, {
       new: true,
@@ -230,6 +250,7 @@ const sendTokenResponse = (user, statusCode, res, tenant = null) => {
       id: user._id,
       name: user.name,
       email: user.email,
+      phone: user.phone || '',
       role: user.role,
       isOwner: user.isOwner,
       permissions: user.permissions || [],
@@ -251,6 +272,12 @@ const sendTokenResponse = (user, statusCode, res, tenant = null) => {
       usage: tenant.usage,
       features: tenant.features,
       modules: tenant.modules,
+      parentTenant: tenant.parentTenant || null,
+      subOrgLimit: tenant.subOrgLimit || 0,
+      userLimit: tenant.userLimit,
+      productLimit: tenant.productLimit || 0,
+      countryCode: tenant.countryCode || 'IN',
+      taxSettings: tenant.taxSettings || null,
       phone: tenant.phone,
       address: tenant.address,
       gstNumber: tenant.gstNumber,

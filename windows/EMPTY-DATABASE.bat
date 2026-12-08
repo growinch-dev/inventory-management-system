@@ -55,14 +55,14 @@ exit /b 0
 
 :noconnect
 color 07
-echo [X] Cannot reach the database. Is the MongoDB service running?
+echo [X] Cannot reach the database. Is the PostgreSQL service running?
 pause
 exit /b 1
 
 :backupfailed
 echo.
 echo [WARNING] The backup could not be made (see the message above).
-echo     Best: install MongoDB Database Tools and run this again.
+echo     Best: check that PostgreSQL is installed and running, then run this again.
 echo     Without a backup the data CANNOT be brought back.
 set "NOBK="
 set /p "NOBK=Type NOBACKUP to empty anyway without a backup, anything else to cancel: "

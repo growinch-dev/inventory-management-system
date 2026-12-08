@@ -1,34 +1,51 @@
 # ============================================================================
-#  GrowInch Inventory — local / on-premise stack
-#  Runs the app + its own MongoDB. For a customer machine:
-#     1. Install Docker Desktop
-#     2. Put a JWT_SECRET in a `.env` file next to this one (see .env.example)
-#     3. Run:  docker compose up -d
-#     4. Open: http://localhost:5001   (or http://<this-PC-LAN-IP>:5001)
+#  GrowInch Inventory — app + its own PostgreSQL in Docker
+#  (any cloud VM / VPS with Docker, or an office PC with Docker Desktop)
+#     1. Put JWT_SECRET (and optionally POSTGRES_PASSWORD) in a `.env` file
+#        next to this one (see .env.example)
+#     2. Run:  docker compose up -d
+#     3. Open: http://localhost:5001   (or your server's address)
+#     4. Create the GrowInch super admin once:
+#          docker compose exec app node src/seeds/seedSuperAdmin.js
+#        (uses SUPERADMIN_EMAIL / SUPERADMIN_PASSWORD from the environment)
 # ============================================================================
 services:
-  mongo:
-    image: mongo:7
+  db:
+    image: postgres:17-alpine
     restart: unless-stopped
+    environment:
+      POSTGRES_DB: growinch
+      POSTGRES_USER: growinch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-growinch_change_me}
     volumes:
-      - mongo_data:/data/db
-    # DB is reachable by the app over the internal network; no host port needed.
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U growinch -d growinch"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # reachable by the app over the internal network; no host port needed
 
   app:
     build: .
     restart: unless-stopped
     depends_on:
-      - mongo
+      db:
+        condition: service_healthy
     ports:
       - "5001:5001"
     environment:
       PORT: 5001
       NODE_ENV: production
       SERVE_CLIENT: "true"
-      CORS_ORIGIN: "*"
-      MONGODB_URI: mongodb://mongo:27017/growinch-inventory
+      DATABASE_URL: postgres://growinch:${POSTGRES_PASSWORD:-growinch_change_me}@db:5432/growinch
       JWT_SECRET: ${JWT_SECRET:-change_me_to_a_long_random_string}
       JWT_EXPIRE: 7d
+      DEFAULT_PLAN: enterprise
+      LICENSE_REQUIRED: "true"   # each organization needs a GrowInch licence key
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:5001}
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-}
 
 volumes:
-  mongo_data:
+  pg_data:

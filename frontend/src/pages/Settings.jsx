@@ -14,9 +14,11 @@ import {
 import useAuthStore from '../store/authStore';
 import { authAPI, tenantAPI } from '../services/api';
 import toast from 'react-hot-toast';
+import { readLogoFile } from '../utils/logo';
 import { useLanguage } from '../context/LanguageContext';
 import RolesManager from '../components/RolesManager';
 
+import { country, regLabel, taxIdLabel } from '../utils/country';
 const Settings = () => {
   const { t } = useLanguage();
   const { user, setUser, tenant, setTenant } = useAuthStore();
@@ -110,21 +112,15 @@ const Settings = () => {
     }
   }, [tenant]);
 
-  const handleLogoChange = (e) => {
+  const handleLogoChange = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file (PNG, JPG, SVG).');
-      return;
+    try {
+      setLogo(await readLogoFile(file)); // shrunk to a small PNG
+    } catch (err) {
+      toast.error(err.message);
     }
-    if (file.size > 500 * 1024) {
-      toast.error('Logo must be under 500 KB.');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => setLogo(reader.result);
-    reader.onerror = () => toast.error('Could not read the image file.');
-    reader.readAsDataURL(file);
   };
 
   const handleProfileSubmit = async (e) => {
@@ -132,7 +128,8 @@ const Settings = () => {
     try {
       setSaving(true);
       const response = await authAPI.updateProfile(profileData);
-      setUser(response.data.data);
+      const saved = response.data.data || {};
+      setUser({ ...user, name: saved.name ?? user.name, email: saved.email ?? user.email, phone: saved.phone ?? profileData.phone });
       toast.success('Profile updated successfully');
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to update profile');
@@ -279,7 +276,7 @@ const Settings = () => {
                 </div>
                 <div>
                   <h3 className="font-semibold text-secondary">{user?.name}</h3>
-                  <p className="text-sm text-gray-500 capitalize">{user?.role}</p>
+                  <p className="text-sm text-gray-500 capitalize">{String(user?.role || "").replace(/_/g, " ")}</p>
                 </div>
               </div>
 
@@ -321,7 +318,7 @@ const Settings = () => {
                     <label className="label">Role</label>
                     <input
                       type="text"
-                      value={user?.role || ''}
+                      value={String(user?.role || '').replace(/_/g, ' ')}
                       className="input bg-gray-50"
                       disabled
                     />
@@ -567,9 +564,13 @@ const Settings = () => {
                 {/* Tax Info */}
                 <div>
                   <h3 className="text-sm font-semibold text-gray-500 mb-3">TAX INFORMATION</h3>
+                  <p className="text-sm text-secondary-600 mb-3 rounded-lg bg-secondary-50 px-3 py-2">
+                    Country: <b>{country().name}</b> · {country().taxName} {country().taxRates.join(' / ')}% · {country().currency}
+                    <span className="text-secondary-400"> (set by GrowInch)</span>
+                  </p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="label">GST Number</label>
+                      <label className="label">{taxIdLabel()}</label>
                       <input
                         type="text"
                         value={companyData.gstNumber}
@@ -595,7 +596,7 @@ const Settings = () => {
                     </div>
 
                     <div>
-                      <label className="label">PAN Number</label>
+                      <label className="label">{regLabel()}</label>
                       <input
                         type="text"
                         value={companyData.panNumber}

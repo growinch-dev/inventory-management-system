@@ -1,65 +1,92 @@
 import { useEffect, useState } from 'react';
 import { Building2 } from 'lucide-react';
-import { adminAPI } from '../services/api';
+import { adminAPI, tenantAPI } from '../services/api';
 import { getViewTenant, setViewTenant } from '../utils/modules';
 
 /**
- * GrowInch super admin only: choose which company's data every screen shows.
+ * "Viewing" box at the top of the app: chooses whose data every screen shows.
+ *  - GrowInch super admin: any organization (and sub-organization).
+ *  - Company admin: the main company or one of its sub-organizations.
  * The choice is sent to the server as X-Tenant-Id (see services/api.js).
  */
-const CompanySwitcher = () => {
-  const [companies, setCompanies] = useState([]);
+const CompanySwitcher = ({ isSuperAdmin }) => {
+  const [options, setOptions] = useState([]); // [{ id, label }]
   const [current, setCurrent] = useState(getViewTenant());
 
   useEffect(() => {
     let alive = true;
-    adminAPI
-      .getTenants()
-      .then((res) => {
-        if (!alive) return;
-        const raw = res.data?.data || [];
-        const list = raw
-          .map((t) => ({ id: t.id || t._id, name: t.name, isActive: t.isActive }))
-          .sort((a, b) => a.name.localeCompare(b.name));
-        setCompanies(list);
-        // First time: open the most recently active company so the screens have data
-        const valid = list.some((c) => c.id === getViewTenant());
-        if (!valid && raw.length) {
-          const busiest = [...raw].sort(
-            (a, b) =>
-              new Date(b.lastActivity || 0) - new Date(a.lastActivity || 0) ||
-              (b.productCount || 0) - (a.productCount || 0)
-          )[0];
-          setViewTenant(busiest.id || busiest._id);
-          window.location.reload();
+    const load = async () => {
+      try {
+        if (isSuperAdmin) {
+          const raw = (await adminAPI.getTenants()).data?.data || [];
+          const id = (t) => String(t.id || t._id);
+          const mains = raw.filter((t) => !t.parentTenant).sort((a, b) => a.name.localeCompare(b.name));
+          const list = [];
+          for (const m of mains) {
+            list.push({ id: id(m), label: m.name + (m.isActive === false ? ' (off)' : '') });
+            raw
+              .filter((s) => String(s.parentTenant) === id(m))
+              .sort((a, b) => a.name.localeCompare(b.name))
+              .forEach((s) => list.push({ id: id(s), label: `   ↳ ${s.name}` + (s.isActive === false ? ' (off)' : '') }));
+          }
+          if (!alive) return;
+          setOptions(list);
+          // First time: open the most recently active organization so the screens have data
+          if (!list.some((o) => o.id === getViewTenant()) && raw.length) {
+            const busiest = [...raw].sort(
+              (a, b) =>
+                new Date(b.lastActivity || 0) - new Date(a.lastActivity || 0) ||
+                (b.productCount || 0) - (a.productCount || 0)
+            )[0];
+            setViewTenant(id(busiest));
+            window.location.reload();
+          }
+        } else {
+          const d = (await tenantAPI.getOrganizations()).data?.data;
+          if (!alive || !d?.main) return;
+          if (!d.subs?.length) {
+            // nothing to switch to: make sure we are on the main company
+            if (getViewTenant()) { setViewTenant(''); window.location.reload(); }
+            return;
+          }
+          const list = [{ id: '', label: d.main.name }, ...d.subs.map((s) => ({ id: String(s.id), label: `↳ ${s.name}` }))];
+          setOptions(list);
+          if (getViewTenant() && !list.some((o) => o.id === getViewTenant())) {
+            setViewTenant('');
+            window.location.reload();
+          }
         }
-      })
-      .catch(() => {});
+      } catch {
+        /* the box simply stays hidden */
+      }
+    };
+    load();
     return () => { alive = false; };
-  }, []);
+  }, [isSuperAdmin]);
 
   const change = (id) => {
     setCurrent(id);
     setViewTenant(id);
-    window.location.reload(); // every page re-loads with the chosen company's data
+    window.location.assign('/'); // every page re-loads with the chosen organization's data
   };
 
-  if (!companies.length) return null;
+  if (options.length < (isSuperAdmin ? 1 : 2)) return null;
 
   return (
-    <label className="flex items-center gap-2 rounded-xl bg-primary-50 px-3 py-1.5 text-sm text-primary" title="GrowInch super admin: whose data you are viewing">
+    <label
+      className="flex items-center gap-2 rounded-xl bg-primary-50 px-3 py-1.5 text-sm text-primary"
+      title={isSuperAdmin ? 'GrowInch super admin: whose data you are viewing' : 'Switch between your main company and sub-organizations'}
+    >
       <Building2 size={16} className="flex-shrink-0" aria-hidden="true" />
       <span className="hidden md:inline font-medium whitespace-nowrap">Viewing</span>
       <select
         value={current}
         onChange={(e) => change(e.target.value)}
-        className="max-w-[11rem] sm:max-w-[14rem] bg-transparent font-semibold text-secondary outline-none cursor-pointer truncate"
-        aria-label="Company whose data you are viewing"
+        className="max-w-[11rem] sm:max-w-[15rem] bg-transparent font-semibold text-secondary outline-none cursor-pointer truncate"
+        aria-label="Organization whose data you are viewing"
       >
-        {companies.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}{c.isActive === false ? ' (inactive)' : ''}
-          </option>
+        {options.map((o) => (
+          <option key={o.id || 'main'} value={o.id}>{o.label}</option>
         ))}
       </select>
     </label>

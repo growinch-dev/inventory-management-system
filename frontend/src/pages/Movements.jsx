@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { movementsAPI, warehousesAPI } from '../services/api';
 import toast from 'react-hot-toast';
-import {
+import { ScrollX,
   PageHeader,
   Card,
   Button,
@@ -32,6 +32,7 @@ import {
 } from '../components/ui';
 import { useLanguage } from '../context/LanguageContext';
 
+import { loc } from '../utils/country';
 const Movements = () => {
   const { t } = useLanguage();
   const [movements, setMovements] = useState([]);
@@ -310,7 +311,7 @@ const Movements = () => {
           />
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <ScrollX>
               <table className="w-full text-sm">
                 <thead className="bg-secondary-200/60 border-b border-secondary-200">
                   <tr>
@@ -333,13 +334,13 @@ const Movements = () => {
                       >
                         <td className="px-4 py-3 whitespace-nowrap">
                           <p className="text-sm font-medium text-secondary">
-                            {new Date(movement.createdAt).toLocaleDateString('en-IN', {
+                            {new Date(movement.createdAt).toLocaleDateString(loc(), {
                               day: '2-digit',
                               month: 'short',
                             })}
                           </p>
                           <p className="text-xs text-secondary-400">
-                            {new Date(movement.createdAt).toLocaleTimeString('en-IN', {
+                            {new Date(movement.createdAt).toLocaleTimeString(loc(), {
                               hour: '2-digit',
                               minute: '2-digit',
                             })}
@@ -407,7 +408,7 @@ const Movements = () => {
                   })}
                 </tbody>
               </table>
-            </div>
+            </ScrollX>
 
             <Table.Pagination
               currentPage={pagination.page}

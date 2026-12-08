@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { ImportButton } from '../components/ImportModal';
-import { Plus, TrendingUp, Trash2, X, IndianRupee } from 'lucide-react';
+import { Plus, TrendingUp, Trash2, X } from 'lucide-react';
 import { investmentsAPI } from '../services/api';
 import toast from 'react-hot-toast';
 import { PageHeader, Button, Card, LoadingSpinner, EmptyState } from '../components/ui';
 
+import { cur, curAmt, loc } from '../utils/country';
+import CurrencyIcon from '../components/CurrencyIcon';
 const TYPES = [
   { value: 'capital', label: 'Capital' },
   { value: 'owner_contribution', label: 'Owner Contribution' },
@@ -18,7 +20,7 @@ const MODES = [
   { value: 'cheque', label: 'Cheque' },
   { value: 'card', label: 'Card' },
 ];
-const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+const money = (n) => `${curAmt()}${Number(n || 0).toLocaleString(loc())}`;
 const today = () => new Date().toISOString().split('T')[0];
 const emptyForm = { date: today(), investorName: '', type: 'capital', amount: '', mode: 'bank_transfer', reference: '', notes: '' };
 
@@ -98,7 +100,7 @@ const Investments = () => {
               <p className="text-sm text-secondary-500">Records</p>
               <p className="text-2xl font-bold text-secondary">{items.length}</p>
             </div>
-            <IndianRupee className="w-8 h-8 text-primary" />
+            <CurrencyIcon className="w-8 h-8 text-primary" />
           </div>
         </Card>
       </div>
@@ -125,7 +127,7 @@ const Investments = () => {
             <tbody className="divide-y divide-secondary-100">
               {items.map((it) => (
                 <tr key={it._id} className="hover:bg-secondary-50/50">
-                  <td className="px-4 py-3 text-secondary-600">{new Date(it.date).toLocaleDateString('en-IN')}</td>
+                  <td className="px-4 py-3 text-secondary-600">{new Date(it.date).toLocaleDateString(loc())}</td>
                   <td className="px-4 py-3 font-medium text-secondary">
                     {it.investorName}
                     {it.reference && <span className="block text-xs text-secondary-400">Ref: {it.reference}</span>}
@@ -146,7 +148,7 @@ const Investments = () => {
       )}
 
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-modal p-4">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-modal p-4" role="dialog" aria-modal="true">
           <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl">
             <div className="flex items-center justify-between p-6 border-b border-secondary-100">
               <h2 className="text-xl font-heading font-semibold text-secondary">Add Investment</h2>
@@ -159,7 +161,7 @@ const Investments = () => {
                   <input type="date" className="input" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} required />
                 </div>
                 <div>
-                  <label className="label">Amount (₹) *</label>
+                  <label className="label">Amount ({cur()}) *</label>
                   <input type="number" min="0" className="input" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} required />
                 </div>
                 <div className="sm:col-span-2">

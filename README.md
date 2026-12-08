@@ -1,6 +1,6 @@
 # GrowInch - Mineral Water Manufacturing Inventory System
 
-A comprehensive inventory and manufacturing management system designed specifically for mineral water manufacturing businesses. Built with React, Node.js, Express, and MongoDB.
+A comprehensive inventory and manufacturing management system designed specifically for mineral water manufacturing businesses. Built with React, Node.js, Express, and PostgreSQL.
 
 ## Features
 
@@ -45,7 +45,7 @@ A comprehensive inventory and manufacturing management system designed specifica
 Before you begin, ensure you have the following installed on your system:
 
 - **Node.js** (v18 or higher) - [Download](https://nodejs.org/)
-- **MongoDB Atlas Account** (Free) - [Sign up](https://www.mongodb.com/cloud/atlas/register)
+- **PostgreSQL** 14 or newer - installed locally ([Download](https://www.postgresql.org/download/)) or a cloud database (Render, Neon, Supabase, AWS RDS...)
 - **Git** (optional, for cloning) - [Download](https://git-scm.com/)
 
 ---
@@ -66,40 +66,18 @@ git clone <repository-url>
 cd inventory-system
 ```
 
-### Step 2: Set Up MongoDB Database
+### Step 2: Set Up the PostgreSQL Database
 
-1. **Create MongoDB Atlas Account**
-   - Go to [MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register)
-   - Sign up for a free account
-   - Verify your email
+Create an empty database; the app creates all tables and indexes itself on first start.
 
-2. **Create a New Cluster**
-   - Click "Build a Database"
-   - Choose "M0 Free" tier
-   - Select your preferred region (choose closest to your location)
-   - Click "Create Cluster" (takes 3-5 minutes)
-
-3. **Set Up Database Access**
-   - Go to "Database Access" in the left sidebar
-   - Click "Add New Database User"
-   - Choose "Password" authentication
-   - Create username and password (save these!)
-   - Set user privileges to "Atlas Admin"
-   - Click "Add User"
-
-4. **Configure Network Access**
-   - Go to "Network Access" in the left sidebar
-   - Click "Add IP Address"
-   - Click "Allow Access from Anywhere" (for development)
-   - Click "Confirm"
-
-5. **Get Connection String**
-   - Go to "Database" in the left sidebar
-   - Click "Connect" on your cluster
-   - Choose "Connect your application"
-   - Copy the connection string (looks like: `mongodb+srv://username:<password>@cluster0.xxxxx.mongodb.net/`)
-   - Replace `<password>` with your actual password
-   - Add database name at the end: `mongodb+srv://username:password@cluster0.xxxxx.mongodb.net/growinch-inventory`
+- **Local:** install PostgreSQL, then create a database:
+  ```bash
+  createdb -U postgres growinch
+  ```
+  Connection address: `postgres://postgres:YOUR_PASSWORD@127.0.0.1:5432/growinch`
+- **Cloud:** create a PostgreSQL database at your provider and copy its connection
+  address (`postgres://USER:PASSWORD@HOST:5432/DB`). Add `?sslmode=require` at the end
+  when the provider requires TLS (Neon, Supabase, RDS...).
 
 ### Step 3: Configure Backend
 
@@ -126,8 +104,8 @@ cd inventory-system
    ```env
    PORT=5000
 
-   # Replace with your MongoDB connection string from Step 2
-   MONGODB_URI=mongodb+srv://username:password@cluster0.xxxxx.mongodb.net/growinch-inventory
+   # PostgreSQL connection address from Step 2
+   DATABASE_URL=postgres://postgres:YOUR_PASSWORD@127.0.0.1:5432/growinch
 
    # Secret key for JWT (change this to a random string)
    JWT_SECRET=your-super-secret-jwt-key-change-this-in-production
@@ -198,7 +176,7 @@ cd inventory-system
    You should see:
    ```
    Server running on port 5000
-   MongoDB connected successfully
+   PostgreSQL connected: 127.0.0.1:5432/growinch
    ```
 
 2. **Start the Frontend** (in frontend terminal)
@@ -232,7 +210,7 @@ inventory-system/
 │   │   ├── config/         # Configuration files
 │   │   ├── controllers/    # Route controllers
 │   │   ├── middleware/     # Custom middleware
-│   │   ├── models/         # MongoDB models
+│   │   ├── models/         # Data models (PostgreSQL tables)
 │   │   ├── routes/         # API routes
 │   │   ├── seeds/          # Database seeders
 │   │   ├── services/       # Business logic
@@ -272,13 +250,14 @@ After running the seed command, you can login with:
 
 ## Common Issues & Troubleshooting
 
-### Issue 1: MongoDB Connection Error
+### Issue 1: PostgreSQL Connection Error
 ```
 Error: connect ECONNREFUSED
 ```
 **Solution**:
-- Check your MongoDB connection string in `.env`
-- Ensure your IP is whitelisted in MongoDB Atlas Network Access
+- Check `DATABASE_URL` in `backend/.env`
+- Make sure PostgreSQL is running (Windows: services.msc -> postgresql-x64-...)
+- Cloud databases: add `?sslmode=require` and allow the server's IP if the provider asks for it
 - Verify username and password are correct
 
 ### Issue 2: Port Already in Use
@@ -351,10 +330,28 @@ npm run lint
 
 ---
 
+## Automatic Tests
+
+The whole application (API and every screen in a real browser) is tested automatically by `tests/`.
+On Windows double-click `tests\RUN-ALL-TESTS.bat`; otherwise:
+
+```bash
+cd tests
+npm install
+node run-tests.js        # report: tests/output/report.html
+```
+
+Each suite runs on its own temporary PostgreSQL database (`growinch_test_*`). See [tests/README.md](tests/README.md) and [tests/TEST-CASES.md](tests/TEST-CASES.md).
+
+---
+
 ## Production Deployment
 
-GrowInch runs on the client's own laptop/PC: the server and MongoDB are installed
-locally, and users install the **GrowInch desktop app (MSI)**.
+GrowInch runs either **on the web** (one server + PostgreSQL in the cloud for all
+organizations: Render blueprint `render.yaml`, `Dockerfile` / `docker-compose.yml`)
+or **on a client's own laptop/PC** (server + PostgreSQL installed locally, users install
+the **GrowInch desktop app (MSI)**). Both are described step by step in
+`docs/GrowInch-Hosting-Guide.html`.
 
 See **[DEPLOYMENT-GUIDE.md](DEPLOYMENT-GUIDE.md)** for the full step-by-step guide.
 
@@ -375,8 +372,7 @@ See **[DEPLOYMENT-GUIDE.md](DEPLOYMENT-GUIDE.md)** for the full step-by-step gui
 ### Backend
 - **Node.js** - Runtime
 - **Express** - Web framework
-- **MongoDB** - Database
-- **Mongoose** - ODM
+- **PostgreSQL** - Database (pg driver; tables created automatically, see `backend/src/db`)
 - **JWT** - Authentication
 - **bcryptjs** - Password hashing
 - **QRCode** - QR code generation
@@ -389,7 +385,7 @@ See **[DEPLOYMENT-GUIDE.md](DEPLOYMENT-GUIDE.md)** for the full step-by-step gui
 1. **Change Default Credentials** - Immediately after first login
 2. **Use Strong JWT Secret** - Generate a random secret for production
 3. **Enable HTTPS** - Use SSL certificates in production
-4. **Regular Backups** - Set up MongoDB automated backups
+4. **Regular Backups** - Set up PostgreSQL automated backups (pg_dump, or the provider's daily backups)
 5. **Update Dependencies** - Keep packages up to date
 6. **Environment Variables** - Never commit `.env` files to Git
 
@@ -398,7 +394,7 @@ See **[DEPLOYMENT-GUIDE.md](DEPLOYMENT-GUIDE.md)** for the full step-by-step gui
 ## Support & Documentation
 
 ### Quick Start Guide
-1. Install Node.js and create MongoDB Atlas account
+1. Install Node.js and PostgreSQL (or create a cloud PostgreSQL database)
 2. Run `npm install` in both backend and frontend folders
 3. Configure `.env` file in backend folder
 4. Run `npm run seed:admin` in backend
@@ -408,7 +404,7 @@ See **[DEPLOYMENT-GUIDE.md](DEPLOYMENT-GUIDE.md)** for the full step-by-step gui
 
 ### Need Help?
 - Check the troubleshooting section above
-- Review MongoDB Atlas documentation for database issues
+- Review the PostgreSQL / your cloud provider documentation for database issues
 - Check Node.js and npm versions
 
 ---

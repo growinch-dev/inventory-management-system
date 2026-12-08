@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate, Outlet, Navigate } from 'react-router-dom';
 import {
+  Shield,
   LayoutDashboard,
   Package,
   FileText,
@@ -23,7 +24,7 @@ import {
   Stethoscope,
   ClipboardList,
   Zap,
-  IndianRupee,
+  
   TrendingUp,
   Wallet,
   FolderTree,
@@ -39,6 +40,8 @@ import { useLanguage } from '../context/LanguageContext';
 import { LanguageSwitcher } from '../components/ui';
 import NotificationCenter from '../components/NotificationCenter';
 
+import { loc, setCurrentCountry } from '../utils/country';
+import CurrencyIcon from '../components/CurrencyIcon';
 // Grouped navigation structure
 const navigationGroups = [
   {
@@ -84,8 +87,8 @@ const navigationGroups = [
     label: 'Accounts',
     items: [
       { name: 'Expenses', href: '/expenses', icon: FileText },
-      { name: 'Payments', href: '/payments', icon: IndianRupee },
-      { name: 'Receipts', href: '/receipts', icon: IndianRupee },
+      { name: 'Payments', href: '/payments', icon: CurrencyIcon },
+      { name: 'Receipts', href: '/receipts', icon: CurrencyIcon },
       { name: 'Investments', href: '/investments', icon: TrendingUp },
       { name: 'Salary Payments', href: '/salaries', icon: Wallet },
     ],
@@ -96,6 +99,7 @@ const navigationGroups = [
     items: [
       { name: 'Reports', href: '/reports', icon: BarChart3 },
       { name: 'Users', href: '/users', icon: UserCog },
+      { name: 'Sub-organizations', href: '/sub-organizations', icon: Building2, companyAdminOnly: true },
       { name: 'Settings', href: '/settings', icon: Settings },
     ],
   },
@@ -104,6 +108,7 @@ const navigationGroups = [
     label: 'Platform',
     items: [
       { name: 'Organizations', href: '/admin/organizations', icon: Building2, superAdminOnly: true },
+      { name: 'Activity log', href: '/admin/activity', icon: History, superAdminOnly: true },
     ],
   },
 ];
@@ -116,7 +121,25 @@ const DashboardLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, tenant, logout, refreshMe } = useAuthStore();
+  // currency, tax names and number format of this organization's country (utils/country.js)
+  setCurrentCountry(tenant?.countryCode, tenant?.taxSettings);
   const { t } = useLanguage();
+  const showSwitcher = user?.role === 'super_admin' || user?.role === 'admin' || !!user?.isOwner;
+  // licence ending soon -> warn the company admin (GrowInch super admin sees it on Organizations)
+  const [licenceSoon, setLicenceSoon] = useState(null);
+  useEffect(() => {
+    if (user?.role === 'super_admin' || !(user?.role === 'admin' || user?.isOwner)) return;
+    import('../services/api').then(({ default: api }) => api.get('/license/status'))
+      .then((r) => { const s = r.data.data; setLicenceSoon(s?.required && s.active && s.daysLeft !== null && s.daysLeft <= 15 ? s : null); })
+      .catch(() => {});
+  }, [user?.role, user?.isOwner, tenant?.id]);
+  const [isPhone, setIsPhone] = useState(() => window.matchMedia('(max-width: 639px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const on = (e) => setIsPhone(e.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
 
   // Pick up module / permission changes made by the super admin: re-check on every
   // page change and whenever the window comes back into focus (at most every 5 s).
@@ -226,6 +249,8 @@ const DashboardLayout = () => {
     ...group,
     items: group.items.filter((item) =>
       (item.superAdminOnly ? user?.role === 'super_admin' : hasPermission(item.href)) &&
+      // sub-organizations: company admin, when GrowInch allows them
+      (!item.companyAdminOnly || ((user?.role === 'admin' || user?.isOwner) && (tenant?.subOrgLimit > 0 || !!tenant?.parentTenant))) &&
       // modules are switched on / off per company by the GrowInch super admin
       canOpenPath(user, tenant, item.href)
     ),
@@ -279,6 +304,12 @@ const DashboardLayout = () => {
           </button>
         </div>
 
+        {/* phones: the "Viewing" box lives in the slide-out menu (no room in the top bar) */}
+        {showSwitcher && isPhone && (
+          <div className="px-3 pt-3">
+            <CompanySwitcher isSuperAdmin={user?.role === 'super_admin'} />
+          </div>
+        )}
         <nav className="flex-1 min-h-0 p-2 overflow-y-auto" aria-label="Sidebar navigation">
           {filteredNavigationGroups.map((group) => (
             <div key={group.id} className="mb-1">
@@ -354,7 +385,7 @@ const DashboardLayout = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            {user?.role === 'super_admin' && <CompanySwitcher />}
+            {showSwitcher && !isPhone && <CompanySwitcher isSuperAdmin={user?.role === 'super_admin'} />}
 
             <LanguageSwitcher variant="compact" />
 
@@ -374,7 +405,7 @@ const DashboardLayout = () => {
                 </div>
                 <div className="hidden sm:block text-left">
                   <p className="text-sm font-semibold text-secondary">{user?.name}</p>
-                  <p className="text-xs text-secondary-500 capitalize">{user?.role}</p>
+                  <p className="text-xs text-secondary-500 capitalize">{String(user?.role || "").replace(/_/g, " ")}</p>
                 </div>
                 <ChevronDown size={16} className={`text-secondary-400 transition-transform duration-200 ${userMenuOpen ? 'rotate-180' : ''}`} />
               </button>
@@ -383,7 +414,7 @@ const DashboardLayout = () => {
                 <div className="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg border border-secondary-100 py-1.5 animate-scale-in origin-top-right">
                   <div className="px-4 py-2.5 border-b border-secondary-100 sm:hidden">
                     <p className="font-semibold text-secondary">{user?.name}</p>
-                    <p className="text-xs text-secondary-500 capitalize">{user?.role}</p>
+                    <p className="text-xs text-secondary-500 capitalize">{String(user?.role || "").replace(/_/g, " ")}</p>
                   </div>
                   <Link
                     to="/settings"
@@ -393,6 +424,16 @@ const DashboardLayout = () => {
                     <Settings size={16} className="text-secondary-400" />
                     {t('nav.settings')}
                   </Link>
+                  {user?.role !== 'super_admin' && (user?.role === 'admin' || user?.isOwner) && (
+                    <Link
+                      to="/license"
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-secondary-700 hover:bg-secondary-50 transition-colors"
+                      onClick={() => setUserMenuOpen(false)}
+                    >
+                      <Shield size={16} className="text-secondary-400" />
+                      Licence
+                    </Link>
+                  )}
                   <button
                     onClick={handleLogout}
                     className="flex items-center gap-2.5 w-full text-left px-4 py-2.5 text-sm text-danger hover:bg-danger-light transition-colors"
@@ -405,6 +446,13 @@ const DashboardLayout = () => {
             </div>
           </div>
         </header>
+
+        {licenceSoon && (
+          <div role="status" className="bg-warning-light text-secondary-800 text-sm px-4 lg:px-8 py-2 border-b border-warning/30">
+            Your GrowInch licence ends on <b>{new Date(licenceSoon.expires).toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' })}</b>
+            {' '}({licenceSoon.daysLeft} day{licenceSoon.daysLeft === 1 ? '' : 's'} left). Contact GrowInch to renew.
+          </div>
+        )}
 
         {/* Page content */}
         <main className="flex-1 p-4 lg:p-8">

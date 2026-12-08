@@ -29,6 +29,7 @@ import {
 } from '../components/ui';
 import { useLanguage } from '../context/LanguageContext';
 
+import { curAmt, loc } from '../utils/country';
 const PO_STATUSES = [
   { value: 'draft', label: 'Draft', color: 'gray', icon: Clock },
   { value: 'confirmed', label: 'Confirmed', color: 'info', icon: CheckCircle },
@@ -333,7 +334,7 @@ const PurchaseOrders = () => {
                       </Table.Cell>
                       <Table.Cell>
                         <time dateTime={po.poDate} className="text-secondary">
-                          {new Date(po.poDate).toLocaleDateString('en-IN', {
+                          {new Date(po.poDate).toLocaleDateString(loc(), {
                             day: 'numeric',
                             month: 'short',
                             year: 'numeric',
@@ -341,7 +342,7 @@ const PurchaseOrders = () => {
                         </time>
                         {po.expectedDeliveryDate && (
                           <p className="text-xs text-secondary-500">
-                            Expected: {new Date(po.expectedDeliveryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                            Expected: {new Date(po.expectedDeliveryDate).toLocaleDateString(loc(), { day: 'numeric', month: 'short' })}
                           </p>
                         )}
                       </Table.Cell>
@@ -360,7 +361,7 @@ const PurchaseOrders = () => {
                       </Table.Cell>
                       <Table.Cell align="right">
                         <p className="font-semibold text-secondary tabular-nums">
-                          ₹{po.grandTotal?.toLocaleString('en-IN')}
+                          {curAmt()}{po.grandTotal?.toLocaleString(loc())}
                         </p>
                       </Table.Cell>
                       <Table.Cell align="center">

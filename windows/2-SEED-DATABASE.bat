@@ -14,7 +14,7 @@ echo  data is kept.
 echo.
 set "ENV_FILE=.env.laptop"
 node src\seeds\seedInitialSetup.js --interactive
-if errorlevel 1 ( echo. & echo [X] Failed. Is the MongoDB service running? & pause & exit /b 1 )
+if errorlevel 1 ( echo. & echo [X] Failed. Is the PostgreSQL service running? & pause & exit /b 1 )
 
 echo.
 echo [OK] Database ready.

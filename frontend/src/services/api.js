@@ -35,9 +35,9 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    // Licence missing/expired on this server → the login page shows the activation panel.
+    // The organization has no active GrowInch licence → its Licence page (activate / ask the admin)
     if (error.response?.status === 403 && error.response?.data?.code === 'LICENSE_REQUIRED') {
-      if (window.location.pathname !== '/login') window.location.href = '/login';
+      if (!['/license', '/login'].includes(window.location.pathname)) window.location.href = '/license';
       return Promise.reject(error);
     }
     if (error.response?.status === 401) {
@@ -63,7 +63,11 @@ export const authAPI = {
   register: (data) => api.post('/auth/register', data),
   getMe: () => api.get('/auth/me'),
   updateDetails: (data) => api.put('/auth/updatedetails', data),
+  // Settings -> Profile: own name, email, phone
+  updateProfile: (data) => api.put('/auth/updatedetails', data),
   updatePassword: (data) => api.put('/auth/updatepassword', data),
+  // records the sign-out in the usage log (token passed explicitly: it is cleared right after)
+  logout: (token) => api.post('/auth/logout', {}, { headers: { Authorization: `Bearer ${token}` } }),
 };
 
 // Investments API (capital / owner contributions)
@@ -108,6 +112,9 @@ export const categoriesAPI = {
 export const tenantAPI = {
   get: () => api.get('/tenant'),
   update: (data) => api.put('/tenant', data),
+  // main company + sub-organizations
+  getOrganizations: () => api.get('/tenant/organizations'),
+  createOrganization: (data) => api.post('/tenant/organizations', data),
   getBySlug: (slug) => api.get(`/tenant/by-slug/${slug}`), // public branding
 };
 
@@ -115,8 +122,31 @@ export const tenantAPI = {
 export const adminAPI = {
   getTenants: () => api.get('/admin/tenants'),
   createTenant: (data) => api.post('/admin/tenants', data),
-  // Optional modules per company: { warehouses?: bool, labels?: bool }
+  // Modules per company: { <moduleKey>: bool }
   updateModules: (id, modules) => api.put(`/admin/tenants/${id}/modules`, modules),
+  // Organization login on / off (its sub-organizations follow)
+  setStatus: (id, isActive) => api.put(`/admin/tenants/${id}/status`, { isActive }),
+  // How many sub-organizations the client's admin may create
+  setSubOrgLimit: (id, limit) => api.put(`/admin/tenants/${id}/sub-org-limit`, { limit }),
+  // How many logins the organization may have (0 = no limit)
+  setUserLimit: (id, limit) => api.put(`/admin/tenants/${id}/user-limit`, { limit }),
+  // Products the organization may add (0 = no limit, -1 = not allowed)
+  setProductLimit: (id, limit) => api.put(`/admin/tenants/${id}/product-limit`, { limit }),
+  // Country (tax system, currency) of an organization
+  setCountry: (id, countryCode, taxSettings) => api.put(`/admin/tenants/${id}/country`, { countryCode, taxSettings: taxSettings ?? null }),
+  // Usage log: sign-ins / sign-outs / failed sign-ins  { tenant, action, q, from, to, page, limit, withSubs }
+  getActivity: (params) => api.get('/admin/activity', { params }),
+  // GrowInch licence of an organization
+  setLicense: (id, key) => api.post(`/admin/tenants/${id}/license`, { key }),
+  removeLicense: (id) => api.delete(`/admin/tenants/${id}/license`),
+  // Licence period managed by GrowInch: { enabled, startDate, endDate, maxUsers, note }
+  setLicenseControl: (id, data) => api.put(`/admin/tenants/${id}/license-control`, data),
+  removeLicenseControl: (id) => api.delete(`/admin/tenants/${id}/license-control`),
+  createSubOrg: (id, data) => api.post(`/admin/tenants/${id}/sub-orgs`, data),
+  // Logins of an organization
+  getUsers: (id) => api.get(`/admin/tenants/${id}/users`),
+  createUser: (id, data) => api.post(`/admin/tenants/${id}/users`, data),
+  updateUser: (userId, data) => api.put(`/admin/users/${userId}`, data),
 };
 
 // Production API
@@ -150,6 +180,8 @@ export const invoicesAPI = {
   updateStatus: (id, data) => api.patch(`/invoices/${id}/status`, data),
   confirm: (id) => api.patch(`/invoices/${id}/confirm`),
   dispatch: (id, data) => api.patch(`/invoices/${id}/dispatch`, data),
+  // POS / Quick Sale in one step (stock, paid invoice, payment)
+  posSale: (data) => api.post('/invoices/pos-sale', data),
   deliver: (id) => api.patch(`/invoices/${id}/deliver`),
   duplicate: (id) => api.post(`/invoices/${id}/duplicate`),
   getStats: () => api.get('/invoices/stats'),

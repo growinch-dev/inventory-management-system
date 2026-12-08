@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../db');
 
 const expenseSchema = new mongoose.Schema({
   // Multi-tenancy

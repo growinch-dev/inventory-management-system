@@ -7,6 +7,8 @@ import Input from '../components/ui/Input';
 import Select from '../components/ui/Select';
 import Modal from '../components/ui/Modal';
 import Card from '../components/ui/Card';
+import useAuthStore from '../store/authStore';
+import { ScrollX } from '../components/ui';
 
 // Available menu permissions
 const availablePermissions = [
@@ -50,6 +52,11 @@ const ROLE_DEFAULT_PERMISSIONS = {
 
 const Users = () => {
   const [users, setUsers] = useState([]);
+  // Logins this organization may have (set by GrowInch); 0 = no limit
+  const { tenant } = useAuthStore();
+  const userLimit = Number(tenant?.userLimit ?? 0);
+  const activeLogins = users.filter((u) => u.isActive !== false && u.role !== 'super_admin').length;
+  const loginsFull = userLimit > 0 && activeLogins >= userLimit;
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [showModal, setShowModal] = useState(false);
@@ -266,8 +273,14 @@ const Users = () => {
         <div>
           <h1 className="text-2xl font-bold text-primary-900">User Management</h1>
           <p className="text-sm text-primary-600 mt-1">Manage users and their menu access permissions</p>
+          {userLimit > 0 && (
+            <p className={`text-sm mt-1 font-medium ${loginsFull ? 'text-danger' : 'text-secondary-600'}`}>
+              Logins used: {activeLogins} of {userLimit}
+              {loginsFull ? ' - all in use. Switch off an unused login or ask GrowInch for more.' : ''}
+            </p>
+          )}
         </div>
-        <Button onClick={() => setShowModal(true)}>
+        <Button onClick={() => setShowModal(true)} disabled={loginsFull} title={loginsFull ? `Your organization can have ${userLimit} logins` : undefined}>
           <Plus className="w-4 h-4 mr-2" />
           Add User
         </Button>
@@ -297,7 +310,7 @@ const Users = () => {
               <p className="text-secondary-500">No users found</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <ScrollX>
               <table className="w-full min-w-[720px] divide-y divide-secondary-200">
                 <thead className="bg-secondary-50">
                   <tr>
@@ -387,7 +400,7 @@ const Users = () => {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollX>
           )}
         </Card.Content>
       </Card>

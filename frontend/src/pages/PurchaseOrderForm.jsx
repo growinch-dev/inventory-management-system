@@ -14,10 +14,11 @@ import {
 } from 'lucide-react';
 import { purchaseOrdersAPI, customersAPI, productsAPI, warehousesAPI } from '../services/api';
 import toast from 'react-hot-toast';
-import { PageHeader, Card, Button, FormSection } from '../components/ui';
+import { ScrollX, PageHeader, Card, Button, FormSection } from '../components/ui';
 import { useLanguage } from '../context/LanguageContext';
 import BarcodeScanner from '../components/BarcodeScanner';
 
+import { cur, curAmt, money, defaultTaxRate, loc } from '../utils/country';
 const PurchaseOrderForm = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
@@ -111,7 +112,7 @@ const PurchaseOrderForm = () => {
           sku: item.sku,
           quantity: item.quantity,
           rate: item.rate,
-          taxRate: item.taxRate || 18,
+          taxRate: item.taxRate ?? defaultTaxRate(),
           batchNumber: item.batchNumber || '',
           expiryDate: item.expiryDate ? new Date(item.expiryDate).toISOString().split('T')[0] : '',
         })),
@@ -157,7 +158,7 @@ const PurchaseOrderForm = () => {
             sku: product.sku,
             quantity: 1,
             rate: product.costPrice || product.unitPrice || 0,
-            taxRate: product.taxRate || 18,
+            taxRate: product.taxRate ?? defaultTaxRate(),
             batchNumber: '',
             expiryDate: '',
           },
@@ -392,7 +393,7 @@ const PurchaseOrderForm = () => {
                           <p className="text-xs text-secondary-500">{product.sku}</p>
                         </div>
                         <div className="text-right">
-                          <p className="font-semibold text-secondary">₹{product.costPrice || product.unitPrice}</p>
+                          <p className="font-semibold text-secondary">{money(product.costPrice || product.unitPrice || 0)}</p>
                           <p className="text-xs text-secondary-500">Stock: {product.quantity}</p>
                         </div>
                       </button>
@@ -414,13 +415,13 @@ const PurchaseOrderForm = () => {
             {/* Items Table */}
             {formData.items.length > 0 ? (
               <div className="border border-secondary-200 rounded-lg overflow-hidden">
-                <div className="overflow-x-auto">
+                <ScrollX>
                   <table className="w-full min-w-[800px]">
                     <thead className="bg-secondary-50">
                       <tr>
                         <th className="px-4 py-3 text-left text-xs font-semibold text-secondary-600 uppercase tracking-wider">Product</th>
                         <th className="px-4 py-3 text-left text-xs font-semibold text-secondary-600 uppercase tracking-wider" style={{width: '90px'}}>Qty</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold text-secondary-600 uppercase tracking-wider" style={{width: '110px'}}>Rate (₹)</th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-secondary-600 uppercase tracking-wider" style={{width: '110px'}}>Rate ({cur()})</th>
                         <th className="px-4 py-3 text-left text-xs font-semibold text-secondary-600 uppercase tracking-wider" style={{width: '80px'}}>Tax %</th>
                         <th className="px-4 py-3 text-left text-xs font-semibold text-secondary-600 uppercase tracking-wider" style={{width: '120px'}}>Batch</th>
                         <th className="px-4 py-3 text-left text-xs font-semibold text-secondary-600 uppercase tracking-wider" style={{width: '140px'}}>Expiry</th>
@@ -483,7 +484,7 @@ const PurchaseOrderForm = () => {
                           </td>
                           <td className="px-4 py-3 text-right">
                             <span className="font-semibold text-secondary text-sm tabular-nums">
-                              ₹{(item.quantity * item.rate * (1 + item.taxRate / 100)).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                              {curAmt()}{(item.quantity * item.rate * (1 + item.taxRate / 100)).toLocaleString(loc(), { minimumFractionDigits: 2 })}
                             </span>
                           </td>
                           <td className="px-4 py-3 text-center">
@@ -500,7 +501,7 @@ const PurchaseOrderForm = () => {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </ScrollX>
 
                 {/* Totals - Inside the table container */}
                 <div className="border-t border-secondary-200 bg-secondary-50 p-4">
@@ -515,7 +516,7 @@ const PurchaseOrderForm = () => {
                           className="px-2 py-1.5 text-sm border border-secondary-200 rounded bg-white focus:ring-1 focus:ring-primary focus:border-primary outline-none"
                         >
                           <option value="percentage">%</option>
-                          <option value="fixed">₹</option>
+                          <option value="fixed">{cur()}</option>
                         </select>
                         <input
                           type="number"
@@ -529,7 +530,7 @@ const PurchaseOrderForm = () => {
                       <div className="flex items-center gap-2">
                         <label className="text-sm text-secondary-600 whitespace-nowrap">Shipping:</label>
                         <div className="flex items-center">
-                          <span className="text-secondary-400 text-sm mr-1">₹</span>
+                          <span className="text-secondary-400 text-sm mr-1">{cur()}</span>
                           <input
                             type="number"
                             value={formData.shippingCharges}
@@ -546,19 +547,19 @@ const PurchaseOrderForm = () => {
                     <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
                       <div className="flex justify-between gap-2">
                         <span className="text-secondary-600">{t('invoices.subtotal')}:</span>
-                        <span className="font-medium tabular-nums">₹{totals.subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                        <span className="font-medium tabular-nums">{curAmt()}{totals.subtotal.toLocaleString(loc(), { minimumFractionDigits: 2 })}</span>
                       </div>
                       <div className="flex justify-between gap-2">
                         <span className="text-secondary-600">{t('invoices.discount')}:</span>
-                        <span className="font-medium tabular-nums text-danger">-₹{totals.discountAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                        <span className="font-medium tabular-nums text-danger">-{curAmt()}{totals.discountAmount.toLocaleString(loc(), { minimumFractionDigits: 2 })}</span>
                       </div>
                       <div className="flex justify-between gap-2">
                         <span className="text-secondary-600">Tax:</span>
-                        <span className="font-medium tabular-nums">₹{totals.totalTax.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                        <span className="font-medium tabular-nums">{curAmt()}{totals.totalTax.toLocaleString(loc(), { minimumFractionDigits: 2 })}</span>
                       </div>
                       <div className="flex justify-between gap-2 pl-4 border-l-2 border-primary">
                         <span className="font-bold text-secondary">{t('invoices.grandTotal')}:</span>
-                        <span className="font-bold text-primary text-lg tabular-nums">₹{totals.grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                        <span className="font-bold text-primary text-lg tabular-nums">{curAmt()}{totals.grandTotal.toLocaleString(loc(), { minimumFractionDigits: 2 })}</span>
                       </div>
                     </div>
                   </div>

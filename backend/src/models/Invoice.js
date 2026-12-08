@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../db');
 
 const invoiceItemSchema = new mongoose.Schema({
   product: {
@@ -68,6 +68,11 @@ const invoiceSchema = new mongoose.Schema({
     phone: String,
     gstNumber: String,
     panNumber: String,
+  },
+  // the saved customer this invoice was made for (optional)
+  customerRef: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Customer',
   },
   billingAddress: {
     street: String,

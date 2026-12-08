@@ -146,7 +146,10 @@ exports.createTransfer = async (req, res) => {
       }
 
       // Check if product is in source warehouse
-      if (product.location.warehouse !== sourceWH.name) {
+      // In the source warehouse (by id or name); a product with no warehouse yet may move from any
+      const inSource = String(product.warehouseRef || '') === String(sourceWH._id) || product.location?.warehouse === sourceWH.name;
+      const unassigned = !product.warehouseRef && (!product.location?.warehouse || product.location.warehouse === 'Main');
+      if (!inSource && !unassigned) {
         return res.status(400).json({
           success: false,
           message: `Product ${product.name} is not in ${sourceWH.name} warehouse`,
@@ -335,6 +338,7 @@ exports.receiveTransfer = async (req, res) => {
         const previousQuantity = product.quantity;
         product.quantity += receivedQty;
         product.location.warehouse = transfer.toWarehouse.name;
+        product.warehouseRef = transfer.toWarehouse._id;
         await product.save();
 
         // Create stock movement for incoming transfer

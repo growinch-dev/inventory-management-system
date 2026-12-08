@@ -17,7 +17,7 @@ import {
   ShoppingCart,
   ArrowUpRight,
   ArrowDownRight,
-  IndianRupee,
+  
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { dashboardAPI, transfersAPI, batchesAPI } from '../services/api';
@@ -27,16 +27,12 @@ import { useLanguage } from '../context/LanguageContext';
 import useAuthStore from '../store/authStore';
 import { hasModule, canOpenPath } from '../utils/modules';
 
-const inr = (n, digits = 0) =>
-  `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: digits, minimumFractionDigits: 0 })}`;
-const compactInr = (n) => {
-  const v = Number(n || 0);
-  if (v >= 1e7) return `₹${(v / 1e7).toFixed(1)}Cr`;
-  if (v >= 1e5) return `₹${(v / 1e5).toFixed(1)}L`;
-  if (v >= 1e3) return `₹${(v / 1e3).toFixed(0)}k`;
-  return `₹${v}`;
-};
-const qty = (n) => Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+import { curAmt, loc, money, shortMoney } from '../utils/country';
+import CurrencyIcon from '../components/CurrencyIcon';
+// amounts in the organization's currency (utils/country.js)
+const inr = (n, digits = 0) => money(n, { decimals: digits || undefined });
+const compactInr = (n) => shortMoney(n);
+const qty = (n) => Number(n || 0).toLocaleString(loc(), { maximumFractionDigits: 2 });
 const REASON_LABELS = {
   purchase: 'Purchase received', sale: 'Sold', return: 'Returned', damage: 'Damaged', expired: 'Expired',
   adjustment: 'Stock adjustment', transfer: 'Transferred', initial: 'Opening stock', demo: 'Sample / trial', production: 'Production',
@@ -119,7 +115,7 @@ const Dashboard = () => {
       title: 'To collect (receivables)',
       value: stats?.overview?.receivables || 0,
       format: 'currency',
-      icon: IndianRupee,
+      icon: CurrencyIcon,
       iconColor: 'warning',
       href: '/payments',
     },
@@ -160,7 +156,7 @@ const Dashboard = () => {
         title={t('dashboard.title')}
         subtitle={t('dashboard.subtitle')}
         actions={
-          <div className="flex gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <Button
               variant="ghost"
               size="sm"
@@ -284,7 +280,7 @@ const Dashboard = () => {
           </Card.Header>
           <Card.Content>
             {categoryRows.length > 0 ? (
-              <ul className="space-y-3.5 h-72 overflow-y-auto pr-1" aria-label="Stock value by category">
+              <ul className="space-y-3.5 max-h-72 lg:h-72 overflow-y-auto pr-1" aria-label="Stock value by category">
                 {categoryRows.map((c) => (
                   <li key={c._id}>
                     <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -357,7 +353,7 @@ const Dashboard = () => {
                       </p>
                     </div>
                     <time className="text-xs text-secondary-400 whitespace-nowrap" dateTime={movement.createdAt}>
-                      {new Date(movement.createdAt).toLocaleDateString('en-IN', {
+                      {new Date(movement.createdAt).toLocaleDateString(loc(), {
                         day: 'numeric',
                         month: 'short'
                       })}
@@ -405,7 +401,7 @@ const Dashboard = () => {
                       </div>
                       <div className="text-right flex flex-col items-end gap-1">
                         <p className="text-sm font-semibold text-secondary">
-                          ₹{invoice.grandTotal?.toLocaleString('en-IN')}
+                          {curAmt()}{invoice.grandTotal?.toLocaleString(loc())}
                         </p>
                         <Badge
                           variant={

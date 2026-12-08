@@ -17,6 +17,7 @@ import {
 import { subscriptionsAPI } from '../services/api';
 import useAuthStore from '../store/authStore';
 import toast from 'react-hot-toast';
+import { ScrollX } from '../components/ui';
 
 const Billing = () => {
   const { tenant } = useAuthStore();
@@ -380,7 +381,7 @@ const Billing = () => {
       {payments.length > 0 && (
         <div className="card p-6">
           <h2 className="text-lg font-semibold text-secondary mb-6">Payment History</h2>
-          <div className="overflow-x-auto">
+          <ScrollX>
             <table className="w-full">
               <thead>
                 <tr className="text-left text-sm text-gray-500 border-b border-gray-100">
@@ -429,7 +430,7 @@ const Billing = () => {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollX>
         </div>
       )}
     </div>

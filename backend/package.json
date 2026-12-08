@@ -1,6 +1,6 @@
 {
   "name": "growinch-inventory-backend",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
@@ -9,7 +9,7 @@
     "seed:categories": "node src/seeds/seedCategories.js",
     "seed:demo": "node src/seeds/seedDemoData.js",
     "seed:superadmin": "node src/seeds/seedSuperAdmin.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node ../tests/run-tests.js"
   },
   "keywords": [],
   "author": "",
@@ -22,10 +22,10 @@
     "express": "^5.2.1",
     "express-validator": "^7.3.2",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.9.0",
     "multer": "^2.2.0",
     "node-cron": "^4.6.0",
     "nodemailer": "^9.0.3",
+    "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "razorpay": "^2.9.8",
     "uuid": "^14.0.1"

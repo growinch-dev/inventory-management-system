@@ -46,3 +46,8 @@ release/
 .env.*
 !.env.example
 !frontend/.env.desktop
+!.env.web.example
+
+# Automatic tests: results and local settings (has the PostgreSQL password)
+tests/output/
+tests/test.env

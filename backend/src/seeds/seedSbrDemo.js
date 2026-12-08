@@ -17,7 +17,7 @@
  */
 const dns = require('dns');
 const path = require('path');
-const mongoose = require('mongoose');
+const mongoose = require('../db');
 require('dotenv').config({ path: path.join(__dirname, '../../.env') });
 
 if (process.env.DNS_SERVERS) {
@@ -136,7 +136,7 @@ async function cleanPrevious(tenant) {
 }
 
 async function seed() {
-  await mongoose.connect(process.env.MONGODB_URI);
+  await mongoose.connect(process.env.DATABASE_URL);
   console.log('Connected to MongoDB');
 
   const tenantDoc = await Tenant.findOne({ name: TENANT_NAME });

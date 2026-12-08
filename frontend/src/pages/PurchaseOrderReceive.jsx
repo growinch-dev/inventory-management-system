@@ -13,6 +13,7 @@ import toast from 'react-hot-toast';
 import { PageHeader, Card, Button, Badge, FormSection } from '../components/ui';
 import { useLanguage } from '../context/LanguageContext';
 
+import { loc } from '../utils/country';
 const PurchaseOrderReceive = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
@@ -92,14 +93,10 @@ const PurchaseOrderReceive = () => {
       return;
     }
 
-    // Validate batch info for items with quantity
+    // Batch number and dates are optional; an expiry date needs a batch number to be tracked
     for (const item of itemsToReceive) {
-      if (!item.batchNumber) {
-        toast.error(`Please enter batch number for ${item.productName}`);
-        return;
-      }
-      if (!item.expiryDate) {
-        toast.error(`Please enter expiry date for ${item.productName}`);
+      if (item.expiryDate && !item.batchNumber) {
+        toast.error(`Please enter the batch number for ${item.productName} (it has an expiry date)`);
         return;
       }
     }
@@ -166,7 +163,7 @@ const PurchaseOrderReceive = () => {
               <div>
                 <p className="text-xs text-secondary-500">PO Date</p>
                 <p className="font-semibold text-secondary">
-                  {new Date(purchaseOrder.poDate).toLocaleDateString('en-IN', {
+                  {new Date(purchaseOrder.poDate).toLocaleDateString(loc(), {
                     day: 'numeric',
                     month: 'short',
                     year: 'numeric',
@@ -236,19 +233,19 @@ const PurchaseOrderReceive = () => {
         {/* Items to Receive */}
         <Card>
           <Card.Content className="p-6">
-            <FormSection icon={Package} title="Items to Receive">
-              <div className="mt-4 border border-secondary-200 rounded-xl overflow-hidden">
-                <table className="w-full">
+            <FormSection icon={Package} title="Items to Receive" columns={1}>
+              <div className="mt-4 border border-secondary-200 rounded-xl overflow-x-auto">
+                <table className="w-full min-w-[820px]">
                   <thead className="bg-secondary-100">
                     <tr>
                       <th className="text-left px-4 py-3 text-xs font-semibold text-secondary-600">Product</th>
                       <th className="text-center px-3 py-3 text-xs font-semibold text-secondary-600 w-20">Ordered</th>
                       <th className="text-center px-3 py-3 text-xs font-semibold text-secondary-600 w-20">Received</th>
                       <th className="text-center px-3 py-3 text-xs font-semibold text-secondary-600 w-24">Receive Qty</th>
-                      <th className="text-center px-3 py-3 text-xs font-semibold text-secondary-600 w-32">Batch # *</th>
+                      <th className="text-center px-3 py-3 text-xs font-semibold text-secondary-600 w-32">Batch #</th>
                       <th className="text-center px-3 py-3 text-xs font-semibold text-secondary-600 w-28">Lot #</th>
                       <th className="text-center px-3 py-3 text-xs font-semibold text-secondary-600 w-32">Mfg Date</th>
-                      <th className="text-center px-3 py-3 text-xs font-semibold text-secondary-600 w-32">Expiry *</th>
+                      <th className="text-center px-3 py-3 text-xs font-semibold text-secondary-600 w-32">Expiry</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -282,8 +279,8 @@ const PurchaseOrderReceive = () => {
                             value={item.batchNumber}
                             onChange={(e) => updateReceivedItem(index, 'batchNumber', e.target.value)}
                             className="input text-center"
-                            placeholder="BATCH001"
-                            required={item.quantity > 0}
+                            placeholder="Optional"
+                            aria-label={`Batch number for ${item.productName}`}
                           />
                         </td>
                         <td className="px-3 py-3">
@@ -309,7 +306,7 @@ const PurchaseOrderReceive = () => {
                             value={item.expiryDate}
                             onChange={(e) => updateReceivedItem(index, 'expiryDate', e.target.value)}
                             className="input text-center text-sm"
-                            required={item.quantity > 0}
+                            aria-label={`Expiry date for ${item.productName}`}
                           />
                         </td>
                       </tr>

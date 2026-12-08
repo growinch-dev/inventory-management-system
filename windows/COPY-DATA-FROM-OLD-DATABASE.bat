@@ -1,33 +1,31 @@
 @echo off
-title GrowInch - Copy data from another GrowInch database
+title GrowInch - Copy data from the old MongoDB database
 setlocal
-cd /d "%~dp0"
-call "%~dp0find-mongo-tools.bat" || (pause & exit /b 1)
+cd /d "%~dp0..\backend"
+call "%~dp0use-node.bat"
+if not exist ".env.laptop" ( echo [X] Run 1-SETUP.bat first. & pause & exit /b 1 )
+set "ENV_FILE=.env.laptop"
 
-echo This copies all GrowInch data (companies, users, products, invoices...) from
-echo another GrowInch MongoDB database into the MongoDB on this laptop.
+echo This copies all GrowInch data (companies, users, products, invoices...) from an
+echo OLD GrowInch MongoDB database (MongoDB Atlas or MongoDB on this laptop) into the
+echo PostgreSQL database of this installation. Nothing is changed in the old database.
+echo Records already copied are skipped, so it is safe to run again.
+echo.
+echo Old database on this laptop:  mongodb://127.0.0.1:27017/growinch-inventory
 echo.
 set "OLDDB="
 set /p "OLDDB=Paste the old database connection string (mongodb://... or mongodb+srv://...): "
 if not defined OLDDB ( echo Cancelled. & pause & exit /b 0 )
 
+if not exist "node_modules\mongodb\package.json" (
+  echo [..] Getting the MongoDB reader ^(needs internet once^)...
+  call npm install mongodb@6 --no-save --no-audit --no-fund
+  if errorlevel 1 ( echo [X] Could not install the MongoDB reader & pause & exit /b 1 )
+)
+
 echo.
-echo WARNING: any GrowInch data already on this laptop will be REPLACED.
-set /p "OK=Type YES to continue: "
-if /i not "%OK%"=="YES" ( echo Cancelled. & pause & exit /b 0 )
-
-if not exist backups mkdir backups
-echo.
-echo [1/2] Downloading from the old database...
-"%MONGODUMP%" --uri="%OLDDB%" --archive="backups\from-old-database.archive.gz" --gzip
-if errorlevel 1 ( echo [X] Download failed. Check internet and the connection string. & pause & exit /b 1 )
-
-echo [2/2] Loading into this laptop's MongoDB...
-call "%~dp05-STOP-SERVER.bat" >nul
-"%MONGORESTORE%" --uri="mongodb://127.0.0.1:27017" --archive="backups\from-old-database.archive.gz" --gzip --drop --nsInclude="growinch-inventory.*"
-if errorlevel 1 ( echo [X] Loading failed. Is the MongoDB service running? & pause & exit /b 1 )
-
+node src\seeds\copyFromMongo.js "%OLDDB%"
+if errorlevel 1 ( echo. & echo [X] Copy finished with errors - see the messages above. & pause & exit /b 1 )
 echo.
 echo [OK] Data copied. Users log in with their existing email and password.
-echo      Start the server again with 3-START-SERVER.bat
 pause

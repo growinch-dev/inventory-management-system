@@ -17,9 +17,10 @@ import {
   Clock,
 } from 'lucide-react';
 import { paymentsAPI, invoicesAPI } from '../services/api';
-import { Button, Input, Card, Badge, LoadingSpinner, Select } from '../components/ui';
+import { ScrollX, Button, Input, Card, Badge, LoadingSpinner, Select } from '../components/ui';
 import toast from 'react-hot-toast';
 
+import { currencyCode, loc } from '../utils/country';
 const paymentMethodLabels = {
   cash: 'Cash',
   bank_transfer: 'Bank Transfer',
@@ -135,7 +136,7 @@ const Payments = () => {
     try {
       const { data } = await invoicesAPI.getAll({
         search,
-        status: 'delivered',
+        status: 'confirmed,dispatched,delivered,overdue', // every invoice that can still be paid
         limit: 10,
       });
       setInvoices(data.data);
@@ -207,7 +208,7 @@ const Payments = () => {
 
   const formatDate = (date) => {
     if (!date) return '-';
-    return new Date(date).toLocaleDateString('en-IN', {
+    return new Date(date).toLocaleDateString(loc(), {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
@@ -215,9 +216,9 @@ const Payments = () => {
   };
 
   const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-IN', {
+    return new Intl.NumberFormat(loc(), {
       style: 'currency',
-      currency: 'INR',
+      currency: currencyCode(),
       maximumFractionDigits: 0,
     }).format(amount || 0);
   };
@@ -391,7 +392,7 @@ const Payments = () => {
               </div>
             ) : (
               <>
-                <div className="overflow-x-auto">
+                <ScrollX>
                   <table className="w-full min-w-[720px]">
                     <thead className="bg-secondary-50 border-b border-secondary-200">
                       <tr>
@@ -462,7 +463,7 @@ const Payments = () => {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </ScrollX>
 
                 {/* Pagination */}
                 {pagination.totalPages > 1 && (
@@ -530,7 +531,7 @@ const Payments = () => {
               <p className="text-secondary-500">No outstanding dues</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <ScrollX>
               <table className="w-full min-w-[720px]">
                 <thead className="bg-secondary-50 border-b border-secondary-200">
                   <tr>
@@ -644,17 +645,17 @@ const Payments = () => {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollX>
           )}
         </Card>
       )}
 
       {/* Record Payment Modal */}
       {showPaymentModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <Card className="w-full max-w-lg p-6">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="record-payment-title">
+          <Card className="w-full max-w-lg p-6 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-semibold text-secondary">
+              <h3 id="record-payment-title" className="text-lg font-semibold text-secondary">
                 Record Payment
               </h3>
               <button
@@ -663,6 +664,7 @@ const Payments = () => {
                   setSelectedInvoice(null);
                 }}
                 className="text-secondary-400 hover:text-secondary"
+                aria-label="Close"
               >
                 <XCircle size={24} />
               </button>

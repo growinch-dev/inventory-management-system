@@ -94,14 +94,6 @@ exports.updateCategory = async (req, res) => {
       });
     }
 
-    // Prevent updating default categories
-    if (category.isDefault) {
-      return res.status(403).json({
-        success: false,
-        message: 'Cannot update default categories',
-      });
-    }
-
     const updatedCategory = await Category.findByIdAndUpdate(
       req.params.id,
       req.body,
@@ -144,14 +136,6 @@ exports.deleteCategory = async (req, res) => {
       return res.status(404).json({
         success: false,
         message: 'Category not found',
-      });
-    }
-
-    // Prevent deleting default categories
-    if (category.isDefault) {
-      return res.status(403).json({
-        success: false,
-        message: 'Cannot delete default categories',
       });
     }
 

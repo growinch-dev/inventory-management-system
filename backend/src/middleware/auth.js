@@ -1,8 +1,13 @@
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
+const mongoose = require('../db');
 const User = require('../models/User');
 const Tenant = require('../models/Tenant');
 const { modulesForRequest, isModuleOn } = require('../config/modules');
+const { canUserOpenTenant } = require('../services/orgService');
+const licence = require('../services/licenseService');
+
+// Requests an organization without a licence may still make (to activate it / sign out)
+const LICENCE_FREE = [/^\/api\/license(\/|$|\?)/, /^\/api\/auth\/(me|logout|updatepassword)(\/|$|\?)/];
 
 // Protect routes
 exports.protect = async (req, res, next) => {
@@ -37,10 +42,13 @@ exports.protect = async (req, res, next) => {
       });
     }
 
+    // The user's own company (kept even while viewing another one)
+    req.homeTenant = req.user.tenant ? String(req.user.tenant) : null;
+    const viewId = req.headers['x-tenant-id'];
+
     // GrowInch super admin "viewing" a company: the app sends X-Tenant-Id and every
     // screen then works on that company's data (in memory only, never saved).
     if (req.user.role === 'super_admin') {
-      const viewId = req.headers['x-tenant-id'];
       if (viewId && mongoose.isValidObjectId(viewId) && (await Tenant.exists({ _id: viewId }))) {
         req.user.tenant = viewId;
         req.viewingTenant = true;
@@ -48,10 +56,42 @@ exports.protect = async (req, res, next) => {
       return next();
     }
 
+    // Main-company admin working in one of its sub-organizations
+    if (viewId && viewId !== req.homeTenant && mongoose.isValidObjectId(viewId) && (await canUserOpenTenant(req.user, viewId))) {
+      req.user.tenant = viewId;
+      req.viewingTenant = true;
+    }
+
+    // Organization switched off by GrowInch: its users are signed out
+    const tenant = req.user.tenant
+      ? await Tenant.findById(req.user.tenant).select('modules isActive parentTenant').lean()
+      : null;
+    const home = req.viewingTenant ? await Tenant.findById(req.homeTenant).select('isActive').lean() : tenant;
+    if ((tenant && tenant.isActive === false) || (home && home.isActive === false)) {
+      return res.status(401).json({
+        success: false,
+        code: 'ORG_DISABLED',
+        message: 'Your organization has been switched off. Contact GrowInch.',
+      });
+    }
+
+    // GrowInch licence of this organization (LICENSE_REQUIRED=true)
+    // (required everywhere when LICENSE_REQUIRED=true, and for organizations whose licence period GrowInch manages)
+    if (req.user.tenant && !LICENCE_FREE.some((re) => re.test(req.originalUrl))) {
+      const ls = await licence.getOrgStatus(req.user.tenant);
+      if (ls.required && !ls.active) {
+        return res.status(403).json({
+          success: false,
+          code: 'LICENSE_REQUIRED',
+          orgId: ls.orgId,
+          message: ls.reason || 'A GrowInch licence is required for this organization.',
+        });
+      }
+    }
+
     // Modules switched off for this company by GrowInch (config/modules.js)
     const guards = modulesForRequest(req.originalUrl, req.method);
-    if (guards.length && req.user.tenant) {
-      const tenant = await Tenant.findById(req.user.tenant).select('modules').lean();
+    if (guards.length && tenant) {
       if (!guards.some((m) => isModuleOn(tenant?.modules, m.key))) {
         return res.status(403).json({
           success: false,

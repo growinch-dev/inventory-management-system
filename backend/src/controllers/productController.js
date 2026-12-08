@@ -1,5 +1,15 @@
 const Product = require('../models/Product');
 const StockMovement = require('../models/StockMovement');
+const Warehouse = require('../models/Warehouse');
+
+/** The chosen warehouse (warehouseRef) also sets location.warehouse, the name transfers and lists use. */
+async function syncWarehouse(body, tenant) {
+  if (!body || !Object.prototype.hasOwnProperty.call(body, 'warehouseRef')) return;
+  if (!body.warehouseRef) { body.warehouseRef = null; return; }
+  const w = await Warehouse.findOne({ _id: body.warehouseRef, tenant }).select('name');
+  if (!w) { const e = new Error('Warehouse not found'); e.statusCode = 400; throw e; }
+  body.location = { ...(body.location || {}), warehouse: w.name };
+}
 const Tenant = require('../models/Tenant');
 const { generateQRCode, generateProductQRData } = require('../utils/qrGenerator');
 
@@ -91,13 +101,26 @@ exports.createProduct = async (req, res, next) => {
     req.body.createdBy = req.user.id;
     req.body.tenant = req.user.tenant;
 
-    const product = await Product.create(req.body);
+    // Tax rate not given -> the usual rate of the organization's country
+    if (req.body.taxRate === undefined || req.body.taxRate === null || req.body.taxRate === '') {
+      req.body.taxRate = (await require('../services/countryService').countryForTenant(req.user.tenant)).defaultTaxRate;
+    }
 
-    // Generate QR code
-    const qrData = generateProductQRData(product);
-    const qrCode = await generateQRCode(qrData);
-    product.qrCode = qrCode;
-    await product.save();
+    // Product limit of this organization (set by GrowInch)
+    try {
+      await require('../services/orgService').assertProductCapacity(req.user.tenant, req.body.productType);
+    } catch (e) {
+      if (e.status) return res.status(e.status).json({ success: false, code: e.code, message: e.message });
+      throw e;
+    }
+
+    // barcode / QR code are optional: a blank barcode is not stored, and QR codes are made
+    // only when needed (Labels & QR page, or "Regenerate QR" on a product)
+    if (typeof req.body.barcode === 'string' && !req.body.barcode.trim()) delete req.body.barcode;
+    delete req.body.qrCode;
+
+    await syncWarehouse(req.body, req.user.tenant);
+    const product = await Product.create(req.body);
 
     // Create initial stock movement if quantity > 0
     if (product.quantity > 0) {
@@ -147,6 +170,8 @@ exports.updateProduct = async (req, res, next) => {
     }
 
     const previousQuantity = product.quantity;
+    await syncWarehouse(req.body, req.user.tenant);
+    if (req.body.location && product.location) req.body.location = { ...(product.toObject ? product.toObject().location : product.location), ...req.body.location };
 
     product = await Product.findOneAndUpdate(
       { _id: req.params.id, tenant: req.user.tenant },

@@ -133,7 +133,7 @@ exports.createPayment = async (req, res, next) => {
       if (amount > balance) {
         return res.status(400).json({
           success: false,
-          message: `Amount exceeds outstanding balance of ₹${balance.toLocaleString()}`,
+          message: `Amount exceeds outstanding balance of ${require('../services/countryService').formatMoney(await require('../services/countryService').countryForTenant(req.user.tenant), balance)}`,
         });
       }
 

@@ -63,6 +63,8 @@ const useAuthStore = create(
       },
 
       logout: () => {
+        const token = localStorage.getItem('token');
+        if (token) authAPI.logout(token).catch(() => {}); // usage log; never blocks signing out
         setViewTenant('');
         localStorage.removeItem('token');
         set({
@@ -74,6 +76,7 @@ const useAuthStore = create(
       },
 
       setTenant: (tenant) => set({ tenant }),
+      setUser: (user) => set({ user }),
 
       // Quietly re-reads the signed-in user + company (modules, permissions, role)
       // so changes made by the super admin apply without signing out.

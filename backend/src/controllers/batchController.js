@@ -331,7 +331,7 @@ exports.getBatchStats = async (req, res, next) => {
 
     const matchStage = { tenant: req.user.tenant };
     if (warehouse) {
-      matchStage.warehouse = mongoose.Types.ObjectId(warehouse);
+      matchStage.warehouse = warehouse;
     }
 
     // Status counts

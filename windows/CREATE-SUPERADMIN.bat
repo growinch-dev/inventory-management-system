@@ -21,7 +21,7 @@ powershell -NoProfile -Command "if ($env:SUPERADMIN_PASSWORD.Length -lt 8) { exi
 
 set "ENV_FILE=.env.laptop"
 node src\seeds\seedSuperAdmin.js
-if errorlevel 1 ( echo [X] Failed. Is the MongoDB service running? & pause & exit /b 1 )
+if errorlevel 1 ( echo [X] Failed. Is the PostgreSQL service running? & pause & exit /b 1 )
 echo.
 echo [OK] Log in to GrowInch Inventory with this email and password.
 pause

@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, useId } from 'react';
 
 const Textarea = forwardRef(({
   label,
@@ -9,16 +9,19 @@ const Textarea = forwardRef(({
   rows = 4,
   ...props
 }, ref) => {
+  const autoId = useId();
+  const fieldId = props.id || autoId;
   return (
     <div className="w-full">
       {label && (
-        <label className="block text-sm font-medium text-secondary mb-1.5">
+        <label htmlFor={fieldId} className="block text-sm font-medium text-secondary mb-1.5">
           {label}
           {required && <span className="text-red-500 ml-1">*</span>}
         </label>
       )}
       <textarea
         ref={ref}
+          id={fieldId}
         rows={rows}
         className={`
           w-full px-4 py-2.5 rounded-lg border transition-colors duration-200 resize-none

@@ -19,6 +19,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { PageHeader, Card, Badge, Button, EmptyState, LoadingSpinner } from '../components/ui';
 import toast from 'react-hot-toast';
 
+import { loc } from '../utils/country';
 const Notifications = () => {
   const { t } = useLanguage();
   const [notifications, setNotifications] = useState([]);
@@ -307,7 +308,7 @@ const Notifications = () => {
                           {getTypeBadge(notification.type)}
                         </Badge>
                         <span className="text-xs text-secondary-400">
-                          {new Date(notification.createdAt).toLocaleString('en-IN', {
+                          {new Date(notification.createdAt).toLocaleString(loc(), {
                             day: 'numeric',
                             month: 'short',
                             hour: '2-digit',

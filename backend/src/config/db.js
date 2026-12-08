@@ -1,30 +1,27 @@
-const dns = require('dns');
-const mongoose = require('mongoose');
+const db = require('../db');
 
-// Node on Windows sometimes picks up 127.0.0.1 as its DNS server (e.g. with
-// Cloudflare WARP), which refuses the SRV lookups that mongodb+srv:// needs.
-// Override with DNS_SERVERS="ip1,ip2" in .env when that happens.
+/**
+ * Connects to PostgreSQL (DATABASE_URL) and creates / updates the tables.
+ *
+ * Keeps the HTTP server alive even if the database is down: it retries every 5s
+ * instead of exiting, and API calls recover automatically once it connects.
+ */
 const connectDB = async () => {
-  if (process.env.DNS_SERVERS) {
-    dns.setServers(process.env.DNS_SERVERS.split(',').map((s) => s.trim()));
-  }
-
-  // Keep the HTTP server alive even if the DB is down: retry instead of exiting.
-  // This avoids the server dying on a transient DB/DNS problem (which showed up
-  // as "ECONNREFUSED 5001" in the frontend). API calls that need the DB will
-  // fail until it connects, then recover automatically.
+  const url = process.env.DATABASE_URL;
   const connectWithRetry = async () => {
     try {
-      const conn = await mongoose.connect(process.env.MONGODB_URI);
-      console.log(`MongoDB Connected: ${conn.connection.host}`);
+      await db.connect(url);
+      await db.syncAll();
+      const where = (() => { try { const u = new URL(url); return `${u.hostname}:${u.port || 5432}${u.pathname}`; } catch { return 'database'; } })();
+      console.log(`PostgreSQL connected: ${where}`);
     } catch (error) {
-      console.error(`❌ MongoDB connection error: ${error.message}`);
+      console.error(`❌ PostgreSQL connection error: ${error.message}`);
       console.error('   Server is still running on its port, but the database is NOT connected.');
-      console.error('   Fix MONGODB_URI / DNS_SERVERS / start MongoDB. Retrying in 5s...');
+      console.error('   Check DATABASE_URL in backend/.env. Retrying in 5s...');
+      await db.disconnect().catch(() => {});
       setTimeout(connectWithRetry, 5000);
     }
   };
-
   await connectWithRetry();
 };
 

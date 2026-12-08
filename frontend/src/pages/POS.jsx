@@ -24,6 +24,7 @@ import { Button, Input, Card, Badge, LoadingSpinner, Select } from '../component
 import BarcodeScanner from '../components/BarcodeScanner';
 import toast from 'react-hot-toast';
 
+import { cur, curAmt, money, defaultTaxRate, loc, taxName } from '../utils/country';
 const POS = () => {
   const navigate = useNavigate();
   const searchInputRef = useRef(null);
@@ -97,8 +98,9 @@ const POS = () => {
 
   const fetchProducts = async () => {
     try {
-      const { data } = await productsAPI.getAll({ limit: 500 });
-      setProducts(data.data);
+      const { data } = await productsAPI.getAll({ limit: 1000 });
+      // raw materials are not sold at the counter
+      setProducts((data.data || []).filter((p) => p.productType !== 'raw_material' && p.isActive !== false));
     } catch (error) {
       console.error('Failed to fetch products:', error);
     }
@@ -148,7 +150,7 @@ const POS = () => {
           quantity: 1,
           rate: product.unitPrice || 0,
           originalRate: product.unitPrice || 0,
-          taxRate: product.taxRate || 18,
+          taxRate: product.taxRate ?? defaultTaxRate(), // 0% stays 0%
         },
       ];
     });
@@ -190,19 +192,19 @@ const POS = () => {
     0
   );
 
-  const discountAmount =
-    discountType === 'percentage'
-      ? (subtotal * discountValue) / 100
-      : discountValue;
-
+  // same rules as the server: discount first, then GST on the discounted value
+  const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+  const dv = Math.max(0, Number(discountValue) || 0);
+  const discountAmount = r2(Math.min(subtotal, discountType === 'percentage' ? (subtotal * Math.min(dv, 100)) / 100 : dv));
   const taxableAmount = subtotal - discountAmount;
+  const discountFactor = subtotal > 0 ? taxableAmount / subtotal : 0;
 
   const totalTax = cart.reduce((sum, item) => {
-    const itemTaxable = item.quantity * item.rate;
-    return sum + (itemTaxable * item.taxRate) / 100;
+    const itemTaxable = r2(item.quantity * item.rate * discountFactor);
+    return sum + r2((itemTaxable * (Number(item.taxRate) || 0)) / 100);
   }, 0);
 
-  const grandTotal = taxableAmount + totalTax;
+  const grandTotal = r2(taxableAmount + totalTax);
 
   const changeAmount = parseFloat(amountReceived || 0) - grandTotal;
 
@@ -227,8 +229,9 @@ const POS = () => {
     try {
       setProcessing(true);
 
-      // Prepare invoice data
-      const invoiceData = {
+      // The whole sale in one step on the server: stock, paid invoice, stock movements, payment
+      const saleData = {
+        customerId: selectedCustomer?._id,
         customer: selectedCustomer
           ? {
               name: selectedCustomer.name,
@@ -250,23 +253,16 @@ const POS = () => {
           description: item.product.description,
         })),
         discountType,
-        discountValue,
-        notes: 'POS Sale',
-      };
-
-      // Create invoice
-      const { data: invoiceResponse } = await invoicesAPI.create(invoiceData);
-      const invoice = invoiceResponse.data;
-
-      // Immediately dispatch (deduct stock) and mark as paid
-      await invoicesAPI.dispatch(invoice._id, {});
-      await invoicesAPI.updateStatus(invoice._id, {
-        status: 'paid',
+        discountValue: dv,
         paymentMethod,
         paymentReference,
-      });
+        amountReceived,
+      };
 
-      toast.success('Sale completed successfully!');
+      const { data: sale } = await invoicesAPI.posSale(saleData);
+      const invoice = sale.data;
+      toast.success(`Sale completed: ${invoice.invoiceNumber}${sale.change > 0 ? ` · change ${curAmt()}${sale.change.toFixed(2)}` : ''}`);
+      fetchProducts(); // fresh stock numbers
 
       // Clear cart and reset
       setCart([]);
@@ -319,7 +315,7 @@ const POS = () => {
                 icon={Search}
               />
               {showProductDropdown && productSearch && (
-                <div className={`absolute z-20 w-full mt-1 bg-white border border-secondary-200 rounded-lg shadow-lg max-h-80 overflow-auto ${filteredProducts.length === 0 ? 'pointer-events-none' : ''}`}>
+                <div className={`absolute z-20 w-full mt-1 bg-white border border-secondary-200 rounded-lg shadow-lg max-h-80 overflow-auto ${filteredProducts.length === 0 ? 'pointer-events-none' : ''}`} onMouseDown={(e) => e.preventDefault()}>
                   {filteredProducts.length === 0 ? (
                     <div className="p-4 text-center text-secondary-500">
                       No products found
@@ -345,7 +341,7 @@ const POS = () => {
                         </div>
                         <div className="text-right">
                           <p className="font-medium text-primary">
-                            ₹{product.unitPrice?.toLocaleString()}
+                            {money(product.unitPrice || 0)}
                           </p>
                           <p
                             className={`text-sm ${
@@ -409,7 +405,7 @@ const POS = () => {
                     <div className="min-w-0">
                       <p className="font-medium text-secondary leading-snug">{item.product.name}</p>
                       <p className="text-xs text-secondary-500 mt-0.5">
-                        SKU: {item.product.sku} • In stock: {Number(item.product.quantity).toLocaleString('en-IN')}
+                        SKU: {item.product.sku} • In stock: {Number(item.product.quantity).toLocaleString(loc())}
                       </p>
                     </div>
                     <button
@@ -425,7 +421,7 @@ const POS = () => {
                   <div className="mt-3 flex flex-wrap items-center gap-3">
                     {/* Price */}
                     <label className="flex items-center gap-1.5 text-xs text-secondary-500">
-                      Rate ₹
+                      Rate {cur()}
                       <input
                         type="number"
                         min="0"
@@ -473,9 +469,9 @@ const POS = () => {
                     {/* Line total */}
                     <div className="ml-auto text-right">
                       <p className="font-semibold text-secondary">
-                        ₹{(item.quantity * item.rate).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                        {curAmt()}{(item.quantity * item.rate).toLocaleString(loc(), { maximumFractionDigits: 2 })}
                       </p>
-                      <p className="text-xs text-secondary-500">+ GST {item.product.taxRate ?? 18}%</p>
+                      <p className="text-xs text-secondary-500">+ {taxName()} {item.product.taxRate ?? defaultTaxRate()}%</p>
                     </div>
                   </div>
                 </div>
@@ -558,7 +554,7 @@ const POS = () => {
               aria-label="Discount type"
             >
               <option value="percentage">% off</option>
-              <option value="fixed">₹ off</option>
+              <option value="fixed">{cur()} off</option>
             </Select>
             <Input
               type="number"
@@ -574,17 +570,17 @@ const POS = () => {
         <div className="p-4 space-y-3">
           <div className="flex justify-between text-secondary-600">
             <span>Subtotal</span>
-            <span>₹{subtotal.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
+            <span>{curAmt()}{subtotal.toLocaleString(loc(), { maximumFractionDigits: 2 })}</span>
           </div>
           {discountAmount > 0 && (
             <div className="flex justify-between text-success">
               <span>Discount</span>
-              <span>-₹{discountAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
+              <span>-{curAmt()}{discountAmount.toLocaleString(loc(), { maximumFractionDigits: 2 })}</span>
             </div>
           )}
           <div className="flex justify-between text-secondary-600">
-            <span>Tax (GST)</span>
-            <span>₹{totalTax.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
+            <span>Tax ({taxName()})</span>
+            <span>{curAmt()}{totalTax.toLocaleString(loc(), { maximumFractionDigits: 2 })}</span>
           </div>
         </div>
 
@@ -594,7 +590,7 @@ const POS = () => {
         <div className="flex-shrink-0 px-4 pt-3 pb-4 border-t border-secondary-200 bg-white space-y-3">
           <div className="flex items-baseline justify-between font-bold text-secondary">
             <span className="text-lg">Total</span>
-            <span className="text-2xl text-primary">₹{grandTotal.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
+            <span className="text-2xl text-primary">{curAmt()}{grandTotal.toLocaleString(loc(), { maximumFractionDigits: 2 })}</span>
           </div>
           <Button
             className="w-full h-12 text-base"
@@ -609,7 +605,7 @@ const POS = () => {
             disabled={cart.length === 0}
           >
             <CreditCard size={24} className="mr-2" />
-            Pay ₹{grandTotal.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+            Pay {curAmt()}{grandTotal.toLocaleString(loc(), { maximumFractionDigits: 2 })}
           </Button>
 
           <div className="grid grid-cols-3 gap-2">
@@ -655,7 +651,7 @@ const POS = () => {
 
       {/* Customer Selection Modal */}
       {showCustomerModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true">
           <Card className="w-full max-w-md p-6 max-h-[80vh] flex flex-col">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-secondary">
@@ -713,7 +709,7 @@ const POS = () => {
 
       {/* Payment Modal */}
       {showPaymentModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true">
           <Card className="w-full max-w-md p-6">
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-lg font-semibold text-secondary">
@@ -731,7 +727,7 @@ const POS = () => {
             <div className="text-center mb-6">
               <p className="text-sm text-secondary-500">Total Amount</p>
               <p className="text-4xl font-bold text-primary">
-                ₹{grandTotal.toLocaleString()}
+                {curAmt()}{grandTotal.toLocaleString()}
               </p>
             </div>
 
@@ -773,7 +769,7 @@ const POS = () => {
                 {changeAmount > 0 && (
                   <div className="mt-2 p-3 bg-success-light rounded-lg">
                     <p className="text-sm text-success">
-                      Change: <span className="font-bold">₹{changeAmount.toFixed(2)}</span>
+                      Change: <span className="font-bold">{curAmt()}{changeAmount.toFixed(2)}</span>
                     </p>
                   </div>
                 )}
@@ -828,7 +824,7 @@ const POS = () => {
 
       {/* Barcode Scanner Modal */}
       {showScanner && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true">
           <Card className="w-full max-w-lg p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-secondary">

@@ -18,9 +18,10 @@ import {
   Clock,
 } from 'lucide-react';
 import { deliveryChallansAPI } from '../services/api';
-import { Button, Card, Badge, LoadingSpinner, Input, Select, Textarea } from '../components/ui';
+import { ScrollX, Button, Card, Badge, LoadingSpinner, Input, Select, Textarea } from '../components/ui';
 import toast from 'react-hot-toast';
 
+import { currencyCode, loc, taxIdLabel } from '../utils/country';
 const challanTypeLabels = {
   demo: 'Demo',
   approval: 'Approval Basis',
@@ -184,7 +185,7 @@ const DeliveryChallanDetail = () => {
 
   const formatDate = (date) => {
     if (!date) return '-';
-    return new Date(date).toLocaleDateString('en-IN', {
+    return new Date(date).toLocaleDateString(loc(), {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
@@ -192,9 +193,9 @@ const DeliveryChallanDetail = () => {
   };
 
   const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-IN', {
+    return new Intl.NumberFormat(loc(), {
       style: 'currency',
-      currency: 'INR',
+      currency: currencyCode(),
       maximumFractionDigits: 0,
     }).format(amount || 0);
   };
@@ -336,7 +337,7 @@ const DeliveryChallanDetail = () => {
               </div>
               {challan.consignee?.gstNumber && (
                 <div>
-                  <p className="text-sm text-secondary-500">GST Number</p>
+                  <p className="text-sm text-secondary-500">{taxIdLabel()}</p>
                   <p className="font-medium text-secondary">{challan.consignee.gstNumber}</p>
                 </div>
               )}
@@ -349,7 +350,7 @@ const DeliveryChallanDetail = () => {
               <Package size={20} className="text-primary" />
               Items
             </h2>
-            <div className="overflow-x-auto">
+            <ScrollX>
               <table className="w-full">
                 <thead className="bg-secondary-50">
                   <tr>
@@ -404,7 +405,7 @@ const DeliveryChallanDetail = () => {
                   </tr>
                 </tfoot>
               </table>
-            </div>
+            </ScrollX>
           </Card>
 
           {/* Return History */}
@@ -414,7 +415,7 @@ const DeliveryChallanDetail = () => {
                 <RotateCcw size={20} className="text-primary" />
                 Return History
               </h2>
-              <div className="overflow-x-auto">
+              <ScrollX>
                 <table className="w-full">
                   <thead className="bg-secondary-50">
                     <tr>
@@ -470,7 +471,7 @@ const DeliveryChallanDetail = () => {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ScrollX>
             </Card>
           )}
         </div>
@@ -613,7 +614,7 @@ const DeliveryChallanDetail = () => {
 
       {/* Dispatch Modal */}
       {showDispatchModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true">
           <Card className="w-full max-w-md p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-secondary">Dispatch Challan</h3>
@@ -681,7 +682,7 @@ const DeliveryChallanDetail = () => {
 
       {/* Deliver Modal */}
       {showDeliverModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true">
           <Card className="w-full max-w-md p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-secondary">Mark as Delivered</h3>
@@ -737,7 +738,7 @@ const DeliveryChallanDetail = () => {
 
       {/* Return Modal */}
       {showReturnModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true">
           <Card className="w-full max-w-2xl p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-secondary">Process Return</h3>
@@ -828,7 +829,7 @@ const DeliveryChallanDetail = () => {
 
       {/* Convert to Invoice Modal */}
       {showConvertModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true">
           <Card className="w-full max-w-md p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-secondary">Convert to Invoice</h3>
