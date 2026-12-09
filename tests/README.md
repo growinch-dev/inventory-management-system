@@ -79,6 +79,7 @@ The exit code is 0 when everything passed and 1 when a check failed. It is 2 whe
 | `sales-ui` | The invoice form and invoice page in the browser: Save & Send, drafts, Confirm, Mark as Paid, stock, sales report, Profit & Loss and Export |
 | `pos` | POS and quick sale: cart, discount, tax, payment, change, stock, invoice and payment records |
 | `invoice-picker` | Product search shows the price in the invoice, POS and delivery challan screens, and picking a product fills the price |
+| `languages` | Language menu per country (India: English, Hindi, Tamil; UAE: Arabic; Sri Lanka: Sinhala, Tamil; Malaysia/Singapore: Malay, Chinese, Tamil), the whole app switches, names and numbers are never translated, the app keeps working, English comes back |
 | `countries` | India, UAE, Sri Lanka, Malaysia and Singapore: tax, currency, labels, invoices, PDFs, POS, filters |
 | `any-country` | The new Add Organization form with any country and the organization's own tax rates, the Country & tax dialog, products without barcode or QR, and invoices in euros and Fiji dollars |
 

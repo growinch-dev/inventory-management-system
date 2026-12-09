@@ -1,0 +1,444 @@
+460	Gagal memuatkan pergerakan
+461	Gagal memuatkan pemberitahuan
+462	Gagal memuatkan produk
+463	Gagal memuatkan butiran pengeluaran
+464	Gagal memuatkan entri pengeluaran
+465	Gagal memuatkan produk
+466	Gagal memuatkan pesanan belian
+467	Gagal memuatkan pesanan belian
+468	Gagal memuatkan data laporan
+469	Gagal memuatkan bayaran gaji
+470	Gagal memuatkan butiran pemindahan
+471	Gagal memuatkan pemindahan
+472	Gagal memuatkan vendor
+473	Gagal memuatkan gudang
+474	Gagal menanda semua sebagai dibaca
+475	Gagal menanda sebagai dibaca
+476	Gagal mengemas kini pilihan pemberitahuan
+477	Pilihan FIFO
+478	Tapis
+479	Tapis:
+480	Penapis
+481	Barang Siap
+482	Halaman pertama
+483	Betulkan baris ini dalam fail anda dan import semula:
+484	Untuk
+485	Lupa kata laluan?
+486	Lupa Kata Laluan?
+487	Dari
+488	Gudang Asal
+489	Gudang Asal *
+490	Dari: Semua Gudang
+491	Nama Penuh
+492	Umum
+493	Jana invois jualan baharu
+494	Jana Label
+495	Jana kod QR dan kod bar untuk produk
+496	Jana Laporan
+497	Menjana label...
+498	Dapatkan pemberitahuan apabila kelompok produk akan luput
+499	Dapatkan pemberitahuan apabila stok produk semakin rendah
+500	Mulakan dengan menambah produk pertama anda
+501	Mulakan dengan mencipta invois pertama anda
+502	Kembali
+503	Baik
+504	Kuantiti Baik
+505	Kuantiti Baik
+506	Unit baik (7 hari)
+507	Unit baik hari ini
+508	Institusi Kerajaan
+509	Jumlah Besar
+510	Untung Kasar
+511	Untung kasar (
+514	Inventori GrowInch
+515	Pentadbir super GrowInch: data siapa yang anda lihat
+516	Penghantaran Tangan
+517	Sembunyikan kata laluan
+518	Tinggi
+520	Hotel/Restoran
+522	Kod IFSC
+523	IGST (Antara Negeri)
+524	Import
+525	Import fail lain
+526	Mengimport…
+527	Masuk
+528	Dalam Stok
+529	Dalam Perjalanan
+530	Tidak Aktif
+531	Sertakan pada Label:
+532	Tambah kuantiti
+533	India
+534	Individu
+535	Stok Awal
+536	Nota dalaman...
+538	Inventori
+539	Laporan Inventori
+540	Nilai Inventori
+541	Pelaburan direkodkan
+542	Pelaburan
+543	Pelabur
+544	Nama Pelabur *
+545	Nama pelabur dan jumlah diperlukan
+546	Invois
+547	Invois #
+548	Invois #:
+549	Jumlah Invois
+550	Jumlah Invois
+551	Invois disahkan - sedia untuk dihantar
+552	Invois berjaya dicipta
+553	Tarikh Invois
+554	Invois berjaya dipadam
+555	Butiran Invois
+556	Invois dihantar - stok berjaya ditolak
+557	Invois berjaya diduakan
+558	E-mel Invois
+559	Item Invois
+560	Invois ditanda sebagai diterima
+561	No. Invois
+562	Nombor Invois
+563	Awalan nombor invois
+564	Invois Tertunggak
+565	Status Invois
+566	Invois berjaya dikemas kini
+567	Invois
+568	Invois bulan ini
+569	Dikeluarkan
+570	Item
+571	Item (
+572	Item berjaya diterima
+573	Item berjaya dipulangkan
+574	Item untuk Diterima
+575	Item untuk Dipindahkan *
+576	item,
+577	Kerja Upahan
+578	Kilogram (KG)
+579	Kilogram
+580	Penjana Label
+581	Pratonton Label
+582	Kuantiti Label
+583	Kuantiti Label:
+584	Saiz Label
+585	Label
+586	Label & QR
+587	label •
+588	label sedia
+589	Bahasa
+590	Besar
+591	Halaman terakhir
+592	Kemas kini terakhir
+593	lagi). Hubungi GrowInch untuk memperbaharui.
+594	Kurang Penapis
+595	Lesen
+596	Liter (LTR)
+597	Liter
+598	Liter (l)
+599	Memuatkan perbelanjaan…
+600	Memuatkan butiran pengeluaran...
+601	Memuatkan resit…
+602	Memuatkan peranan...
+603	Memuatkan...
+604	Pinjaman
+605	Lokasi
+606	Log Masuk
+607	Log masuk digunakan:
+608	Log Keluar
+609	Nombor Resit Lori
+610	Hilang
+611	Nilai Hilang
+612	Lot #
+613	Nombor Lot
+614	Rendah
+615	stok rendah
+616	Stok Rendah
+617	Amaran Stok Rendah
+618	Amaran Stok Rendah
+619	Item Stok Rendah
+620	Amaran stok rendah
+621	Nombor LR
+622	Navigasi utama
+623	Gudang Utama
+624	Penyelenggaraan & Pembaikan
+625	Urus chalan penghantaran untuk demo, kelulusan dan penghantaran kredit
+626	Urus Kebenaran
+627	Urus perolehan daripada pembekal
+628	Urus kategori produk untuk inventori anda
+629	Urus inventori bahan mentah
+630	Urus pemindahan stok antara gudang
+631	Urus pengguna dan kebenaran menu mereka
+632	Urus pelanggan anda
+633	Urus inventori produk anda
+634	Urus pembekal dan vendor bahan mentah anda
+635	Urus invois jualan anda
+636	Urus pembekal anda
+637	Urus gudang anda
+638	Pengurus
+639	Manual / Luaran
+640	Pengilang
+641	Tarikh Pengilangan
+642	Tanda semua sebagai dibaca
+643	Tanda semua dibaca
+644	Tanda Semua Dibaca
+645	Tanda sebagai Diterima
+646	Tanda sebagai Luput
+647	Tanda sebagai Dibayar
+648	Tanda sebagai dibaca
+649	Tanda Dipulangkan
+650	Tanda Dijelaskan
+651	Tanda Diterima
+652	Ditanda sebagai dibaca
+653	Pemasaran & Pengiklanan
+654	Data Induk
+655	Bahan
+656	Nama Bahan
+657	bahan berada pada atau di bawah stok minimum. Sila pesan semula segera.
+658	Kapasiti Maksimum (Item)
+659	Sederhana
+660	item menu
+661	Kaedah
+662	Tarikh Pengilangan
+663	Mililiter (ml)
+664	Min:
+665	Air Mineral - 1 Liter
+666	Air Mineral - 2 Liter
+667	Air Mineral - Bekas 20 Liter
+668	Air Mineral - 250ml
+669	Air Mineral - 500ml
+670	Paras Stok Minimum
+671	Pelbagai
+672	Kaedah
+673	Nombor Model
+674	modul dihidupkan
+675	Bulan
+676	Hasil Bulanan
+677	Carta bar hasil bulanan yang menunjukkan trend hasil
+678	Lebih Penapis
+679	Produk Paling Aktif
+680	Pindah inventori
+681	Sebab Pergerakan
+682	Laporan Pergerakan
+683	Pergerakan
+684	Nama
+685	Nama *
+686	Nama penerima
+687	Nama orang yang merujuk
+688	Perubahan Bersih
+689	Untung Bersih
+690	Untung bersih (
+691	Jualan bersih
+692	Jualan Bersih (tanpa cukai)
+693	kategori baharu
+694	Chalan Baharu
+695	Chalan Penghantaran Baharu
+696	Item inventori baharu
+697	Invois baharu:
+698	Kata Laluan Baharu
+699	Kata laluan baharu tidak sepadan
+700	Entri Pengeluaran Baharu
+701	Pesanan belian baharu
+702	Nama peranan baharu
+703	Pemindahan Baharu
+704	Seterusnya
+705	Halaman seterusnya
+706	Syif Malam
+707	Tidak
+708	Tiada kategori ditemui
+709	Tiada kategori
+710	Tiada pelanggan ditemui
+711	Tiada pelanggan sepadan dengan carian anda
+712	Tiada data ditemui
+713	Tiada baris data di bawah baris pengepala
+714	Tiada stok mati
+715	Tiada chalan penghantaran ditemui
+716	Belum ada perbelanjaan direkodkan. Klik "Tambah Perbelanjaan" untuk merekod elektrik, sewa, bahan api dan kos lain.
+717	Tiada pelaburan direkodkan
+718	Tiada invois ditemui
+719	Tiada invois sepadan dengan penapis anda
+720	Belum ada item ditambah
+721	Belum ada item ditambah. Cari dan tambah produk di atas.
+722	Tiada item luput dalam 30 hari
+723	Tiada label untuk dimuat turun
+724	Tiada label untuk dipratonton
+725	Tiada label untuk dicetak
+726	Tiada item stok rendah
+727	Tiada bahan ditambah. Klik "Tambah Bahan" untuk merekod penggunaan.
+728	Tiada pergerakan ditemui
+729	Tiada pemberitahuan
+730	Tiada tunggakan
+731	Tiada bayaran ditemui
+732	Tiada entri pengeluaran ditemui
+733	Tiada produk ditemui
+734	Tiada produk sepadan dengan penapis anda
+735	Tiada produk dipilih
+736	Tiada pesanan belian ditemui
+737	Tiada pesanan belian sepadan dengan penapis anda
+738	Tiada bahan mentah ditemui
+739	Belum ada resit. Bayaran yang anda rekod untuk invois dipaparkan di sini secara automatik.
+740	Tiada aktiviti terkini
+741	Tiada invois terkini
+742	Tiada keputusan
+743	Tiada data hasil
+744	Belum ada bayaran gaji
+745	Tiada butiran disimpan
+746	Tiada stok dalam kumpulan ini
+747	Tiada pemindahan ditemui
+748	Tiada tarikh akhir akan datang
+749	Tiada pengguna ditemui
+750	Tiada vendor ditemui
+751	Tiada vendor sepadan dengan carian anda
+752	Tiada gudang ditemui
+753	Tiada gudang sepadan dengan penapis anda
+754	Tidak Dipulangkan
+755	Biasa
+756	Nota
+757	Pemberitahuan dipadam
+758	Pilihan Pemberitahuan
+759	Pilihan pemberitahuan dikemas kini
+760	Tetapan pemberitahuan
+761	Pemberitahuan
+762	Perbelanjaan Pejabat
+763	OK
+764	Dalam Talian
+765	Bayaran Dalam Talian
+766	Buka menu tindakan
+767	Buka bar sisi
+768	Kuantiti Pembukaan
+769	Waktu Operasi
+770	Operasi
+771	Pilihan
+772	Penerangan pilihan
+773	Nota pilihan...
+774	Pilihan. Tambah kategori anda sendiri di halaman Kategori.
+775	Pilihan
+776	Item Pesanan
+777	Kemas Kini Pesanan
+778	Dipesan
+779	Pesanan
+780	Organisasi yang datanya anda lihat
+781	Organisasi
+782	Lain-lain
+783	Keluar
+784	Kehabisan Stok
+785	Tertunggak
+786	Tunggakan
+787	Lewat
+788	Pemulangan Lewat
+789	Gambaran keseluruhan inventori anda
+790	Sumbangan Pemilik
+791	Pembungkusan (karton, filem)
+792	Bahan Pembungkusan
+793	Halaman
+794	Dibayar
+795	Dibayar Pada
+796	Dibayar Pada *
+797	Separa
+798	Pemulangan Separa
+799	Kata Laluan
+800	Kata laluan (biarkan kosong untuk kekal)
+801	Kata laluan diperlukan untuk pengguna baharu
+802	Kata laluan mesti sekurang-kurangnya 6 aksara
+803	Kata laluan berjaya dikemas kini
+804	Bayar
+805	Bayaran #
+806	Jumlah Bayaran
+807	Tarikh Bayaran
+808	Sejarah Bayaran
+809	Bayaran Dibuat
+810	Kaedah Bayaran
+811	Kaedah Bayaran
+812	Mod Bayaran
+813	Nombor Bayaran
+814	Resit Bayaran
+815	Bayaran Diterima
+816	Bayaran berjaya direkodkan
+817	Peringatan Bayaran
+818	Laporan Bayaran
+819	Terma bayaran, syarat penghantaran...
+820	Bayaran
+821	Bayaran Dibuat
+822	Bayaran Diterima
+824	PDF berjaya dimuat turun
+825	Belum Selesai
+826	Cek Belum Selesai
+827	EMD Belum Selesai
+828	Invois Belum Selesai
+829	Bayaran Belum Selesai
+830	Pemulangan Belum Selesai
+831	Pemindahan Belum Selesai
+832	Dilakukan Oleh
+833	Kebenaran
+834	Kebenaran berjaya dikemas kini
+835	Wang Runcit
+836	Telefon
+837	Telefon (pilihan)
+838	Nombor Telefon
+839	Telefon:
+840	Keping
+841	Keping (PCS)
+842	Poskod
+843	Poskod
+844	Sasaran dicapai (7 hari)
+845	Kuantiti Dirancang
+846	Kuantiti Dirancang
+847	Platform
+848	Sila tambah sekurang-kurangnya satu item
+849	Sila semak ralat dalam borang
+850	Sila pilih fail .xlsx atau .csv
+851	Sila masukkan jumlah yang sah
+852	Sila masukkan alamat e-mel yang sah
+853	Sila masukkan nama penerima
+854	Sila masukkan kuantiti untuk sekurang-kurangnya satu item
+855	Sila masukkan kuantiti pemulangan
+856	Sila isi semua medan
+857	Sila isi semua medan yang diperlukan
+858	Sila pilih pelanggan
+859	Sila pilih produk
+860	Sila pilih invois
+861	PNG, JPG atau SVG, di bawah 500 KB. Dipaparkan di bar sisi dan pada invois.
+862	Tarikh PO
+863	Nombor PO
+864	PO Diterima
+865	POS / Jualan Pantas
+866	Letakkan kod bar dalam bingkai. Ia diimbas secara automatik.
+867	Menyediakan…
+868	Tekan Enter
+869	Pratonton
+870	Sebelumnya
+871	Halaman sebelumnya
+872	Dibayar Sebelum Ini
+873	Harga
+874	Harga & Stok
+875	Cetak
+876	Cetak Semua Label
+877	Cetak Label
+878	Cetak label produk
+879	Cetak Label QR
+880	Dicetak pada invois anda. Biarkan kosong untuk menyembunyikan bahagian bank.
+881	Keutamaan
+882	Proses Pemulangan
+883	Memproses...
+884	Dihasilkan
+885	Produk
+886	Produk / Saiz Botol
+887	Produk sudah ditambah
+888	Kategori Produk
+889	Produk berjaya dicipta
+890	Produk berjaya dipadam
+891	Penerangan produk (pilihan)
+892	Butiran Produk
+893	Maklumat Produk
+894	Nama Produk
+895	Jenis Produk
+896	Produk berjaya dikemas kini
+897	Pengeluaran
+898	Tarikh Pengeluaran
+899	Butiran Pengeluaran
+900	Entri Pengeluaran
+901	Entri pengeluaran berjaya dicipta
+902	Kuantiti Pengeluaran
+903	Produk
+904	produk (
+905	Profil
+906	Maklumat Profil
+907	Profil berjaya dikemas kini
+908	Untung & Rugi
+909	Belian

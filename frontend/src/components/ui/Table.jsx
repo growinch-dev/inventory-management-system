@@ -251,9 +251,10 @@ const TablePagination = ({
       <p className="text-sm text-secondary-500">
         {totalItems > 0 ? (
           <>
-            Showing <span className="font-semibold text-secondary">{startItem}</span> to{' '}
-            <span className="font-semibold text-secondary">{endItem}</span> of{' '}
-            <span className="font-semibold text-secondary">{totalItems.toLocaleString()}</span> results
+            {/* "1–20 / 135": reads the same in every language */}
+            <span className="font-semibold text-secondary">{startItem}–{endItem}</span>
+            {' / '}
+            <span className="font-semibold text-secondary">{totalItems.toLocaleString()}</span>
           </>
         ) : (
           'No results'

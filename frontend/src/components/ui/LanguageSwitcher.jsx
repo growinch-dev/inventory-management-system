@@ -42,13 +42,15 @@ const LanguageSwitcher = ({ variant = 'default' }) => {
           }`}
           aria-expanded={isOpen}
           aria-haspopup="true"
+          aria-label="Language"
+          translate="no"
         >
           <Globe size={18} />
           <span className="uppercase">{language}</span>
         </button>
 
         {isOpen && (
-          <div className="absolute right-0 mt-2 w-40 bg-white rounded-xl shadow-lg border border-secondary-100 py-1.5 animate-scale-in origin-top-right z-50">
+          <div translate="no" className="absolute right-0 mt-2 w-44 bg-white rounded-xl shadow-lg border border-secondary-100 py-1.5 animate-scale-in origin-top-right z-50">
             {availableLanguages.map((lang) => (
               <button
                 key={lang.code}

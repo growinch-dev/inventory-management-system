@@ -1,0 +1,456 @@
+0	- semua sedang digunakan. Matikan log masuk yang tidak digunakan atau minta lebih daripada GrowInch.
+1	-- Pilih Pelanggan --
+2	— membaca…
+3	(-) Kos barang dijual
+4	(-) Perbelanjaan
+5	(-) Bayaran gaji
+6	(Lalai)
+7	(Pemilik)
+8	(ditetapkan oleh GrowInch)
+9	) - Kuantiti:
+10	% potongan
+11	• Dalam stok:
+12	• Sistem Pengurusan Inventori
+13	1. Muat turun templat
+14	15 hari
+15	2. Isi dan muat naik
+16	3. Semak dan import
+17	30 hari
+18	Jumlah 6 bulan
+19	60 hari
+20	7 hari
+21	90 hari
+22	Helaian A4
+23	Nama pemegang akaun
+24	Nombor Akaun
+25	Akaun
+26	Nota Pengesahan
+27	Tindakan
+28	Aktif
+29	Log aktiviti
+30	Tambah
+31	Tambah Kategori
+32	Tambah Pelanggan
+33	Tambah Perbelanjaan
+34	Tambah Pelaburan
+35	Tambah Item
+36	Tambah banyak rekod sekali gus daripada Excel
+37	Tambah Bahan
+38	Tambah Kategori Baharu
+39	Tambah Perbelanjaan Baharu
+40	Tambah Produk Baharu
+41	Tambah Resit Baharu
+42	Tambah Pengguna Baharu
+43	Tambah Bayaran
+44	Tambah Produk
+45	Tambah produk dengan imbasan
+46	Tambah Produk
+47	Tambah produk dan pilih tetapan untuk pratonton label
+48	Tambah produk ke pesanan belian anda
+49	Tambah produk dengan kategori untuk melihat nilai stok di sini
+50	Tambah Bahan Mentah
+51	Tambah Resit
+52	Tambah peranan
+53	Tambah Bayaran Gaji
+54	Tambah Pembekal
+55	Tambah Pengguna
+56	Tambah Vendor
+57	Tambah Gudang
+58	Tambah modal atau sumbangan pemilik pertama anda
+59	Tambah pelanggan pertama anda untuk bermula
+60	Tambah vendor pertama anda untuk bermula
+61	Tambah gudang pertama anda untuk bermula
+62	Ditambah
+63	Menambah produk tidak dibenarkan untuk organisasi anda (GrowInch)
+64	Menambah produk tidak dibenarkan untuk organisasi anda. Hubungi GrowInch.
+65	Menambah produk: tidak dibenarkan
+66	Maklumat Tambahan
+67	Nota Tambahan
+68	Nota tambahan tentang pelanggan...
+69	Nota tambahan tentang vendor...
+70	Nota tambahan tentang pemindahan ini...
+71	Nota tambahan tentang gudang ini...
+72	Nota tambahan untuk pelanggan...
+73	Nota tambahan...
+74	Catatan tambahan...
+75	Alamat
+76	Alamat (jalan / kawasan)
+77	Pelarasan
+78	Pentadbir
+79	Pentadbir
+80	Pentadbir boleh mengakses semua tanpa mengira tetapan ini.
+81	Ejen / Pengedar
+82	Semua
+83	Semua Kategori
+84	Semua Kaedah
+85	Semua pemberitahuan ditanda sebagai dibaca
+86	Semua Keutamaan
+87	Semua Sebab
+88	Semua Status
+89	Semua Status
+90	Sepanjang Masa
+91	Semua Jenis
+92	Semua Vendor
+93	Semua Gudang
+94	Nilai / format dibenarkan
+95	Sudah ada akaun?
+96	Jumlah
+97	Jumlah (
+98	Jumlah dalam perkataan:
+99	Jumlah tidak mencukupi
+100	Jumlah Diterima
+101	Analisis dan pandangan
+102	Nota tentang penghantaran...
+103	Nota atau pemerhatian
+104	Guna
+105	Guna Penapis
+106	Asas Kelulusan
+107	Adakah anda pasti mahu membatalkan pesanan belian ini?
+108	Adakah anda pasti mahu memadam pelanggan ini?
+109	Adakah anda pasti mahu memadam perbelanjaan ini?
+110	Adakah anda pasti mahu memadam invois ini?
+111	Adakah anda pasti mahu memadam produk ini?
+112	Adakah anda pasti mahu memadam pesanan belian ini?
+113	Adakah anda pasti mahu memadam bahan mentah ini?
+114	Adakah anda pasti mahu memadam vendor ini?
+115	Adakah anda pasti mahu memadam gudang ini?
+116	Jejak Audit
+117	Penandatangan Diberi Kuasa
+118	Dijana automatik jika kosong
+119	Tersedia
+120	Purata Nilai Pesanan
+121	Purata setiap Entri
+122	Purata setiap Resit
+123	Kembali
+124	Beg
+125	Beg (BAG)
+126	Baki
+127	Baki Tertunggak
+128	Butiran Bank
+129	BUTIRAN BANK
+130	Nama Bank
+131	Rujukan Bank
+132	Pindahan Bank
+133	Kod bar
+134	Kod bar (Code 128)
+135	Kod bar / UPC (pilihan)
+136	Maklumat Asas
+137	MAKLUMAT ASAS
+138	Kelompok
+139	Kelompok & Penjejakan
+140	Kelompok #
+141	Nombor Kelompok
+142	Penjejakan Kelompok
+143	Penjejakan kelompok dan pengenalan produk
+144	Bil pelanggan
+145	BIL KEPADA
+146	Nombor Bil/Resit
+147	Invois yang dibilkan, tidak termasuk draf dan dibatalkan
+148	Alamat Pengebilan
+149	Petak
+150	QR & Kod bar
+151	Saiz Botol
+152	Spesifikasi Botol
+153	Botol / Praacuan
+154	Dipulangkan
+155	Kotak
+156	Kotak (BOX)
+157	Cawangan
+158	Jenama
+159	Bangunan, jalan, kawasan
+160	Peranan terbina
+161	Melalui Udara
+162	Melalui Kereta Api
+163	Melalui Jalan Raya
+164	Imbasan Kamera
+165	Batal
+166	Batal Pemindahan
+167	Dibatalkan
+168	Akaun pemilik tidak boleh dipadam
+169	Kapasiti
+170	Kapasiti:
+171	Modal
+172	Modal, sumbangan pemilik dan pinjaman ke dalam perniagaan
+173	Penutup & Tudung
+174	Kad
+175	Troli kosong
+176	Karton (CARTON)
+177	Karton
+178	Tunai
+179	Kategori
+180	Kategori
+181	Kategori berjaya dicipta
+182	Kategori berjaya dipadam
+183	Nama Kategori
+184	Kategori berjaya dikemas kini
+185	Nilai Kategori (Automatik)
+186	CGST + SGST (Dalam Negeri)
+187	Chalan
+188	Chalan berjaya ditukar kepada invois
+189	Tarikh Chalan *
+190	Butiran Chalan
+191	Maklumat Chalan
+192	No. Chalan
+193	Jenis Chalan *
+194	Tukar
+195	Tukar Logo
+196	Tukar Kata Laluan
+197	Baki wang:
+198	Perubahan berjaya disimpan
+199	Semak
+200	Bahan kimia
+201	Cek
+202	Tarikh Cek
+203	No. cek / ID UPI / ID Transaksi
+204	Nombor Cek
+205	Status Cek
+206	Bandar
+207	Bandar *
+208	Kosongkan
+209	Kosongkan semua item daripada troli?
+210	Kosongkan Troli
+211	Padam Yang Dibaca
+212	Kosongkan carian
+213	Dijelaskan
+214	Klik "Mula Kamera" untuk bermula
+215	Klik untuk memilih fail, atau seret ke sini (.xlsx atau .csv)
+216	Tutup
+217	Tutup tetingkap
+218	Tutup bar sisi
+219	Kod
+220	Jenis Kod
+221	Lajur
+222	Syarikat
+223	Alamat Syarikat
+224	E-mel Syarikat
+225	Maklumat Syarikat
+226	Logo syarikat
+227	Logo Syarikat
+228	LOGO SYARIKAT
+229	Nama syarikat
+230	Nama Syarikat
+231	Telefon Syarikat
+232	Tetapan syarikat berjaya dikemas kini
+233	Selesai
+234	Jejak audit lengkap semua perubahan inventori
+235	Selesaikan Bayaran
+236	Selesaikan Jualan
+237	Selesai
+238	Keadaan
+239	Tetapkan pilihan anda
+240	Sahkan
+241	Sahkan Penghantaran
+242	Sahkan Kata Laluan Baharu
+243	Sahkan Kata Laluan
+244	Sahkan PO
+245	Disahkan
+246	Penerima
+247	Butiran Penerima
+248	Hubungan
+249	Nama hubungan
+250	Nombor telefon
+251	Orang Dihubungi
+252	Teruskan
+253	Kawal modul yang boleh diakses setiap peranan, dan cipta peranan sendiri.
+254	Tukar kepada Invois
+255	Ditukar
+256	Korporat/Pejabat
+257	Harga Kos
+258	Nilai Kos
+259	Templat tidak dapat dicipta
+260	Lesen tidak dapat dibaca. Log masuk semula.
+261	Negara
+262	Negara Asal
+263	Negara:
+264	Kurier
+265	Krat (CRATE)
+266	Cipta
+267	Cipta chalan penghantaran baharu
+268	Cipta produk baharu dalam inventori anda
+269	Cipta pesanan belian baharu untuk perolehan
+270	Cipta Akaun
+271	Cipta Chalan Pertama
+272	Cipta Invois
+273	Cipta PO
+274	Cipta Produk
+275	Cipta Pemindahan
+276	Cipta invois pertama anda untuk melihatnya di sini
+277	Cipta pesanan belian pertama anda untuk memulakan perolehan
+278	Cipta pemindahan pertama anda untuk memindahkan inventori antara gudang
+279	Dicipta
+280	Kredit
+281	Kritikal
+282	Kata Laluan Semasa
+283	Stok Semasa
+284	Peranan tersuai
+285	Pelanggan
+286	Tindakan pelanggan
+287	Pelanggan berjaya dicipta
+288	Pelanggan berjaya dipadam
+289	Butiran Pelanggan
+290	Nama pelanggan
+291	Nama Pelanggan
+292	Nama Pelanggan *
+293	Pesanan Pelanggan
+294	Pelanggan berjaya dikemas kini
+296	Pelanggan
+297	Kerosakan
+298	Rosak
+299	Papan Pemuka
+300	Papan pemuka dimuat semula
+301	Tarikh
+302	Tarikh *
+303	Julat Tarikh
+304	Tarikh:
+305	Syif Siang
+306	hari lagi
+307	hari lewat
+308	Hari Hingga Luput
+309	Stok Mati (Tiada pergerakan dalam 90 hari)
+310	Kurangkan kuantiti
+311	Lalai
+312	Gudang Lalai
+313	Padam
+314	Padam rekod pelaburan ini?
+315	Padam resit ini? Jumlah akan ditambah semula ke baki tertunggak pelanggan.
+316	Padam bayaran gaji ini?
+317	Dipadam
+318	Dihantar
+319	Chalan Penghantaran berjaya dicipta
+320	Chalan Penghantaran berjaya dihantar
+321	Chalan Penghantaran ditanda sebagai diterima
+322	Chalan Penghantaran tidak ditemui
+323	Chalan Penghantaran berjaya dikemas kini
+324	chalan penghantaran mempunyai pemulangan lewat!
+325	Chalan Penghantaran
+326	Butiran Penghantaran
+327	Rujukan penghantaran, nombor kenderaan, dll.
+328	Gudang Penghantaran
+329	Draf Bank
+330	Demo
+331	Habis
+332	Penerangan
+333	Nyahpilih Semua
+334	Jawatan
+335	Butiran
+336	Diskaun
+337	Jenis diskaun
+338	Diskaun diberi (sudah ditolak daripada jualan)
+339	Hantar
+340	Hantar Chalan
+341	Hantar invois ini? Stok akan ditolak daripada inventori.
+342	Dihantar
+343	Pusat Pengedaran
+344	Pengedar/Pemborong
+345	Selesai
+346	Muat turun
+347	Muat turun PDF
+348	Muat turun templat
+349	Draf
+350	Nama Pemandu
+351	Telefon Pemandu
+352	Pemandu:
+353	Tarikh Akhir
+354	Tarikh Akhir:
+355	Tamat:
+356	Pendua
+357	Nombor E-Way Bill
+358	E-Way Bill:
+359	cth. business@upi
+360	cth. komisen dijanjikan, hubungan
+361	cth. Operator (pilihan)
+362	cth. Lot 14, Kawasan Perindustrian
+364	cth., BATCH-2024-001
+365	cth., WXY 1234
+366	cth., GrowInch, AquaPure
+367	cth., INV-2024-001
+368	cth., Ahmad bin Ali
+369	cth., john@example.com
+370	cth., Air Mineral - 750ml
+372	cth., KL-MAIN
+373	cth., Gudang Utama Kuala Lumpur
+374	cth., Praacuan PET 500ml
+375	cth., Bekalan percubaan, asas kelulusan, sampel...
+376	Sunting
+377	Sunting Kategori
+378	Sunting Pelanggan
+379	Sunting Chalan Penghantaran
+380	Sunting Perbelanjaan
+381	Sunting Invois
+382	Sunting Bayaran
+383	Sunting PO
+384	Sunting Produk
+385	Sunting Entri Pengeluaran
+386	Sunting Bahan Mentah
+387	Sunting Resit
+388	Sunting Pembekal
+389	Sunting Pengguna
+390	Sunting Vendor
+391	Sunting Gudang
+392	Elektrik
+393	E-mel
+394	Alamat E-mel
+395	Pekerja
+396	Nama pekerja
+397	Nama Pekerja *
+398	Pekerja, bulan dan jumlah diperlukan
+399	Hidupkan pemberitahuan pelayar
+400	Tarikh Tamat
+402	Masukkan nama pelanggan
+403	Masukkan penerangan perbelanjaan...
+404	Masukkan kata laluan
+405	Masukkan nama produk
+406	Masukkan rujukan transaksi...
+407	Masukkan nama vendor
+408	Masukkan nama vendor...
+409	Masukkan kata laluan anda
+410	Penganjur Acara
+411	Setiap baris ditambah sebagai entri baharu.
+412	Contoh
+413	Fail Excel dengan lajur yang betul (
+414	Pelanggan Sedia Ada
+415	Jangkaan Penghantaran
+416	Jangkaan Tarikh Pulang
+417	Jangkaan:
+418	Perbelanjaan ditambah
+419	Perbelanjaan dipadam
+420	Perbelanjaan dikemas kini
+421	Perbelanjaan
+422	Perbelanjaan + Gaji
+423	Luput
+424	Item Luput - Tindakan Segera Diperlukan
+425	Luput Pada
+426	Luput dalam 30 Hari
+427	Luput dalam 60 Hari
+428	Luput dalam 90 Hari
+429	Akan Luput
+430	Luput
+431	Amaran Luput
+432	Amaran Luput
+433	Tarikh Luput
+434	Laporan Luput
+435	Eksport
+436	Eksport CSV
+437	Eksport berjaya dimuat turun
+438	Pengimbas luaran menghantar secara automatik apabila menekan Enter
+439	Gagal
+440	Gagal mengosongkan pemberitahuan
+441	Gagal memadam pemberitahuan
+442	Gagal memadam produk
+443	Gagal menduakan invois
+444	Gagal menduakan pesanan belian
+445	Gagal mengeksport pergerakan
+446	Gagal mendapatkan kategori
+447	Gagal mendapatkan chalan penghantaran
+448	Gagal mendapatkan chalan penghantaran
+449	Gagal mendapatkan tunggakan
+450	Gagal mendapatkan bayaran
+451	Gagal mendapatkan bahan mentah
+452	Gagal mendapatkan pengguna
+453	Gagal menjana PDF
+454	Gagal memuatkan pelanggan
+455	Gagal memuatkan data papan pemuka
+456	Gagal memuatkan pelaburan
+457	Gagal memuatkan invois
+458	Gagal memuatkan invois
+459	Gagal memuatkan data induk

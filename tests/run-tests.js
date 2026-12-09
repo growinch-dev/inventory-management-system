@@ -80,6 +80,7 @@ const SUITES = [
   { name: 'forms-save', file: 'forms-save.test.js', title: 'Every main form filled and saved in the browser, checked in the database', seed: DEMO, prep: 'enable' },
   { name: 'sales-ui', file: 'sales-ui.test.js', title: 'Sales in the browser: invoice form, statuses, stock, reports', seed: DEMO, prep: 'enable' },
   { name: 'invoice-picker', file: 'invoice-picker.test.js', title: 'Product search shows prices (invoice, POS, challan)', seed: DEMO, prep: 'enable' },
+  { name: 'languages', file: 'languages.test.js', title: 'Language per country: menu, whole app, data untouched, back to English', seed: DEMO, prep: 'enable' },
   { name: 'countries', file: 'countries.test.js', title: 'Country per organization: India, UAE, Sri Lanka, Malaysia, Singapore' },
   { name: 'any-country', file: 'any-country.test.js', title: 'Any country, own tax rates, products without barcode' },
 ];

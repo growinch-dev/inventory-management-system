@@ -1,0 +1,440 @@
+910	Pesanan belian dibatalkan
+911	Pesanan belian disahkan
+912	Pesanan belian berjaya dicipta
+913	Pesanan belian berjaya dipadam
+914	Pesanan belian diduakan
+915	Pesanan belian berjaya dikemas kini
+916	Pesanan Belian
+917	Laporan Belian
+918	Trend Belian
+919	Belian
+920	Tujuan
+921	Pemberitahuan Tolak
+922	Kod QR
+923	Kuantiti
+924	Kuantiti Dipulangkan
+925	Kuantiti Dijual
+926	Kuantiti
+927	Kuantiti Digunakan
+928	Kuantiti dalam stok × harga jualan
+929	Kuarantin
+930	Tindakan pantas
+931	Tindakan Pantas
+932	Jualan Pantas
+933	Rak
+934	Kadar
+935	Kadar (
+936	Bahan Mentah
+937	Bahan Mentah - Botol
+938	Bahan Mentah - Penutup & Tudung
+939	Bahan Mentah - Bahan Kimia
+940	Bahan Mentah - Penapis
+941	Bahan Mentah - Label
+942	Bahan Mentah - Pembungkusan
+943	Bahan mentah berjaya ditambah
+944	Bahan mentah berjaya dipadam
+945	Bahan mentah berjaya dikemas kini
+946	Bahan Mentah
+947	Bahan Mentah Digunakan
+948	Pemberitahuan dibaca dipadam
+949	Sebab
+950	Seimbangkan Semula Inventori
+951	Tarikh Resit
+952	Resit dipadam
+953	No. Resit
+954	Nota Resit
+955	Resit direkodkan
+956	Resit dikemas kini
+957	Resit
+958	Terima
+959	Terima di Gudang *
+960	Terima pemberitahuan e-mel apabila invois dicipta atau dibayar
+961	Terima Item
+962	Kuantiti Diterima
+963	Terima Pemindahan
+964	Terima kemas kini tentang perubahan status pesanan
+965	Diterima
+966	Diterima Oleh
+967	Aktiviti Terkini
+968	Invois terkini
+969	Invois Terkini
+970	Pergerakan Terkini
+971	Pergerakan stok terkini
+972	Rekod pengeluaran harian dan penggunaan bahan
+973	Rekod Bayaran
+974	Rekod butiran pengeluaran dan penggunaan bahan
+975	Rekod gaji yang dibayar kepada pekerja
+976	Rekod bayaran gaji pekerja pertama anda
+977	Rekod
+978	Ruj:
+979	Rujukan
+980	Rujukan / ID Transaksi
+981	Butiran Rujukan
+982	Nota Rujukan
+983	Dirujuk oleh
+984	Dirujuk Oleh (Nama)
+985	Telefon Perujuk
+986	Jenis Perujuk
+987	Muat Semula
+988	Muat semula papan pemuka
+989	Dikembalikan
+990	Gudang Wilayah
+991	Daftar
+992	Ditolak
+993	Kuantiti Ditolak
+994	Kuantiti ditolak tidak boleh melebihi kuantiti dihasilkan
+995	Kadar penolakan (7 hari)
+996	Catatan
+997	Ingat saya
+998	Ingat Saya
+999	Buang
+1000	Sewa
+1001	Pesan Semula
+1002	Paras Pesanan Semula
+1003	Laporan berjaya dieksport
+1004	Laporan
+1005	Laporan & Alatan
+1006	Diminta
+1007	Wajib?
+1008	Set Semula
+1009	Mula Semula
+1010	Tambah Stok
+1011	Peruncit/Kedai
+1012	Pulangan
+1013	Tarikh Pulang
+1014	Sejarah Pemulangan
+1015	Pemulangan lewat! Tarikh pulang dijangka ialah
+1016	Kuantiti Pulangan
+1017	Status Pemulangan
+1018	Boleh Dipulangkan
+1019	Dipulangkan
+1020	Pusat Pemulangan
+1021	Hasil
+1022	Data hasil akan dipaparkan sebaik sahaja anda mencipta invois
+1024	Peranan
+1025	Peranan dicipta
+1026	Peranan dipadam
+1027	Peranan & Akses
+1028	Peranan & Akses Modul
+1029	Gulung (ROLL)
+1030	Gulung
+1031	Laluan
+1032	Baris
+1033	Baris dengan
+1034	Gaji & Upah
+1035	Bulan Gaji *
+1036	Bayaran gaji direkodkan
+1037	Bayaran Gaji
+1038	Jualan
+1039	Nilai Jualan
+1040	Jualan
+1041	Jualan – 6 bulan lepas
+1042	Jualan (jumlah invois, dengan
+1043	Jualan (Invois)
+1044	Gambaran Jualan
+1045	Laporan Jualan
+1046	Trend Jualan
+1047	Sampel
+1048	Pemulangan Sampel
+1049	Sampel & Percubaan
+1050	Simpan
+1051	Simpan & Hantar
+1052	Simpan Akses
+1053	Simpan sebagai Draf
+1054	Simpan Perubahan
+1055	Simpan Kebenaran
+1056	Simpan Pilihan
+1057	Simpan Entri Pengeluaran
+1058	Menyimpan...
+1059	Imbas
+1060	Imbas Kod Bar
+1061	Imbas Kod Bar / QR
+1062	Imbas atau masukkan kod bar...
+1063	Imbas atau masukkan kod bar/SKU...
+1064	Imbas atau cari produk untuk ditambah
+1065	Imbas QR
+1066	Imbas kod QR ini untuk melihat butiran produk atau mengemas kini stok.
+1067	Cari
+1068	Cari dan tambah produk untuk menjana label
+1069	Cari dan tambah produk menggunakan kotak carian di atas
+1070	Cari dan tambah produk...
+1071	Cari mengikut nombor chalan, penerima...
+1072	Cari mengikut nombor invois atau pelanggan...
+1073	Cari mengikut nombor invois, pelanggan...
+1074	Cari mengikut nama atau telefon...
+1075	Cari mengikut nama atau SKU...
+1076	Cari mengikut nombor bayaran, rujukan...
+1077	Cari mengikut nombor PO, vendor...
+1078	Cari mengikut produk...
+1079	Cari kategori...
+1080	Cari pelanggan mengikut nama, e-mel atau telefon...
+1081	Cari pelanggan...
+1082	Cari perbelanjaan...
+1083	Cari produk atau imbas kod QR untuk menambah item
+1084	Cari Invois
+1085	Cari invois mengikut nombor...
+1086	Cari produk mengikut nama atau SKU...
+1087	Cari produk mengikut nama, SKU...
+1088	Cari produk untuk ditambah
+1089	Cari produk, invois...
+1090	Cari produk...
+1091	Cari bahan mentah...
+1092	Cari resit...
+1093	Cari pengguna...
+1094	Cari vendor mengikut nama, e-mel atau telefon...
+1095	Cari gudang...
+1096	Keselamatan
+1097	Pilih
+1098	Pilih Semua
+1099	Pilih Kelompok
+1100	Pilih Kamera
+1101	Pilih Kategori
+1102	Pilih Pelanggan
+1103	Pilih gudang destinasi
+1104	Pilih Pelanggan Sedia Ada
+1105	Pilih bahan
+1106	Pilih atau tambah peranan untuk menetapkan akses modulnya.
+1107	Pilih produk
+1108	Pilih gudang sumber
+1109	Pilih Kadar Cukai
+1110	Pilih jenis
+1111	Pilih Unit
+1112	Pilih vendor
+1113	Pilih Vendor (pilihan)
+1114	Pilih gudang
+1115	Pilih Gudang
+1116	Pilih item menu yang boleh diakses pengguna ini. Pengguna hanya melihat item yang dipilih dalam menu mereka.
+1117	Pilih...
+1118	Produk Dipilih
+1119	Dipilih:
+1120	Dihantar
+1121	Set (SET)
+1122	Tetapan
+1123	Rak
+1124	Syif
+1125	Hantar Pemindahan
+1126	Dihantar
+1127	Alamat Penghantaran
+1128	Penghantaran:
+1129	Tunjukkan kata laluan
+1130	Tunjukkan Harga
+1131	Tunjukkan Nama Produk
+1132	Tunjukkan SKU
+1133	Menunjukkan
+1134	Navigasi bar sisi
+1135	Log Masuk
+1136	Log keluar
+1137	Butiran saiz untuk botol air
+1138	Unit Saiz
+1140	Kod SKU
+1142	Kecil
+1143	Sesuatu tidak kena. Sila cuba lagi.
+1144	Gudang sumber dan destinasi mesti berbeza
+1145	Kakitangan
+1146	Mula Kamera
+1147	Tarikh Mula
+1148	Negeri
+1149	Negeri *
+1150	Status
+1151	Stok
+1152	Stok & Harga
+1153	Pelarasan stok perlu dibuat melalui pergerakan
+1154	Amaran Stok
+1155	Stok Masuk
+1156	Pergerakan Stok
+1157	Pergerakan stok akan dipaparkan di sini apabila inventori berubah
+1158	Pergerakan stok akan dipaparkan di sini apabila anda menambah atau mengeluarkan inventori
+1159	Stok Keluar
+1160	Status Stok
+1161	Nilai Stok
+1162	Nilai stok mengikut kategori
+1163	Stok:
+1164	Henti
+1165	Alamat jalan
+1166	Alamat Jalan
+1167	Sub-organisasi
+1168	Hantar
+1169	Jumlah Kecil
+1170	Mencukupi
+1171	Stok Mencukupi
+1172	Ringkasan
+1173	Pembekal
+1174	Nama Pembekal
+1175	Pembekal
+1176	Leret ke tepi untuk lebih banyak lajur
+1177	Tukar antara syarikat utama anda dan sub-organisasi
+1178	Sistem
+1179	Cukai
+1180	Cukai (
+1181	Cukai %
+1182	MAKLUMAT CUKAI
+1183	INVOIS CUKAI
+1184	Kadar Cukai
+1185	Kadar Cukai (%)
+1186	Jenis Cukai
+1187	Cukai:
+1188	Jumlah TDS
+1189	TDS Dipotong
+1190	Tarikh Akhir Tender
+1191	EMD Tender
+1192	Laporan Tender
+1193	Tender
+1194	Tender mengikut Status
+1195	Terma & Syarat
+1196	Tema
+1197	Ini ialah invois yang dijana oleh komputer.
+1198	Bulan Ini
+1199	Suku Ini
+1200	Minggu Ini
+1201	Ini akan mencipta invois baharu daripada chalan penghantaran ini. Item dan butiran penerima akan disalin ke invois.
+1202	Tahun Ini
+1203	Garis Masa
+1204	Ke
+1205	Untuk dikutip (belum terima)
+1206	Gudang Destinasi
+1207	Gudang Destinasi *
+1208	Ke: Semua Gudang
+1209	Hari Ini
+1210	Pelanggan Teratas
+1211	Produk Teratas
+1212	Pembekal Teratas
+1213	Pengguna Teratas (30 Hari Lepas)
+1214	Jumlah
+1215	Jumlah Keseluruhan
+1216	Jumlah Entri
+1217	Jumlah Perbelanjaan
+1218	Jumlah Dilaburkan
+1219	Jumlah Invois
+1220	Jumlah Item
+1221	Jumlah item untuk diterima:
+1222	Jumlah Bahan
+1223	Jumlah Pergerakan
+1224	Jumlah Pesanan
+1225	Jumlah Dibayar
+1226	Jumlah Dihasilkan
+1227	Jumlah Produk
+1228	Jumlah Belian
+1229	Jumlah Kuantiti
+1230	Jumlah Resit
+1231	Jumlah Jualan
+1232	Jumlah Dibelanjakan
+1233	Jumlah Cukai
+1234	Jumlah Nilai
+1235	Jumlah Nilai:
+1236	Jumlah:
+1237	Jejak semua perbelanjaan dan kos perniagaan
+1238	Jejak semua resit bayaran pelanggan
+1239	Jejak dan urus semua bayaran
+1240	Jejak dan urus kutipan bayaran
+1241	Jejak kelompok produk dan tarikh luput
+1242	ID Transaksi
+1243	ID Transaksi / No. Cek
+1244	Rujukan Transaksi
+1245	Pemindahan
+1246	Pemindahan #
+1247	Pemindahan dibatalkan
+1248	Tarikh Pemindahan
+1249	Pemindahan berjaya diterima
+1250	Permintaan pemindahan berjaya dicipta
+1251	Pemindahan berjaya dihantar
+1252	Pemindahan
+1253	Pengangkutan & Bahan Api
+1254	Butiran Pengangkutan
+1255	Mod Pengangkutan
+1256	Nama Pengangkut
+1257	Pengangkut:
+1258	Cuba istilah carian lain
+1259	Cuba ubah carian atau penapis anda
+1260	Cuba penapis lain
+1261	Cuba istilah carian atau penapis lain
+1262	No. transaksi / cek (pilihan)
+1263	Jenis
+1264	Jenis *
+1265	Unit
+1266	Unit Ukuran
+1267	Harga Seunit
+1268	Tidak Diketahui
+1269	Produk Tidak Diketahui
+1270	Belum Dibaca
+1271	Tarikh Akhir Akan Datang
+1272	Kemas Kini
+1273	Kemas kini butiran chalan
+1274	Kemas Kini Pelanggan
+1275	Kemas Kini Perbelanjaan
+1276	Kemas kini butiran invois
+1277	Kemas Kini Kata Laluan
+1278	Kemas Kini Produk
+1279	Kemas kini maklumat produk
+1280	Kemas Kini Pengeluaran
+1281	Kemas Kini Resit
+1282	Kemas Kini Vendor
+1283	Dikemas kini
+1284	Mengemas kini...
+1286	ID UPI
+1287	Muat Naik Logo
+1288	Segera
+1289	Gunakan pengimbas kod bar luaran atau masukkan SKU/kod bar produk secara manual.
+1290	Kapasiti Digunakan
+1291	Pengguna
+1292	Pengguna berjaya dicipta
+1293	Pengguna berjaya dipadam
+1294	Pengurusan Pengguna
+1295	Pengguna berjaya dikemas kini
+1296	Pengguna
+1297	Nilai
+1298	Nilai mengikut Kategori
+1299	No. Kenderaan:
+1300	Nombor Kenderaan
+1301	Vendor
+1302	Vendor *
+1303	Tindakan vendor
+1304	Vendor berjaya ditambah
+1305	Vendor berjaya dipadam
+1306	Maklumat Vendor
+1307	Nama Vendor *
+1308	Vendor berjaya dikemas kini
+1310	Vendor/Penerima Bayaran
+1311	Vendor
+1312	Lihat
+1313	Lihat Semua
+1314	Lihat semua pemberitahuan
+1315	Lihat dan urus amaran anda
+1316	Lihat Butiran
+1317	Lihat Butiran →
+1318	Lihat Invois
+1319	Lihat pergerakan
+1320	Lihat pemberitahuan
+1321	Melihat
+1322	Pelanggan Walk-in
+1323	Gudang
+1324	Kod Gudang *
+1325	Gudang berjaya dicipta
+1326	Gudang berjaya dipadam
+1327	Nama Gudang
+1328	Nama Gudang *
+1329	Gudang berjaya dikemas kini
+1331	Gudang
+1332	Gudang & Pemindahan
+1333	Amaran
+1334	Tutup Hari Bekerja
+1335	Buka Hari Bekerja
+1336	Tutup Hujung Minggu
+1337	Buka Hujung Minggu
+1338	Selamat Kembali
+1339	Selamat kembali!
+1340	Siapa yang melabur
+1341	Siapa yang merujuk / membawa pelanggan ini (pilihan)
+1342	Kadar Menang
+1343	dengan nilai wajib yang tiada
+1344	Nilai Dimenangi
+1345	Kerja Dalam Proses
+1347	Ya
+1348	Anda tidak dibenarkan melakukan tindakan ini
+1349	Anda belum mempunyai pemberitahuan
+1350	Anda tiada pemberitahuan belum dibaca
+1352	Syarikat Anda
+1353	Lesen GrowInch anda tamat pada
+1354	Zon
+1355	Pilih satu pilihan
+1356	Barang siap
+1357	Bahan mentah

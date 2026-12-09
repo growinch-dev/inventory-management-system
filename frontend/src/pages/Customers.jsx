@@ -332,9 +332,9 @@ const Customers = () => {
           {pagination.totalPages > 1 && (
             <div className="flex items-center justify-between bg-white rounded-xl border border-secondary-200 px-4 py-3">
               <p className="text-sm text-secondary-500">
-                Showing <span className="font-medium text-secondary">{(pagination.page - 1) * 20 + 1}</span> to{' '}
-                <span className="font-medium text-secondary">{Math.min(pagination.page * 20, pagination.total)}</span> of{' '}
-                <span className="font-medium text-secondary">{pagination.total}</span> customers
+                <span className="font-medium text-secondary">{(pagination.page - 1) * 20 + 1}–{Math.min(pagination.page * 20, pagination.total)}</span>
+                {' / '}
+                <span className="font-medium text-secondary">{pagination.total}</span>
               </p>
               <div className="flex items-center gap-2">
                 <Button
