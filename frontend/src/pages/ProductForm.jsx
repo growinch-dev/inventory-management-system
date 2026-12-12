@@ -5,6 +5,7 @@ import { hasModule } from '../utils/modules';
 import { Save, Printer } from 'lucide-react';
 import { productsAPI, warehousesAPI, categoriesAPI } from '../services/api';
 import toast from 'react-hot-toast';
+import { validateProductForm } from '../utils/validation';
 import {
   PageHeader,
   Card,
@@ -27,6 +28,8 @@ const ProductForm = () => {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [warehouses, setWarehouses] = useState([]);
+  const [validationErrors, setValidationErrors] = useState({});
+  const [validationWarnings, setValidationWarnings] = useState({});
   // This organization's own categories (Categories page). A product may have none.
   const [categoryOptions, setCategoryOptions] = useState([]);
   const [formData, setFormData] = useState({
@@ -112,6 +115,23 @@ const ProductForm = () => {
       return;
     }
 
+    // Validate form
+    const validation = validateProductForm(formData);
+    setValidationErrors(validation.errors);
+    setValidationWarnings(validation.warnings);
+
+    if (!validation.isValid) {
+      const firstError = Object.values(validation.errors)[0];
+      toast.error(firstError);
+      return;
+    }
+
+    // Show warning but allow submission
+    if (Object.keys(validation.warnings).length > 0) {
+      const firstWarning = Object.values(validation.warnings)[0];
+      toast(firstWarning, { icon: '\u26a0\ufe0f', duration: 4000 });
+    }
+
     try {
       setSaving(true);
       const data = {
@@ -135,6 +155,17 @@ const ProductForm = () => {
       toast.error(error.response?.data?.message || 'Failed to save product');
     } finally {
       setSaving(false);
+    }
+  };
+
+  // Clear validation when field changes
+  const handleFieldChange = (field, value) => {
+    setFormData({ ...formData, [field]: value });
+    if (validationErrors[field]) {
+      setValidationErrors({ ...validationErrors, [field]: undefined });
+    }
+    if (validationWarnings[field]) {
+      setValidationWarnings({ ...validationWarnings, [field]: undefined });
     }
   };
 
@@ -282,22 +313,28 @@ const ProductForm = () => {
           </Card.Header>
           <Card.Content>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-4">
-              <Input
-                label={`Unit Price (${cur()})`}
-                type="number"
-                value={formData.unitPrice}
-                onChange={(e) => setFormData({ ...formData, unitPrice: e.target.value })}
-                placeholder="0.00"
-                min="0"
-                step="0.01"
-                required
-              />
+              <div>
+                <Input
+                  label={`Unit Price (${cur()})`}
+                  type="number"
+                  value={formData.unitPrice}
+                  onChange={(e) => handleFieldChange('unitPrice', e.target.value)}
+                  placeholder="0.00"
+                  min="0"
+                  step="0.01"
+                  required
+                  className={validationWarnings.unitPrice ? 'border-warning' : ''}
+                />
+                {validationWarnings.unitPrice && (
+                  <p className="mt-1 text-sm text-warning">{validationWarnings.unitPrice}</p>
+                )}
+              </div>
 
               <Input
                 label={`Cost Price (${cur()})`}
                 type="number"
                 value={formData.costPrice}
-                onChange={(e) => setFormData({ ...formData, costPrice: e.target.value })}
+                onChange={(e) => handleFieldChange('costPrice', e.target.value)}
                 placeholder="0.00"
                 min="0"
                 step="0.01"
@@ -373,20 +410,32 @@ const ProductForm = () => {
               />
               )}
 
-              <Input
-                label="Manufacturing Date"
-                type="date"
-                value={formData.manufacturingDate}
-                onChange={(e) => setFormData({ ...formData, manufacturingDate: e.target.value })}
-              />
+              <div>
+                <Input
+                  label="Manufacturing Date"
+                  type="date"
+                  value={formData.manufacturingDate}
+                  onChange={(e) => handleFieldChange('manufacturingDate', e.target.value)}
+                  className={validationErrors.manufacturingDate ? 'input-error' : ''}
+                />
+                {validationErrors.manufacturingDate && (
+                  <p className="mt-1 text-sm text-danger">{validationErrors.manufacturingDate}</p>
+                )}
+              </div>
 
-              <Input
-                label="Expiry Date"
-                type="date"
-                value={formData.expiryDate}
-                onChange={(e) => setFormData({ ...formData, expiryDate: e.target.value })}
-                helperText="Best before date"
-              />
+              <div>
+                <Input
+                  label="Expiry Date"
+                  type="date"
+                  value={formData.expiryDate}
+                  onChange={(e) => handleFieldChange('expiryDate', e.target.value)}
+                  helperText={!validationErrors.expiryDate ? "Best before date" : undefined}
+                  className={validationErrors.expiryDate ? 'input-error' : ''}
+                />
+                {validationErrors.expiryDate && (
+                  <p className="mt-1 text-sm text-danger">{validationErrors.expiryDate}</p>
+                )}
+              </div>
             </div>
           </Card.Content>
         </Card>

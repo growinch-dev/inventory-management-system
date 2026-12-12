@@ -124,3 +124,33 @@ exports.authorize = (...roles) => {
     next();
   };
 };
+
+/**
+ * Middleware to ensure the user has an organization assigned.
+ * Use this on routes that require a tenant (most data operations).
+ * Returns a clear 403 instead of letting validation fail with cryptic errors.
+ */
+exports.requireTenant = (req, res, next) => {
+  // Super admin may not have a tenant (unless viewing one)
+  if (req.user.role === 'super_admin') {
+    if (!req.user.tenant) {
+      return res.status(403).json({
+        success: false,
+        code: 'NO_ORGANIZATION',
+        message: 'Please select an organization to view from the Platform menu.',
+      });
+    }
+    return next();
+  }
+
+  // Regular users must have a tenant
+  if (!req.user.tenant) {
+    return res.status(403).json({
+      success: false,
+      code: 'NO_ORGANIZATION',
+      message: 'Your account is not associated with an organization. Please contact your administrator.',
+    });
+  }
+
+  next();
+};

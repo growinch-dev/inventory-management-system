@@ -125,7 +125,7 @@ const useAuthStore = create(
       partialize: (state) => ({
         user: state.user,
         tenant: state.tenant,
-        token: state.token,
+        // token is stored directly in localStorage (not in auth-storage) for API interceptor
         isAuthenticated: state.isAuthenticated,
       }),
     }

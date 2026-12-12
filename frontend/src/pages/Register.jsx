@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Package, Eye, EyeOff, User, Mail, Lock, Check, X, AlertCircle, Building2 } from 'lucide-react';
+import { Eye, EyeOff, User, Mail, Lock, Check, X, AlertCircle, Building2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import useAuthStore from '../store/authStore';
 import { Button, Card } from '../components/ui';
+import growinchLogo from '../assets/growinch-logo.png';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -110,9 +111,7 @@ const Register = () => {
       <div className={`w-full max-w-md transition-all duration-500 ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
         {/* Logo & Header */}
         <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-gradient-to-br from-primary to-primary-700 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-primary/30 transition-transform hover:scale-105 duration-300">
-            <Package className="w-9 h-9 text-white" />
-          </div>
+          <img src={growinchLogo} alt="GrowInch" className="h-14 mx-auto mb-5 object-contain" />
           <h1 className="text-2xl sm:text-3xl font-heading font-bold text-secondary">
             Create Account
           </h1>

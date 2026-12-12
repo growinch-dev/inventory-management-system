@@ -399,8 +399,8 @@ const Receipts = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-primary-900">Payment Receipts</h1>
-          <p className="text-sm text-primary-600 mt-1">Track all customer payment receipts</p>
+          <h1 className="text-2xl font-bold text-secondary">Payment Receipts</h1>
+          <p className="text-secondary-500 mt-1">Track all customer payment receipts</p>
         </div>
         <Button onClick={handleAddReceipt} className="flex items-center gap-2">
           <Plus className="w-4 h-4" />

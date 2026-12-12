@@ -12,10 +12,11 @@ const {
   getLowStockProducts,
   getStockMovements,
 } = require('../controllers/productController');
-const { protect, authorize } = require('../middleware/auth');
+const { protect, authorize, requireTenant } = require('../middleware/auth');
 const { checkLimit } = require('../middleware/limitEnforcement');
 
 router.use(protect);
+router.use(requireTenant);
 
 router.get('/low-stock', getLowStockProducts);
 router.get('/sku/:sku', getProductBySku);

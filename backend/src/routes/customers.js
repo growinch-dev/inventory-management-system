@@ -7,9 +7,10 @@ const {
   updateCustomer,
   deleteCustomer,
 } = require('../controllers/customerController');
-const { protect, authorize } = require('../middleware/auth');
+const { protect, authorize, requireTenant } = require('../middleware/auth');
 
 router.use(protect);
+router.use(requireTenant);
 
 router.route('/')
   .get(getCustomers)

@@ -294,11 +294,20 @@ const POS = () => {
   };
 
   return (
-    <div className="flex flex-col lg:flex-row gap-4 lg:h-[calc(100vh-11rem)] lg:min-h-[420px]">
+    <div className="space-y-4">
+      {/* Page Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-secondary">Quick Sale / POS</h1>
+          <p className="text-secondary-500">Fast checkout for walk-in customers</p>
+        </div>
+      </div>
+
+      <div className="flex flex-col lg:flex-row gap-4 lg:h-[calc(100vh-14rem)] lg:min-h-[420px]">
       {/* Left Panel - Products */}
       <div className="flex-1 min-w-0 min-h-[420px] flex flex-col bg-white rounded-xl border border-secondary-200 overflow-hidden">
         {/* Search Header */}
-        <div className="p-4 border-b border-secondary-100 space-y-3">
+        <div className="p-4 border-b border-secondary-100 space-y-3 overflow-visible">
           <div className="flex gap-2">
             <div className="flex-1 relative">
               <Input
@@ -311,7 +320,7 @@ const POS = () => {
                 onFocus={() => setShowProductDropdown(true)}
                 // close when clicking elsewhere (delay lets a click on a list item register first)
                 onBlur={() => setTimeout(() => setShowProductDropdown(false), 200)}
-                placeholder="Search products by name or SKU..."
+                placeholder="Search products..."
                 icon={Search}
               />
               {showProductDropdown && productSearch && (
@@ -369,7 +378,7 @@ const POS = () => {
           </div>
 
           {/* Barcode Input */}
-          <div className="flex gap-2 items-center">
+          <div className="flex gap-2 items-center px-0.5">
             <Input
               ref={barcodeInputRef}
               value={barcodeInput}
@@ -648,6 +657,7 @@ const POS = () => {
           </div>
         </div>
       </div>
+      </div>
 
       {/* Customer Selection Modal */}
       {showCustomerModal && (
@@ -669,7 +679,7 @@ const POS = () => {
             <Input
               value={customerSearch}
               onChange={(e) => setCustomerSearch(e.target.value)}
-              placeholder="Search by name or phone..."
+              placeholder="Search customers..."
               icon={Search}
               className="mb-4"
             />

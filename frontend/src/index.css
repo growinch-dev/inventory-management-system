@@ -671,3 +671,28 @@
     @apply shadow-none border border-gray-300;
   }
 }
+
+/* ============================================
+   CHROME AUTOFILL DETECTION
+   Used to trigger React state updates when Chrome
+   autofills form fields (which doesn't fire onChange)
+   ============================================ */
+@keyframes onAutoFillStart {
+  from { /* empty */ }
+  to { /* empty */ }
+}
+
+@keyframes onAutoFillCancel {
+  from { /* empty */ }
+  to { /* empty */ }
+}
+
+input:-webkit-autofill {
+  animation-name: onAutoFillStart;
+  animation-duration: 0.001s;
+}
+
+input:not(:-webkit-autofill) {
+  animation-name: onAutoFillCancel;
+  animation-duration: 0.001s;
+}

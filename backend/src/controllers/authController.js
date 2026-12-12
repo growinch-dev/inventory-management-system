@@ -216,6 +216,53 @@ exports.updateDetails = async (req, res, next) => {
   }
 };
 
+// @desc    Forgot password - sends reset email
+// @route   POST /api/auth/forgot-password
+exports.forgotPassword = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide an email address',
+      });
+    }
+
+    const user = await User.findOne({ email: email.toLowerCase().trim() });
+
+    // Always return success to prevent email enumeration attacks
+    // In production, you would send an actual email here
+    if (user) {
+      // Generate reset token (crypto.randomBytes) and save to user
+      const crypto = require('crypto');
+      const resetToken = crypto.randomBytes(32).toString('hex');
+
+      // Hash token and set to resetPasswordToken field
+      user.resetPasswordToken = crypto.createHash('sha256').update(resetToken).digest('hex');
+      user.resetPasswordExpire = Date.now() + 60 * 60 * 1000; // 1 hour
+      await user.save();
+
+      // TODO: Send email with reset link
+      // For now, log the token (remove in production)
+      if (process.env.NODE_ENV !== 'production') {
+        console.log(`Password reset token for ${email}: ${resetToken}`);
+      }
+
+      // In production, integrate with nodemailer:
+      // const resetUrl = `${process.env.PUBLIC_APP_URL}/reset-password/${resetToken}`;
+      // await sendEmail({ to: user.email, subject: 'Password Reset', html: `...` });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'If an account exists with this email, you will receive password reset instructions.',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // @desc    Update password
 // @route   PUT /api/auth/updatepassword
 exports.updatePassword = async (req, res, next) => {

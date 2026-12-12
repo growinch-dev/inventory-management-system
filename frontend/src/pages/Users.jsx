@@ -271,8 +271,8 @@ const Users = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-primary-900">User Management</h1>
-          <p className="text-sm text-primary-600 mt-1">Manage users and their menu access permissions</p>
+          <h1 className="text-2xl font-bold text-secondary">User Management</h1>
+          <p className="text-secondary-500 mt-1">Manage users and their menu access permissions</p>
           {userLimit > 0 && (
             <p className={`text-sm mt-1 font-medium ${loginsFull ? 'text-danger' : 'text-secondary-600'}`}>
               Logins used: {activeLogins} of {userLimit}
@@ -310,97 +310,165 @@ const Users = () => {
               <p className="text-secondary-500">No users found</p>
             </div>
           ) : (
-            <ScrollX>
-              <table className="w-full min-w-[720px] divide-y divide-secondary-200">
-                <thead className="bg-secondary-50">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-secondary-500 uppercase tracking-wider">
-                      Name
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-secondary-500 uppercase tracking-wider">
-                      Email
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-secondary-500 uppercase tracking-wider">
-                      Role
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-secondary-500 uppercase tracking-wider">
-                      Permissions
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-secondary-500 uppercase tracking-wider">
-                      Status
-                    </th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-secondary-500 uppercase tracking-wider">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-secondary-200">
-                  {filteredUsers.map((user) => (
-                    <tr key={user._id} className="hover:bg-secondary-50">
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm font-medium text-primary-900">
+            <>
+              {/* Mobile Card View */}
+              <div className="md:hidden space-y-3">
+                {filteredUsers.map((user) => (
+                  <div key={user._id} className="border border-secondary-200 rounded-lg p-4">
+                    <div className="flex items-start justify-between mb-3">
+                      <div>
+                        <div className="font-medium text-secondary">
                           {user.name}
                           {user.isOwner && (
                             <span className="ml-2 text-xs text-secondary-500">(Owner)</span>
                           )}
                         </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-secondary-600">{user.email}</div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800 capitalize">
+                        <div className="text-sm text-secondary-500">{user.email}</div>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 text-xs font-semibold rounded-full ${
+                          user.isActive
+                            ? 'bg-green-100 text-green-800'
+                            : 'bg-red-100 text-red-800'
+                        }`}
+                      >
+                        {user.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-800 capitalize">
                           {user.role?.replace('_', ' ')}
                         </span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-secondary-600">
-                          {user.permissions?.length || 0} menu items
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span
-                          className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                            user.isActive
-                              ? 'bg-green-100 text-green-800'
-                              : 'bg-red-100 text-red-800'
-                          }`}
-                        >
-                          {user.isActive ? 'Active' : 'Inactive'}
+                        <span className="text-xs text-secondary-500">
+                          {user.permissions?.length || 0} permissions
                         </span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                        <div className="flex justify-end gap-2">
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <button
+                          onClick={() => handleManagePermissions(user)}
+                          className="text-purple-600 hover:text-purple-900 p-1"
+                          title="Manage Permissions"
+                        >
+                          <Shield className="w-5 h-5" />
+                        </button>
+                        <button
+                          onClick={() => handleEdit(user)}
+                          className="text-primary-600 hover:text-primary-900 p-1"
+                          title="Edit"
+                        >
+                          <Edit2 className="w-5 h-5" />
+                        </button>
+                        {!user.isOwner && (
                           <button
-                            onClick={() => handleManagePermissions(user)}
-                            className="text-purple-600 hover:text-purple-900"
-                            title="Manage Permissions"
+                            onClick={() => handleDelete(user)}
+                            className="text-red-600 hover:text-red-900 p-1"
+                            title="Delete"
                           >
-                            <Shield className="w-4 h-4" />
+                            <Trash2 className="w-5 h-5" />
                           </button>
-                          <button
-                            onClick={() => handleEdit(user)}
-                            className="text-primary-600 hover:text-primary-900"
-                            title="Edit"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </button>
-                          {!user.isOwner && (
-                            <button
-                              onClick={() => handleDelete(user)}
-                              className="text-red-600 hover:text-red-900"
-                              title="Delete"
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden md:block">
+                <ScrollX>
+                  <table className="w-full min-w-[720px] divide-y divide-secondary-200">
+                    <thead className="bg-secondary-50">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-secondary-500 uppercase tracking-wider">
+                          Name
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-secondary-500 uppercase tracking-wider">
+                          Email
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-secondary-500 uppercase tracking-wider">
+                          Role
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-secondary-500 uppercase tracking-wider">
+                          Permissions
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-secondary-500 uppercase tracking-wider">
+                          Status
+                        </th>
+                        <th className="px-6 py-3 text-right text-xs font-medium text-secondary-500 uppercase tracking-wider">
+                          Actions
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-secondary-200">
+                      {filteredUsers.map((user) => (
+                        <tr key={user._id} className="hover:bg-secondary-50">
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="text-sm font-medium text-secondary">
+                              {user.name}
+                              {user.isOwner && (
+                                <span className="ml-2 text-xs text-secondary-500">(Owner)</span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="text-sm text-secondary-600">{user.email}</div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800 capitalize">
+                              {user.role?.replace('_', ' ')}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="text-sm text-secondary-600">
+                              {user.permissions?.length || 0} menu items
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span
+                              className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                                user.isActive
+                                  ? 'bg-green-100 text-green-800'
+                                  : 'bg-red-100 text-red-800'
+                              }`}
                             >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </ScrollX>
+                              {user.isActive ? 'Active' : 'Inactive'}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <div className="flex justify-end gap-2">
+                              <button
+                                onClick={() => handleManagePermissions(user)}
+                                className="text-purple-600 hover:text-purple-900"
+                                title="Manage Permissions"
+                              >
+                                <Shield className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => handleEdit(user)}
+                                className="text-primary-600 hover:text-primary-900"
+                                title="Edit"
+                              >
+                                <Edit2 className="w-4 h-4" />
+                              </button>
+                              {!user.isOwner && (
+                                <button
+                                  onClick={() => handleDelete(user)}
+                                  className="text-red-600 hover:text-red-900"
+                                  title="Delete"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </ScrollX>
+              </div>
+            </>
           )}
         </Card.Content>
       </Card>

@@ -224,7 +224,7 @@ const DeliveryChallans = () => {
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1">
             <Input
-              placeholder="Search by challan number, consignee..."
+              placeholder="Search challans..."
               value={filters.search}
               onChange={(e) => handleFilterChange('search', e.target.value)}
               icon={Search}

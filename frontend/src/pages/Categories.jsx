@@ -146,8 +146,8 @@ const Categories = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-primary-900">Product Categories</h1>
-          <p className="text-sm text-primary-600 mt-1">Manage product categories for your inventory</p>
+          <h1 className="text-2xl font-bold text-secondary">Product Categories</h1>
+          <p className="text-secondary-500 mt-1">Manage product categories for your inventory</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <ImportButton module="categories" onImported={fetchCategories} />

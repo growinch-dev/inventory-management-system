@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { customersAPI } from '../services/api';
 import toast from 'react-hot-toast';
+import useModal from '../hooks/useModal';
+import { validateCustomerForm } from '../utils/validation';
 import {
   PageHeader,
   Card,
@@ -59,6 +61,16 @@ const Vendors = () => {
     fetchVendors();
   }, [pagination.page]);
 
+  // Debounced search - filter as you type after 400ms delay
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (search !== undefined) {
+        fetchVendors();
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   // Close menu when clicking outside
   useEffect(() => {
     const handleClickOutside = () => setActiveMenu(null);
@@ -88,11 +100,6 @@ const Vendors = () => {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    fetchVendors();
   };
 
   const openModal = (vendor = null) => {
@@ -132,8 +139,19 @@ const Vendors = () => {
     setEditingVendor(null);
   };
 
+  // Modal behavior (Escape key, backdrop click)
+  const { handleBackdropClick } = useModal(showModal, closeModal);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    // Validate form
+    const validation = validateCustomerForm(formData);
+    if (!validation.isValid) {
+      const firstError = Object.values(validation.errors)[0];
+      toast.error(firstError);
+      return;
+    }
 
     try {
       setSaving(true);
@@ -181,21 +199,16 @@ const Vendors = () => {
 
       {/* Search */}
       <Card padding="md">
-        <form onSubmit={handleSearchSubmit} className="flex gap-4">
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-secondary-400 pointer-events-none" size={18} />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search vendors by name, email, or phone..."
-              className="input pl-11"
-            />
-          </div>
-          <Button type="submit" variant="secondary">
-            Search
-          </Button>
-        </form>
+        <div className="relative">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-secondary-400 pointer-events-none" size={18} />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search vendors by name, email, or phone..."
+            className="input pl-11"
+          />
+        </div>
       </Card>
 
       {/* Vendors Grid */}
@@ -352,7 +365,12 @@ const Vendors = () => {
 
       {/* Add/Edit Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-modal p-4 animate-fade-in" role="dialog" aria-modal="true">
+        <div
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-modal p-4 animate-fade-in"
+          role="dialog"
+          aria-modal="true"
+          onClick={handleBackdropClick}
+        >
           <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl animate-scale-in">
             <div className="flex items-center justify-between p-6 border-b border-secondary-100 sticky top-0 bg-white rounded-t-2xl">
               <h2 className="text-xl font-heading font-semibold text-secondary">

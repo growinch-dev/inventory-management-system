@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   Plus,
   Search,
-  DollarSign,
+  IndianRupee,
   CreditCard,
   AlertTriangle,
   TrendingUp,
@@ -256,7 +256,7 @@ const Payments = () => {
         <Card className="p-4">
           <div className="flex items-center gap-3">
             <div className="p-2.5 bg-success-light rounded-xl">
-              <DollarSign size={20} className="text-success" />
+              <IndianRupee size={20} className="text-success" />
             </div>
             <div>
               <p className="text-sm text-secondary-500">Today</p>
@@ -343,7 +343,7 @@ const Payments = () => {
             <div className="flex flex-col md:flex-row gap-4">
               <div className="flex-1">
                 <Input
-                  placeholder="Search by payment number, reference..."
+                  placeholder="Search payments..."
                   value={filters.search}
                   onChange={(e) => handleFilterChange('search', e.target.value)}
                   icon={Search}

@@ -80,6 +80,20 @@ const Login = () => {
     setTouched(prev => ({ ...prev, [field]: true }));
   };
 
+  // Fix for Chrome autofill not triggering onChange
+  // Chrome adds an animation when autofilling, so we detect that
+  const handleAutofill = (field) => (e) => {
+    if (e.animationName === 'onAutoFillStart') {
+      // Force a check of the input value after a brief delay
+      setTimeout(() => {
+        const input = e.target;
+        if (input.value && input.value !== formData[field]) {
+          setFormData(prev => ({ ...prev, [field]: input.value }));
+        }
+      }, 100);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary-50 via-white to-accent-50/30 flex items-center justify-center p-4 sm:p-6">
       <div className={`w-full max-w-md transition-all duration-500 ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
@@ -120,6 +134,7 @@ const Login = () => {
                   value={formData.email}
                   onChange={handleInputChange('email')}
                   onBlur={handleBlur('email')}
+                  onAnimationStart={handleAutofill('email')}
                   className={`input pl-11 ${showEmailError ? 'input-error' : ''}`}
                   placeholder="you@example.com"
                   autoComplete="email"
@@ -149,6 +164,7 @@ const Login = () => {
                   value={formData.password}
                   onChange={handleInputChange('password')}
                   onBlur={handleBlur('password')}
+                  onAnimationStart={handleAutofill('password')}
                   className="input pl-11 pr-12"
                   placeholder="Enter your password"
                   autoComplete="current-password"

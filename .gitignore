@@ -45,6 +45,7 @@ release/
 *.pem
 .env.*
 !.env.example
+!.env.aws.example
 !frontend/.env.desktop
 !.env.web.example
 

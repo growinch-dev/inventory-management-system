@@ -7,10 +7,11 @@ const {
   updateCategory,
   deleteCategory,
 } = require('../controllers/categoryController');
-const { protect } = require('../middleware/auth');
+const { protect, requireTenant } = require('../middleware/auth');
 
-// All routes require authentication
+// All routes require authentication and a valid organization
 router.use(protect);
+router.use(requireTenant);
 
 router.route('/')
   .get(getCategories)

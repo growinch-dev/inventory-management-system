@@ -15,6 +15,8 @@ import { LanguageProvider } from './context/LanguageContext';
 // Pages
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import NotFound from './pages/NotFound';
 import Dashboard from './pages/Dashboard';
 import Products from './pages/Products';
 import ProductForm from './pages/ProductForm';
@@ -73,7 +75,7 @@ const PublicRoute = ({ children }) => {
 function App() {
   return (
     <LanguageProvider>
-      <Router>
+      <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         {/* Toast Notifications */}
         <Toaster
         position="top-right"
@@ -250,6 +252,16 @@ function App() {
           <Route path="admin/activity" element={<ActivityLog />} />
         </Route>
 
+        {/* Forgot Password - must be before /:slug to avoid being caught by it */}
+        <Route
+          path="/forgot-password"
+          element={
+            <PublicRoute>
+              <ForgotPassword />
+            </PublicRoute>
+          }
+        />
+
         {/* Per-customer branded login: inventory.growinch.com/<slug> */}
         <Route
           path="/:slug"
@@ -260,8 +272,8 @@ function App() {
           }
         />
 
-        {/* Catch all - redirect to dashboard */}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* Catch all - 404 page */}
+        <Route path="*" element={<NotFound />} />
       </Routes>
       </Router>
     </LanguageProvider>

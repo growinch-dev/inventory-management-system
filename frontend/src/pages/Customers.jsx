@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { customersAPI } from '../services/api';
 import toast from 'react-hot-toast';
+import { validateCustomerForm } from '../utils/validation';
+import useModal from '../hooks/useModal';
 import {
   PageHeader,
   Card,
@@ -59,10 +61,24 @@ const Customers = () => {
   };
 
   const [formData, setFormData] = useState(emptyForm);
+  const [validationErrors, setValidationErrors] = useState({});
+
+  // Modal behavior (Escape key, backdrop click)
+  const { handleBackdropClick } = useModal(showModal, closeModal);
 
   useEffect(() => {
     fetchCustomers();
   }, [pagination.page]);
+
+  // Debounced search - filter as you type after 400ms delay
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (search !== undefined) {
+        fetchCustomers();
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   // Close menu when clicking outside
   useEffect(() => {
@@ -95,11 +111,6 @@ const Customers = () => {
     }
   };
 
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    fetchCustomers();
-  };
-
   const openModal = (customer = null) => {
     if (customer) {
       setEditingCustomer(customer);
@@ -126,15 +137,36 @@ const Customers = () => {
     }
     setShowModal(true);
     setActiveMenu(null);
+    setValidationErrors({});
   };
 
   const closeModal = () => {
     setShowModal(false);
     setEditingCustomer(null);
+    setValidationErrors({});
+  };
+
+  // Clear validation error when field is edited
+  const handleFieldChange = (field, value) => {
+    setFormData({ ...formData, [field]: value });
+    if (validationErrors[field]) {
+      setValidationErrors({ ...validationErrors, [field]: undefined });
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    // Validate form
+    const validation = validateCustomerForm(formData);
+    if (!validation.isValid) {
+      setValidationErrors(validation.errors);
+      // Show first error as toast
+      const firstError = Object.values(validation.errors)[0];
+      toast.error(firstError);
+      return;
+    }
+    setValidationErrors({});
 
     try {
       setSaving(true);
@@ -185,21 +217,16 @@ const Customers = () => {
 
       {/* Search */}
       <Card padding="md">
-        <form onSubmit={handleSearchSubmit} className="flex gap-4">
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-secondary-400 pointer-events-none" size={18} />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search customers by name, email, or phone..."
-              className="input pl-11"
-            />
-          </div>
-          <Button type="submit" variant="secondary">
-            Search
-          </Button>
-        </form>
+        <div className="relative">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-secondary-400 pointer-events-none" size={18} />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search customers by name, email, or phone..."
+            className="input pl-11"
+          />
+        </div>
       </Card>
 
       {/* Customers Grid */}
@@ -366,7 +393,12 @@ const Customers = () => {
 
       {/* Add/Edit Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-modal p-4 animate-fade-in" role="dialog" aria-modal="true">
+        <div
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-modal p-4 animate-fade-in"
+          role="dialog"
+          aria-modal="true"
+          onClick={handleBackdropClick}
+        >
           <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl animate-scale-in">
             <div className="flex items-center justify-between p-6 border-b border-secondary-100 sticky top-0 bg-white rounded-t-2xl">
               <h2 className="text-xl font-heading font-semibold text-secondary">
@@ -402,10 +434,14 @@ const Customers = () => {
                     id="email"
                     type="email"
                     value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="input"
+                    onChange={(e) => handleFieldChange('email', e.target.value)}
+                    className={`input ${validationErrors.email ? 'input-error' : ''}`}
                     placeholder="customer@example.com"
+                    aria-invalid={!!validationErrors.email}
                   />
+                  {validationErrors.email && (
+                    <p className="mt-1 text-sm text-danger">{validationErrors.email}</p>
+                  )}
                 </div>
 
                 <div>
@@ -414,10 +450,14 @@ const Customers = () => {
                     id="phone"
                     type="tel"
                     value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="input"
+                    onChange={(e) => handleFieldChange('phone', e.target.value)}
+                    className={`input ${validationErrors.phone ? 'input-error' : ''}`}
                     placeholder="+91 98765 43210"
+                    aria-invalid={!!validationErrors.phone}
                   />
+                  {validationErrors.phone && (
+                    <p className="mt-1 text-sm text-danger">{validationErrors.phone}</p>
+                  )}
                 </div>
 
                 <div className="md:col-span-2">
@@ -426,11 +466,15 @@ const Customers = () => {
                     id="gstNumber"
                     type="text"
                     value={formData.gstNumber}
-                    onChange={(e) => setFormData({ ...formData, gstNumber: e.target.value.toUpperCase() })}
-                    className="input font-mono"
+                    onChange={(e) => handleFieldChange('gstNumber', e.target.value.toUpperCase())}
+                    className={`input font-mono ${validationErrors.gstNumber ? 'input-error' : ''}`}
                     placeholder="e.g., 07AABCM1234A1Z5"
                     maxLength={15}
+                    aria-invalid={!!validationErrors.gstNumber}
                   />
+                  {validationErrors.gstNumber && (
+                    <p className="mt-1 text-sm text-danger">{validationErrors.gstNumber}</p>
+                  )}
                 </div>
 
                 <div className="md:col-span-2">
@@ -475,11 +519,16 @@ const Customers = () => {
                     id="pincode"
                     type="text"
                     value={formData.pincode}
-                    onChange={(e) => setFormData({ ...formData, pincode: e.target.value })}
-                    className="input"
+                    onChange={(e) => handleFieldChange('pincode', e.target.value.replace(/\D/g, ''))}
+                    className={`input ${validationErrors.pincode ? 'input-error' : ''}`}
                     placeholder="110001"
                     maxLength={6}
+                    inputMode="numeric"
+                    aria-invalid={!!validationErrors.pincode}
                   />
+                  {validationErrors.pincode && (
+                    <p className="mt-1 text-sm text-danger">{validationErrors.pincode}</p>
+                  )}
                 </div>
 
                 {/* Referral — who brought this customer */}
@@ -506,10 +555,19 @@ const Customers = () => {
                     id="referralPhone"
                     type="tel"
                     value={formData.referral.phone}
-                    onChange={(e) => setFormData({ ...formData, referral: { ...formData.referral, phone: e.target.value } })}
-                    className="input"
+                    onChange={(e) => {
+                      setFormData({ ...formData, referral: { ...formData.referral, phone: e.target.value } });
+                      if (validationErrors.referralPhone) {
+                        setValidationErrors({ ...validationErrors, referralPhone: undefined });
+                      }
+                    }}
+                    className={`input ${validationErrors.referralPhone ? 'input-error' : ''}`}
                     placeholder="+91 98765 43210"
+                    aria-invalid={!!validationErrors.referralPhone}
                   />
+                  {validationErrors.referralPhone && (
+                    <p className="mt-1 text-sm text-danger">{validationErrors.referralPhone}</p>
+                  )}
                 </div>
 
                 <div>

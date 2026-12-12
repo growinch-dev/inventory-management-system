@@ -66,9 +66,9 @@ const navigationGroups = [
     id: 'operations',
     label: 'Operations',
     items: [
-      { name: 'Purchases', href: '/purchase-orders', icon: ShoppingCart },
+      { name: 'Purchase Orders', href: '/purchase-orders', icon: ShoppingCart },
       { name: 'Production', href: '/production', icon: Activity },
-      { name: 'Sales', href: '/invoices', icon: FileText },
+      { name: 'Invoices', href: '/invoices', icon: FileText },
       { name: 'Delivery Challans', href: '/delivery-challans', icon: ClipboardList },
       { name: 'POS / Quick Sale', href: '/pos', icon: Zap },
     ],
@@ -399,6 +399,7 @@ const DashboardLayout = () => {
                 }`}
                 aria-expanded={userMenuOpen}
                 aria-haspopup="true"
+                aria-label={`User menu for ${user?.name || 'user'}`}
               >
                 <div className="w-9 h-9 bg-gradient-to-br from-primary to-primary-700 rounded-xl flex items-center justify-center text-white font-semibold shadow-sm shadow-primary/20">
                   {user?.name?.charAt(0).toUpperCase() || 'U'}

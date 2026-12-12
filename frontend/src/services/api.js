@@ -35,22 +35,44 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    const status = error.response?.status;
+    const code = error.response?.data?.code;
+
     // The organization has no active GrowInch licence → its Licence page (activate / ask the admin)
-    if (error.response?.status === 403 && error.response?.data?.code === 'LICENSE_REQUIRED') {
+    if (status === 403 && code === 'LICENSE_REQUIRED') {
       if (!['/license', '/login'].includes(window.location.pathname)) window.location.href = '/license';
       return Promise.reject(error);
     }
-    if (error.response?.status === 401) {
+
+    // User has no organization assigned - show error but don't logout
+    // This is a configuration issue, not an auth failure
+    if (status === 403 && code === 'NO_ORGANIZATION') {
+      // Let the error propagate to be shown as a toast
+      return Promise.reject(error);
+    }
+
+    // Only logout on true authentication failures (401), not on other errors
+    if (status === 401) {
       // Don't redirect if already on login page or if it's a login request
       const isLoginPage = window.location.pathname === '/login';
       const isLoginRequest = error.config?.url?.includes('/auth/login');
+      const isLogoutRequest = error.config?.url?.includes('/auth/logout');
 
-      if (!isLoginPage && !isLoginRequest) {
+      // Don't logout if the error has a specific code that's not an auth failure
+      const isOrgDisabled = code === 'ORG_DISABLED';
+
+      if (!isLoginPage && !isLoginRequest && !isLogoutRequest) {
         // Clear all auth-related storage
         localStorage.removeItem('token');
         localStorage.removeItem('user');
         localStorage.removeItem('auth-storage'); // Clear zustand persisted state
-        window.location.href = '/login';
+
+        // For org disabled, redirect with a message
+        if (isOrgDisabled) {
+          window.location.href = '/login?error=org_disabled';
+        } else {
+          window.location.href = '/login';
+        }
       }
     }
     return Promise.reject(error);

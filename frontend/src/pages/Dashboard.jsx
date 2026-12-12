@@ -156,7 +156,7 @@ const Dashboard = () => {
         title={t('dashboard.title')}
         subtitle={t('dashboard.subtitle')}
         actions={
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <Button
               variant="ghost"
               size="sm"
@@ -165,17 +165,15 @@ const Dashboard = () => {
               icon={RefreshCw}
               className={refreshing ? 'animate-spin' : ''}
               aria-label="Refresh dashboard"
-            >
-              {refreshing ? '' : ''}
-            </Button>
+            />
             {canOpenPath(user, tenant, '/products') && (
-              <Button as={Link} to="/products/new" icon={Package}>
-                {t('products.addProduct')}
+              <Button as={Link} to="/products/new" icon={Package} aria-label={t('products.addProduct')}>
+                <span className="hidden sm:inline">{t('products.addProduct')}</span>
               </Button>
             )}
             {canOpenPath(user, tenant, '/invoices') && (
-              <Button as={Link} to="/invoices/new" variant="secondary" icon={FileText}>
-                {t('invoices.createInvoice')}
+              <Button as={Link} to="/invoices/new" variant="secondary" icon={FileText} aria-label={t('invoices.createInvoice')}>
+                <span className="hidden sm:inline">{t('invoices.createInvoice')}</span>
               </Button>
             )}
           </div>
