@@ -11,6 +11,8 @@ COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
 # Relative '/api' is the default, so no API URL baked in — works on any host.
+# Increase memory limit for build on small instances
+ENV NODE_OPTIONS="--max-old-space-size=1024"
 RUN npm run build
 
 # ---- Stage 2: backend runtime ----
