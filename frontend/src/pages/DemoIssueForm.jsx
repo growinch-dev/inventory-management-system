@@ -69,7 +69,7 @@ const DemoIssueForm = () => {
 
   const fetchCustomers = async () => {
     try {
-      const response = await customersAPI.getAll({ limit: 100 });
+      const response = await customersAPI.getAll({ limit: 100, isVendor: 'false' });
       if (response.data.success) {
         setCustomers(response.data.data);
       }

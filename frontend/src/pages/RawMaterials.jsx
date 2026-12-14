@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { ImportButton } from '../components/ImportModal';
 import { Plus, Package, AlertTriangle, Edit, Trash2, X } from 'lucide-react';
 import { PageHeader, Button, Table, Badge, SearchFilter, Modal, Input, Select } from '../components/ui';
-import { productsAPI, suppliersAPI } from '../services/api';
+import { productsAPI, customersAPI } from '../services/api';
 import toast from 'react-hot-toast';
 
 // Form unit options mapped to the Product model's unit enum.
@@ -80,7 +80,7 @@ const RawMaterials = () => {
 
   const fetchVendors = async () => {
     try {
-      const response = await suppliersAPI.getAll({ limit: 200 });
+      const response = await customersAPI.getAll({ limit: 200 });
       setVendors(response.data.data || []);
     } catch (error) {
       console.error('Failed to load vendors');

@@ -7,7 +7,9 @@ const MAX_LOGO_CHARS = 700 * 1024;
 // @route   GET /api/tenant/by-slug/:slug   (no auth)
 exports.getTenantBySlug = async (req, res, next) => {
   try {
-    const tenant = await Tenant.findOne({ slug: req.params.slug, isActive: true })
+    // Normalize slug to lowercase for case-insensitive matching
+    const slugParam = (req.params.slug || '').toLowerCase().trim();
+    const tenant = await Tenant.findOne({ slug: slugParam, isActive: true })
       .select('name slug settings.logo settings.primaryColor');
     if (!tenant) {
       return res.status(404).json({ success: false, message: 'Organization not found' });

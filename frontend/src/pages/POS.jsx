@@ -108,7 +108,7 @@ const POS = () => {
 
   const fetchCustomers = async () => {
     try {
-      const { data } = await customersAPI.getAll({ limit: 100 });
+      const { data } = await customersAPI.getAll({ limit: 100, isVendor: 'false' });
       setCustomers(data.data);
     } catch (error) {
       console.error('Failed to fetch customers:', error);
@@ -617,7 +617,7 @@ const POS = () => {
             Pay {curAmt()}{grandTotal.toLocaleString(loc(), { maximumFractionDigits: 2 })}
           </Button>
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <Button
               variant="outline"
               onClick={() => {
@@ -742,7 +742,7 @@ const POS = () => {
             </div>
 
             {/* Payment Method Selection */}
-            <div className="grid grid-cols-4 gap-2 mb-6">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6">
               {[
                 { value: 'cash', icon: Banknote, label: 'Cash' },
                 { value: 'upi', icon: Smartphone, label: 'UPI' },

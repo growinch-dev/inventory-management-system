@@ -99,6 +99,15 @@ const Production = () => {
     {
       key: 'shift',
       label: 'Shift',
+      render: (row) => {
+        const shiftLabels = {
+          Day: 'Day Shift',
+          Night: 'Night Shift',
+          morning: 'Day Shift',
+          night: 'Night Shift',
+        };
+        return shiftLabels[row.shift] || row.shift || '—';
+      },
     },
     {
       key: 'plannedQuantity',

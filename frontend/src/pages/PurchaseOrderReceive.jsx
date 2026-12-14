@@ -93,10 +93,14 @@ const PurchaseOrderReceive = () => {
       return;
     }
 
-    // Batch number and dates are optional; an expiry date needs a batch number to be tracked
+    // Validate batch tracking: batch number requires expiry date, and vice versa
     for (const item of itemsToReceive) {
       if (item.expiryDate && !item.batchNumber) {
         toast.error(`Please enter the batch number for ${item.productName} (it has an expiry date)`);
+        return;
+      }
+      if (item.batchNumber && !item.expiryDate) {
+        toast.error(`Please enter the expiry date for ${item.productName} (batch number requires expiry date)`);
         return;
       }
     }
@@ -152,7 +156,7 @@ const PurchaseOrderReceive = () => {
               </div>
               <div>
                 <p className="text-xs text-secondary-500">Supplier</p>
-                <p className="font-semibold text-secondary">{purchaseOrder.supplierName}</p>
+                <p className="font-semibold text-secondary">{purchaseOrder.customerName || purchaseOrder.customer?.name || '-'}</p>
               </div>
             </div>
 
@@ -278,8 +282,8 @@ const PurchaseOrderReceive = () => {
                             type="text"
                             value={item.batchNumber}
                             onChange={(e) => updateReceivedItem(index, 'batchNumber', e.target.value)}
-                            className="input text-center"
-                            placeholder="Optional"
+                            className={`input text-center ${item.batchNumber && !item.expiryDate ? 'border-warning' : ''}`}
+                            placeholder="Batch #"
                             aria-label={`Batch number for ${item.productName}`}
                           />
                         </td>
@@ -305,8 +309,9 @@ const PurchaseOrderReceive = () => {
                             type="date"
                             value={item.expiryDate}
                             onChange={(e) => updateReceivedItem(index, 'expiryDate', e.target.value)}
-                            className="input text-center text-sm"
+                            className={`input text-center text-sm ${item.batchNumber && !item.expiryDate ? 'border-warning' : ''}`}
                             aria-label={`Expiry date for ${item.productName}`}
+                            required={!!item.batchNumber}
                           />
                         </td>
                       </tr>

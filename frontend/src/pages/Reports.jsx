@@ -470,7 +470,7 @@ const Reports = () => {
                     innerRadius={50}
                     outerRadius={90}
                     dataKey="totalValue"
-                    nameKey="_id"
+                    nameKey="name"
                   >
                     {(byCategory || []).map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />

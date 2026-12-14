@@ -63,6 +63,13 @@ const Customers = () => {
   const [formData, setFormData] = useState(emptyForm);
   const [validationErrors, setValidationErrors] = useState({});
 
+  // Define closeModal first so it can be used in useModal
+  const closeModal = () => {
+    setShowModal(false);
+    setEditingCustomer(null);
+    setValidationErrors({});
+  };
+
   // Modal behavior (Escape key, backdrop click)
   const { handleBackdropClick } = useModal(showModal, closeModal);
 
@@ -137,12 +144,6 @@ const Customers = () => {
     }
     setShowModal(true);
     setActiveMenu(null);
-    setValidationErrors({});
-  };
-
-  const closeModal = () => {
-    setShowModal(false);
-    setEditingCustomer(null);
     setValidationErrors({});
   };
 

@@ -302,13 +302,13 @@ const PurchaseOrderForm = () => {
         <Card>
           <Card.Content className="p-6">
             <FormSection icon={Building2} title="Vendor Information">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
-                <div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
+                <div className="md:col-span-2 lg:col-span-1">
                   <label className="label">Vendor *</label>
                   <select
                     value={formData.customer}
                     onChange={(e) => setFormData({ ...formData, customer: e.target.value })}
-                    className="select"
+                    className="select w-full"
                     required
                   >
                     <option value="">Select vendor</option>
@@ -326,7 +326,7 @@ const PurchaseOrderForm = () => {
                     type="date"
                     value={formData.poDate}
                     onChange={(e) => setFormData({ ...formData, poDate: e.target.value })}
-                    className="input"
+                    className="input w-full"
                     required
                   />
                 </div>
@@ -337,25 +337,25 @@ const PurchaseOrderForm = () => {
                     type="date"
                     value={formData.expectedDeliveryDate}
                     onChange={(e) => setFormData({ ...formData, expectedDeliveryDate: e.target.value })}
-                    className="input"
+                    className="input w-full"
                   />
                 </div>
-              </div>
 
-              <div className="mt-4">
-                <label className="label">Delivery Warehouse</label>
-                <select
-                  value={formData.deliveryWarehouse}
-                  onChange={(e) => setFormData({ ...formData, deliveryWarehouse: e.target.value })}
-                  className="select w-full md:w-1/3"
-                >
-                  <option value="">Select warehouse</option>
-                  {warehouses.map((w) => (
-                    <option key={w._id} value={w._id}>
-                      {w.name} {w.isDefault ? '(Default)' : ''}
-                    </option>
-                  ))}
-                </select>
+                <div>
+                  <label className="label">Delivery Warehouse</label>
+                  <select
+                    value={formData.deliveryWarehouse}
+                    onChange={(e) => setFormData({ ...formData, deliveryWarehouse: e.target.value })}
+                    className="select w-full"
+                  >
+                    <option value="">Select warehouse</option>
+                    {warehouses.map((w) => (
+                      <option key={w._id} value={w._id}>
+                        {w.name} {w.isDefault ? '(Default)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </FormSection>
           </Card.Content>

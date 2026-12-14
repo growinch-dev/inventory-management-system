@@ -86,6 +86,7 @@ const Vendors = () => {
       const params = {
         page: pagination.page,
         limit: 20,
+        isVendor: 'true',
         ...(search && { search }),
       };
       const response = await customersAPI.getAll(params);
@@ -159,7 +160,7 @@ const Vendors = () => {
         await customersAPI.update(editingVendor._id, formData);
         toast.success('Vendor updated successfully');
       } else {
-        await customersAPI.create(formData);
+        await customersAPI.create({ ...formData, isVendor: true });
         toast.success('Vendor added successfully');
       }
       closeModal();

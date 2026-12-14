@@ -1,5 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import { lazy, Suspense } from 'react';
+import { LoadingSpinner } from './components/ui';
 
 // Layouts
 import DashboardLayout from './layouts/DashboardLayout';
@@ -7,64 +9,71 @@ import ModuleRoute from './components/ModuleRoute';
 
 // Components
 import ProtectedRoute from './components/ProtectedRoute';
-import LicensePage from './pages/LicensePage';
 
 // Context
 import { LanguageProvider } from './context/LanguageContext';
 
-// Pages
-import Login from './pages/Login';
-import Register from './pages/Register';
-import ForgotPassword from './pages/ForgotPassword';
-import NotFound from './pages/NotFound';
-import Dashboard from './pages/Dashboard';
-import Products from './pages/Products';
-import ProductForm from './pages/ProductForm';
-import Invoices from './pages/Invoices';
-import InvoiceForm from './pages/InvoiceForm';
-import InvoiceDetail from './pages/InvoiceDetail';
-import Customers from './pages/Customers';
-import Suppliers from './pages/Suppliers';
-import Warehouses from './pages/Warehouses';
-import Transfers from './pages/Transfers';
-import Movements from './pages/Movements';
-import LabelGenerator from './pages/LabelGenerator';
-import Reports from './pages/Reports';
-import Settings from './pages/Settings';
-import Organizations from './pages/Organizations';
-import ActivityLog from './pages/ActivityLog';
-import SubOrganizations from './pages/SubOrganizations';
-import Investments from './pages/Investments';
-import Salaries from './pages/Salaries';
-import PurchaseOrders from './pages/PurchaseOrders';
-import PurchaseOrderForm from './pages/PurchaseOrderForm';
-import PurchaseOrderReceive from './pages/PurchaseOrderReceive';
-import Notifications from './pages/Notifications';
-import Tenders from './pages/Tenders';
-import TenderForm from './pages/TenderForm';
-import TenderDetail from './pages/TenderDetail';
-import DemoIssues from './pages/DemoIssues';
-import DemoIssueForm from './pages/DemoIssueForm';
-import DemoIssueDetail from './pages/DemoIssueDetail';
-import DeliveryChallans from './pages/DeliveryChallans';
-import DeliveryChallanForm from './pages/DeliveryChallanForm';
-import DeliveryChallanDetail from './pages/DeliveryChallanDetail';
-import POS from './pages/POS';
-import Payments from './pages/Payments';
-import Pricing from './pages/Pricing';
-import Billing from './pages/Billing';
-import LimitDemo from './pages/LimitDemo';
-import Production from './pages/Production';
-import ProductionForm from './pages/ProductionForm';
-import RawMaterials from './pages/RawMaterials';
-import Expenses from './pages/Expenses';
-import Receipts from './pages/Receipts';
-import Categories from './pages/Categories';
-import Users from './pages/Users';
-import Vendors from './pages/Vendors';
-
 // Auth store
 import useAuthStore from './store/authStore';
+
+// Lazy-loaded pages for code splitting
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+const LicensePage = lazy(() => import('./pages/LicensePage'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Products = lazy(() => import('./pages/Products'));
+const ProductForm = lazy(() => import('./pages/ProductForm'));
+const Invoices = lazy(() => import('./pages/Invoices'));
+const InvoiceForm = lazy(() => import('./pages/InvoiceForm'));
+const InvoiceDetail = lazy(() => import('./pages/InvoiceDetail'));
+const Customers = lazy(() => import('./pages/Customers'));
+const Suppliers = lazy(() => import('./pages/Suppliers'));
+const Warehouses = lazy(() => import('./pages/Warehouses'));
+const Transfers = lazy(() => import('./pages/Transfers'));
+const Movements = lazy(() => import('./pages/Movements'));
+const LabelGenerator = lazy(() => import('./pages/LabelGenerator'));
+const Reports = lazy(() => import('./pages/Reports'));
+const Settings = lazy(() => import('./pages/Settings'));
+const Organizations = lazy(() => import('./pages/Organizations'));
+const ActivityLog = lazy(() => import('./pages/ActivityLog'));
+const SubOrganizations = lazy(() => import('./pages/SubOrganizations'));
+const Investments = lazy(() => import('./pages/Investments'));
+const Salaries = lazy(() => import('./pages/Salaries'));
+const PurchaseOrders = lazy(() => import('./pages/PurchaseOrders'));
+const PurchaseOrderForm = lazy(() => import('./pages/PurchaseOrderForm'));
+const PurchaseOrderReceive = lazy(() => import('./pages/PurchaseOrderReceive'));
+const Notifications = lazy(() => import('./pages/Notifications'));
+const Tenders = lazy(() => import('./pages/Tenders'));
+const TenderForm = lazy(() => import('./pages/TenderForm'));
+const TenderDetail = lazy(() => import('./pages/TenderDetail'));
+const DemoIssues = lazy(() => import('./pages/DemoIssues'));
+const DemoIssueForm = lazy(() => import('./pages/DemoIssueForm'));
+const DemoIssueDetail = lazy(() => import('./pages/DemoIssueDetail'));
+const DeliveryChallans = lazy(() => import('./pages/DeliveryChallans'));
+const DeliveryChallanForm = lazy(() => import('./pages/DeliveryChallanForm'));
+const DeliveryChallanDetail = lazy(() => import('./pages/DeliveryChallanDetail'));
+const POS = lazy(() => import('./pages/POS'));
+const Payments = lazy(() => import('./pages/Payments'));
+const Pricing = lazy(() => import('./pages/Pricing'));
+const Billing = lazy(() => import('./pages/Billing'));
+const LimitDemo = lazy(() => import('./pages/LimitDemo'));
+const Production = lazy(() => import('./pages/Production'));
+const ProductionForm = lazy(() => import('./pages/ProductionForm'));
+const RawMaterials = lazy(() => import('./pages/RawMaterials'));
+const Expenses = lazy(() => import('./pages/Expenses'));
+const Receipts = lazy(() => import('./pages/Receipts'));
+const Categories = lazy(() => import('./pages/Categories'));
+const Users = lazy(() => import('./pages/Users'));
+const Vendors = lazy(() => import('./pages/Vendors'));
+
+// Page loading fallback
+const PageLoader = () => (
+  <div className="flex items-center justify-center min-h-[50vh]">
+    <LoadingSpinner size="lg" />
+  </div>
+);
 
 // Public Route - redirects to dashboard if already logged in
 const PublicRoute = ({ children }) => {
@@ -101,6 +110,7 @@ function App() {
         }}
       />
 
+      <Suspense fallback={<PageLoader />}>
       <Routes>
         {/* Public Routes */}
         <Route
@@ -250,6 +260,9 @@ function App() {
           {/* Platform admin (super admin) — customer onboarding */}
           <Route path="admin/organizations" element={<Organizations />} />
           <Route path="admin/activity" element={<ActivityLog />} />
+
+          {/* Catch-all for unknown routes inside dashboard - redirect to home */}
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
 
         {/* Forgot Password - must be before /:slug to avoid being caught by it */}
@@ -275,6 +288,7 @@ function App() {
         {/* Catch all - 404 page */}
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </Suspense>
       </Router>
     </LanguageProvider>
   );

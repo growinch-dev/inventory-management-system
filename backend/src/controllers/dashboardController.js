@@ -53,7 +53,7 @@ exports.getDashboardStats = async (req, res, next) => {
       },
       {
         $group: {
-          _id: { year: { $year: { date: '$invoiceDate', timezone: 'Asia/Kolkata' } }, month: { $month: { date: '$invoiceDate', timezone: 'Asia/Kolkata' } } },
+          _id: { year: { $year: '$invoiceDate' }, month: { $month: '$invoiceDate' } },
           revenue: { $sum: '$grandTotal' },
           count: { $sum: 1 },
         },

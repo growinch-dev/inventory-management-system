@@ -1,4 +1,5 @@
 const Category = require('../models/Category');
+const Product = require('../models/Product');
 
 // Get all categories
 exports.getCategories = async (req, res) => {
@@ -136,6 +137,19 @@ exports.deleteCategory = async (req, res) => {
       return res.status(404).json({
         success: false,
         message: 'Category not found',
+      });
+    }
+
+    // Check if any products are using this category
+    const productCount = await Product.countDocuments({
+      tenant: req.user.tenant,
+      category: category.value,
+    });
+
+    if (productCount > 0) {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot delete category: ${productCount} product(s) are using this category. Please reassign or delete those products first.`,
       });
     }
 

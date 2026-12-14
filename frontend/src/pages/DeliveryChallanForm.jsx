@@ -140,7 +140,7 @@ const DeliveryChallanForm = () => {
 
   const fetchCustomers = async () => {
     try {
-      const { data } = await customersAPI.getAll({ limit: 100 });
+      const { data } = await customersAPI.getAll({ limit: 100, isVendor: 'false' });
       setCustomers(data.data);
     } catch (error) {
       console.error('Failed to fetch customers:', error);

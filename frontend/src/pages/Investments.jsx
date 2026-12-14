@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { ImportButton } from '../components/ImportModal';
-import { Plus, TrendingUp, Trash2, X } from 'lucide-react';
+import { Plus, TrendingUp, Trash2, Edit, X } from 'lucide-react';
 import { investmentsAPI } from '../services/api';
 import toast from 'react-hot-toast';
 import { PageHeader, Button, Card, LoadingSpinner, EmptyState } from '../components/ui';
@@ -31,6 +31,7 @@ const Investments = () => {
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(emptyForm);
+  const [editingId, setEditingId] = useState(null);
 
   useEffect(() => { load(); }, []);
 
@@ -52,16 +53,37 @@ const Investments = () => {
     if (!form.investorName || !form.amount) return toast.error('Investor name and amount are required');
     try {
       setSaving(true);
-      await investmentsAPI.create({ ...form, amount: Number(form.amount) });
-      toast.success('Investment recorded');
+      const payload = { ...form, amount: Number(form.amount) };
+      if (editingId) {
+        await investmentsAPI.update(editingId, payload);
+        toast.success('Investment updated');
+      } else {
+        await investmentsAPI.create(payload);
+        toast.success('Investment recorded');
+      }
       setShowModal(false);
       setForm(emptyForm);
+      setEditingId(null);
       load();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to save');
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleEdit = (item) => {
+    setEditingId(item._id);
+    setForm({
+      date: item.date ? new Date(item.date).toISOString().split('T')[0] : today(),
+      investorName: item.investorName || '',
+      type: item.type || 'capital',
+      amount: item.amount?.toString() || '',
+      mode: item.mode || 'bank_transfer',
+      reference: item.reference || '',
+      notes: item.notes || '',
+    });
+    setShowModal(true);
   };
 
   const handleDelete = async (id) => {
@@ -81,7 +103,7 @@ const Investments = () => {
     <div className="space-y-6">
       <PageHeader title="Investments" description="Capital, owner contributions and loans into the business">
         <ImportButton module="investments" onImported={load} />
-        <Button onClick={() => { setForm(emptyForm); setShowModal(true); }} icon={Plus}>Add Investment</Button>
+        <Button onClick={() => { setEditingId(null); setForm(emptyForm); setShowModal(true); }} icon={Plus}>Add Investment</Button>
       </PageHeader>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -136,9 +158,14 @@ const Investments = () => {
                   <td className="px-4 py-3 text-secondary-600 capitalize">{it.mode?.replace('_', ' ')}</td>
                   <td className="px-4 py-3 text-right font-semibold text-success">{money(it.amount)}</td>
                   <td className="px-4 py-3 text-right">
-                    <button onClick={() => handleDelete(it._id)} className="text-secondary-400 hover:text-danger" title="Delete">
-                      <Trash2 size={15} />
-                    </button>
+                    <div className="flex items-center justify-end gap-2">
+                      <button onClick={() => handleEdit(it)} className="text-secondary-400 hover:text-primary" title="Edit">
+                        <Edit size={15} />
+                      </button>
+                      <button onClick={() => handleDelete(it._id)} className="text-secondary-400 hover:text-danger" title="Delete">
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -151,8 +178,8 @@ const Investments = () => {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-modal p-4" role="dialog" aria-modal="true">
           <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl">
             <div className="flex items-center justify-between p-6 border-b border-secondary-100">
-              <h2 className="text-xl font-heading font-semibold text-secondary">Add Investment</h2>
-              <button onClick={() => setShowModal(false)} className="p-2 hover:bg-secondary-100 rounded-lg"><X size={20} className="text-secondary-500" /></button>
+              <h2 className="text-xl font-heading font-semibold text-secondary">{editingId ? 'Edit Investment' : 'Add Investment'}</h2>
+              <button onClick={() => { setShowModal(false); setEditingId(null); }} className="p-2 hover:bg-secondary-100 rounded-lg"><X size={20} className="text-secondary-500" /></button>
             </div>
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

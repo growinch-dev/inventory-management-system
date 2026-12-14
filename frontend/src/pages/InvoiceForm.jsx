@@ -102,7 +102,7 @@ const InvoiceForm = () => {
 
   const fetchCustomers = async () => {
     try {
-      const response = await customersAPI.getAll({ limit: 100 });
+      const response = await customersAPI.getAll({ limit: 100, isVendor: 'false' });
       setCustomers(response.data.data);
     } catch (error) {
       console.error('Failed to fetch customers');

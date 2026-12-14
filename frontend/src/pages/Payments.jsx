@@ -194,6 +194,7 @@ const Payments = () => {
       });
       fetchPayments();
       fetchStats();
+      fetchOutstanding();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to record payment');
     } finally {

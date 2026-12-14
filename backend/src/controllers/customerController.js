@@ -18,9 +18,16 @@ function normalizeAddress(body) {
 // @route   GET /api/customers
 exports.getCustomers = async (req, res, next) => {
   try {
-    const { page = 1, limit = 20, search, customerType, sortBy = 'name', order = 'asc' } = req.query;
+    const { page = 1, limit = 20, search, customerType, isVendor, sortBy = 'name', order = 'asc' } = req.query;
 
     const query = { isActive: true, tenant: req.user.tenant };
+
+    // Filter by vendor status: 'true' for vendors only, 'false' for customers only
+    if (isVendor === 'true') {
+      query.isVendor = true;
+    } else if (isVendor === 'false') {
+      query.isVendor = { $ne: true }; // Excludes vendors (treats undefined/null as non-vendor)
+    }
 
     if (customerType) {
       query.customerType = customerType;

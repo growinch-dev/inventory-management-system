@@ -57,7 +57,13 @@ const Products = () => {
       .then((r) => setOrgCategories((r.data.data || []).map((c) => ({ value: c.value, label: c.name }))))
       .catch(() => setOrgCategories([]));
   }, []);
-  const categoryLabel = (v) => (v ? orgCategories.find((c) => c.value === v)?.label || v : '');
+  const categoryLabel = (v) => {
+    if (!v) return '';
+    const found = orgCategories.find((c) => c.value === v);
+    if (found) return found.label;
+    // Fallback: format slug as human-readable (e.g., "raw_material_bottles" -> "Raw Material Bottles")
+    return v.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  };
   const categoryOptions = [
     { value: '', label: t('common.all') + ' ' + t('products.category') },
     ...orgCategories,
@@ -66,6 +72,18 @@ const Products = () => {
   useEffect(() => {
     fetchProducts();
   }, [pagination.page, category, showLowStock]);
+
+  // Debounced live search
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (pagination.page === 1) {
+        fetchProducts();
+      } else {
+        setPagination((p) => ({ ...p, page: 1 }));
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const fetchProducts = async () => {
     try {
@@ -371,7 +389,7 @@ const Products = () => {
             </div>
 
             {/* Stats Cards */}
-            <div className="grid grid-cols-4 gap-3 py-5 border-b border-secondary-100">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-5 border-b border-secondary-100">
               <div className={`rounded-xl p-4 text-center ${
                 selectedProduct.quantity <= selectedProduct.reorderLevel
                   ? 'bg-red-50 border border-red-100'
@@ -400,7 +418,7 @@ const Products = () => {
             </div>
 
             {/* Details Grid */}
-            <div className="grid grid-cols-2 gap-x-8 gap-y-0 py-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-5">
               {/* Left Column */}
               <div className="space-y-4">
                 <h4 className="text-xs font-semibold text-secondary-400 uppercase tracking-wider">Product Information</h4>

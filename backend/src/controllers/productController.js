@@ -135,6 +135,8 @@ exports.createProduct = async (req, res, next) => {
         referenceType: 'manual',
         performedBy: req.user.id,
         notes: 'Initial stock entry',
+        warehouse: product.location?.warehouse || 'Main',
+        warehouseRef: product.warehouseRef || null,
       });
     }
 

@@ -374,9 +374,15 @@ const Movements = () => {
                               {movement.type === 'in' ? '+' : movement.type === 'out' ? '-' : '±'}
                               {movement.quantity}
                             </span>
-                            <span className="text-xs text-secondary-400">
-                              {movement.previousQuantity} → {movement.newQuantity}
-                            </span>
+                            {movement.type === 'transfer' && movement.fromWarehouseName && movement.toWarehouseName ? (
+                              <span className="text-xs text-secondary-400 truncate max-w-[120px]">
+                                {movement.fromWarehouseName} → {movement.toWarehouseName}
+                              </span>
+                            ) : (
+                              <span className="text-xs text-secondary-400">
+                                {movement.previousQuantity} → {movement.newQuantity}
+                              </span>
+                            )}
                           </div>
                         </td>
                         <td className="px-4 py-3">

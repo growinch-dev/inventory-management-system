@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { ImportButton } from '../components/ImportModal';
-import { Link } from 'react-router-dom';
 import {
   Plus,
   Search,
@@ -240,7 +239,7 @@ const Warehouses = () => {
   const getTypeConfig = (type) => warehouseTypes.find(t => t.value === type) || warehouseTypes[1];
 
   const getActionItems = (warehouse) => [
-    { label: 'View Details', icon: BarChart3, href: `/warehouses/${warehouse._id}` },
+    { label: 'View Details', icon: BarChart3, onClick: () => openModal(warehouse) },
     { label: 'Edit', icon: Edit, onClick: () => openModal(warehouse) },
     { divider: true },
     { label: 'Delete', icon: Trash2, onClick: () => handleDelete(warehouse._id), variant: 'danger', disabled: warehouse.isDefault },
@@ -302,12 +301,13 @@ const Warehouses = () => {
           </div>
 
           <div className="mt-4 pt-4 border-t border-secondary-100 flex items-center justify-between">
-            <Link
-              to={`/warehouses/${warehouse._id}`}
+            <button
+              type="button"
+              onClick={() => openModal(warehouse)}
               className="text-sm font-medium text-primary hover:text-primary-dark transition-colors"
             >
               View Details →
-            </Link>
+            </button>
             <ActionMenu items={getActionItems(warehouse)} />
           </div>
         </Card.Content>
@@ -428,9 +428,9 @@ const Warehouses = () => {
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <Link to={`/warehouses/${warehouse._id}`} className="font-medium text-secondary hover:text-primary transition-colors">
+                            <button type="button" onClick={() => openModal(warehouse)} className="font-medium text-secondary hover:text-primary transition-colors text-left">
                               {warehouse.name}
-                            </Link>
+                            </button>
                             {warehouse.isDefault && (
                               <Star size={14} className="text-warning fill-warning" />
                             )}
