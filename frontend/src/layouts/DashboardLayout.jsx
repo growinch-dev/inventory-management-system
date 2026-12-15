@@ -320,9 +320,9 @@ const DashboardLayout = () => {
 
       {/* Sidebar */}
       <aside
-        className={`fixed top-0 ltr:left-0 rtl:right-0 z-50 h-screen w-64 flex flex-col bg-white ltr:border-r rtl:border-l border-secondary-200 transform transition-transform duration-300 ease-out lg:translate-x-0 ${
+        className={`fixed top-0 ltr:left-0 rtl:right-0 z-50 h-screen w-64 flex flex-col bg-white ltr:border-r rtl:border-l border-secondary-200 transform transition-transform duration-300 ease-out ${
           sidebarOpen ? 'translate-x-0' : 'ltr:-translate-x-full rtl:translate-x-full'
-        }`}
+        } lg:ltr:translate-x-0 lg:rtl:translate-x-0`}
         role="navigation"
         aria-label="Main navigation"
       >
