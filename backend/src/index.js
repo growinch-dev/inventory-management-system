@@ -96,7 +96,8 @@ app.get('/api/health', (req, res) => {
 });
 
 // Handle unknown API routes with JSON response (must be before SPA fallback)
-app.use('/api/*', (req, res) => {
+// Express 5 requires named parameter for wildcards
+app.use('/api/{*path}', (req, res) => {
   res.status(404).json({ success: false, message: 'API endpoint not found' });
 });
 
