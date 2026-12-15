@@ -79,7 +79,7 @@ const PageLoader = () => (
 
 // Public Route - redirects to org dashboard if already logged in
 const PublicRoute = ({ children }) => {
-  const { isAuthenticated, tenant, user } = useAuthStore();
+  const { isAuthenticated, tenant, user, logout } = useAuthStore();
   if (isAuthenticated) {
     // Super admin goes to admin panel, org users go to their org dashboard
     if (user?.role === 'super_admin') {
@@ -88,14 +88,16 @@ const PublicRoute = ({ children }) => {
     if (tenant?.slug) {
       return <Navigate to={`/${tenant.slug}/`} replace />;
     }
-    return <Navigate to="/login" replace />;
+    // Logged in but no tenant - invalid session state, clear it and show login
+    logout();
+    return children;
   }
   return children;
 };
 
 // Root redirect based on user type
 const RootRedirect = () => {
-  const { isAuthenticated, tenant, user } = useAuthStore();
+  const { isAuthenticated, tenant, user, logout } = useAuthStore();
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
@@ -105,6 +107,8 @@ const RootRedirect = () => {
   if (tenant?.slug) {
     return <Navigate to={`/${tenant.slug}/`} replace />;
   }
+  // Logged in but no tenant - invalid session state, clear it
+  logout();
   return <Navigate to="/login" replace />;
 };
 
