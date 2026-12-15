@@ -107,119 +107,6 @@ const RootRedirect = () => {
   return <Navigate to="/login" replace />;
 };
 
-// Organization routes component (to avoid repetition)
-const OrgRoutes = () => (
-  <>
-    {/* Dashboard */}
-    <Route index element={<Dashboard />} />
-
-    {/* Products */}
-    <Route path="products" element={<Products />} />
-    <Route path="products/new" element={<ProductForm />} />
-    <Route path="products/:id/edit" element={<ProductForm />} />
-
-    {/* Invoices */}
-    <Route path="invoices" element={<Invoices />} />
-    <Route path="invoices/new" element={<InvoiceForm />} />
-    <Route path="invoices/:id" element={<InvoiceDetail />} />
-    <Route path="invoices/:id/edit" element={<InvoiceForm />} />
-
-    {/* Customers */}
-    <Route path="customers" element={<Customers />} />
-
-    {/* Suppliers */}
-    <Route path="suppliers" element={<Suppliers />} />
-
-    {/* Purchase Orders */}
-    <Route path="purchase-orders" element={<PurchaseOrders />} />
-    <Route path="purchase-orders/new" element={<PurchaseOrderForm />} />
-    <Route path="purchase-orders/:id" element={<PurchaseOrderForm />} />
-    <Route path="purchase-orders/:id/edit" element={<PurchaseOrderForm />} />
-    <Route path="purchase-orders/:id/receive" element={<PurchaseOrderReceive />} />
-
-    {/* Production */}
-    <Route path="production" element={<Production />} />
-    <Route path="production/new" element={<ProductionForm />} />
-    <Route path="production/:id" element={<ProductionForm />} />
-
-    {/* Raw Materials */}
-    <Route path="raw-materials" element={<RawMaterials />} />
-
-    {/* Categories */}
-    <Route path="categories" element={<Categories />} />
-
-    {/* Users */}
-    <Route path="users" element={<Users />} />
-    <Route path="sub-organizations" element={<SubOrganizations />} />
-
-    {/* Vendors */}
-    <Route path="vendors" element={<Vendors />} />
-
-    {/* Expenses */}
-    <Route path="expenses" element={<Expenses />} />
-
-    {/* Warehouses */}
-    <Route path="warehouses" element={<ModuleRoute module="warehouses"><Warehouses /></ModuleRoute>} />
-
-    {/* Transfers */}
-    <Route path="transfers" element={<ModuleRoute module="warehouses"><Transfers /></ModuleRoute>} />
-
-    {/* Stock Movements / Audit Trail */}
-    <Route path="movements" element={<Movements />} />
-
-    {/* Label Generator (QR/Barcode) */}
-    <Route path="labels" element={<ModuleRoute module="labels"><LabelGenerator /></ModuleRoute>} />
-
-    {/* Reports */}
-    <Route path="reports" element={<Reports />} />
-
-    {/* Settings */}
-    <Route path="settings" element={<Settings />} />
-
-    {/* Notifications */}
-    <Route path="notifications" element={<Notifications />} />
-
-    {/* Tenders */}
-    <Route path="tenders" element={<Tenders />} />
-    <Route path="tenders/new" element={<TenderForm />} />
-    <Route path="tenders/:id" element={<TenderDetail />} />
-    <Route path="tenders/:id/edit" element={<TenderForm />} />
-
-    {/* Demo Issues */}
-    <Route path="demo-issues" element={<DemoIssues />} />
-    <Route path="demo-issues/new" element={<DemoIssueForm />} />
-    <Route path="demo-issues/:id" element={<DemoIssueDetail />} />
-    <Route path="demo-issues/:id/edit" element={<DemoIssueForm />} />
-
-    {/* Delivery Challans */}
-    <Route path="delivery-challans" element={<DeliveryChallans />} />
-    <Route path="delivery-challans/new" element={<DeliveryChallanForm />} />
-    <Route path="delivery-challans/:id" element={<DeliveryChallanDetail />} />
-    <Route path="delivery-challans/:id/edit" element={<DeliveryChallanForm />} />
-
-    {/* POS / Quick Billing */}
-    <Route path="pos" element={<POS />} />
-
-    {/* Payments */}
-    <Route path="payments" element={<Payments />} />
-
-    {/* Receipts */}
-    <Route path="receipts" element={<Receipts />} />
-
-    {/* Investments & Salary Payments */}
-    <Route path="investments" element={<Investments />} />
-    <Route path="salaries" element={<Salaries />} />
-
-    {/* Subscription & Billing */}
-    <Route path="pricing" element={<Pricing />} />
-    <Route path="billing" element={<Billing />} />
-    <Route path="settings/billing" element={<Billing />} />
-
-    {/* Limit Enforcement Demo */}
-    <Route path="limit-demo" element={<LimitDemo />} />
-  </>
-);
-
 function App() {
   return (
     <LanguageProvider>
@@ -323,7 +210,114 @@ function App() {
             </OrgRoute>
           }
         >
-          <OrgRoutes />
+          {/* Dashboard */}
+          <Route index element={<Dashboard />} />
+
+          {/* Products */}
+          <Route path="products" element={<Products />} />
+          <Route path="products/new" element={<ProductForm />} />
+          <Route path="products/:id/edit" element={<ProductForm />} />
+
+          {/* Invoices */}
+          <Route path="invoices" element={<Invoices />} />
+          <Route path="invoices/new" element={<InvoiceForm />} />
+          <Route path="invoices/:id" element={<InvoiceDetail />} />
+          <Route path="invoices/:id/edit" element={<InvoiceForm />} />
+
+          {/* Customers */}
+          <Route path="customers" element={<Customers />} />
+
+          {/* Suppliers */}
+          <Route path="suppliers" element={<Suppliers />} />
+
+          {/* Purchase Orders */}
+          <Route path="purchase-orders" element={<PurchaseOrders />} />
+          <Route path="purchase-orders/new" element={<PurchaseOrderForm />} />
+          <Route path="purchase-orders/:id" element={<PurchaseOrderForm />} />
+          <Route path="purchase-orders/:id/edit" element={<PurchaseOrderForm />} />
+          <Route path="purchase-orders/:id/receive" element={<PurchaseOrderReceive />} />
+
+          {/* Production */}
+          <Route path="production" element={<Production />} />
+          <Route path="production/new" element={<ProductionForm />} />
+          <Route path="production/:id" element={<ProductionForm />} />
+
+          {/* Raw Materials */}
+          <Route path="raw-materials" element={<RawMaterials />} />
+
+          {/* Categories */}
+          <Route path="categories" element={<Categories />} />
+
+          {/* Users */}
+          <Route path="users" element={<Users />} />
+          <Route path="sub-organizations" element={<SubOrganizations />} />
+
+          {/* Vendors */}
+          <Route path="vendors" element={<Vendors />} />
+
+          {/* Expenses */}
+          <Route path="expenses" element={<Expenses />} />
+
+          {/* Warehouses */}
+          <Route path="warehouses" element={<ModuleRoute module="warehouses"><Warehouses /></ModuleRoute>} />
+
+          {/* Transfers */}
+          <Route path="transfers" element={<ModuleRoute module="warehouses"><Transfers /></ModuleRoute>} />
+
+          {/* Stock Movements / Audit Trail */}
+          <Route path="movements" element={<Movements />} />
+
+          {/* Label Generator (QR/Barcode) */}
+          <Route path="labels" element={<ModuleRoute module="labels"><LabelGenerator /></ModuleRoute>} />
+
+          {/* Reports */}
+          <Route path="reports" element={<Reports />} />
+
+          {/* Settings */}
+          <Route path="settings" element={<Settings />} />
+
+          {/* Notifications */}
+          <Route path="notifications" element={<Notifications />} />
+
+          {/* Tenders */}
+          <Route path="tenders" element={<Tenders />} />
+          <Route path="tenders/new" element={<TenderForm />} />
+          <Route path="tenders/:id" element={<TenderDetail />} />
+          <Route path="tenders/:id/edit" element={<TenderForm />} />
+
+          {/* Demo Issues */}
+          <Route path="demo-issues" element={<DemoIssues />} />
+          <Route path="demo-issues/new" element={<DemoIssueForm />} />
+          <Route path="demo-issues/:id" element={<DemoIssueDetail />} />
+          <Route path="demo-issues/:id/edit" element={<DemoIssueForm />} />
+
+          {/* Delivery Challans */}
+          <Route path="delivery-challans" element={<DeliveryChallans />} />
+          <Route path="delivery-challans/new" element={<DeliveryChallanForm />} />
+          <Route path="delivery-challans/:id" element={<DeliveryChallanDetail />} />
+          <Route path="delivery-challans/:id/edit" element={<DeliveryChallanForm />} />
+
+          {/* POS / Quick Billing */}
+          <Route path="pos" element={<POS />} />
+
+          {/* Payments */}
+          <Route path="payments" element={<Payments />} />
+
+          {/* Receipts */}
+          <Route path="receipts" element={<Receipts />} />
+
+          {/* Investments & Salary Payments */}
+          <Route path="investments" element={<Investments />} />
+          <Route path="salaries" element={<Salaries />} />
+
+          {/* Subscription & Billing */}
+          <Route path="pricing" element={<Pricing />} />
+          <Route path="billing" element={<Billing />} />
+          <Route path="settings/billing" element={<Billing />} />
+
+          {/* Limit Enforcement Demo */}
+          <Route path="limit-demo" element={<LimitDemo />} />
+
           {/* Catch-all for unknown routes inside org - redirect to org dashboard */}
           <Route path="*" element={<Navigate to="" replace />} />
         </Route>
