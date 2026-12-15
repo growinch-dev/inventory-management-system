@@ -10,10 +10,11 @@ const {
   logout,
 } = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
+const { loginLimiter, forgotPasswordLimiter, registerLimiter } = require('../middleware/rateLimiter');
 
-router.post('/register', register);
-router.post('/login', login);
-router.post('/forgot-password', forgotPassword);
+router.post('/register', registerLimiter, register);
+router.post('/login', loginLimiter, login);
+router.post('/forgot-password', forgotPasswordLimiter, forgotPassword);
 router.get('/me', protect, getMe);
 router.post('/logout', protect, logout);
 router.put('/updatedetails', protect, updateDetails);

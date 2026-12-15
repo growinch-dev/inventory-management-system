@@ -2,6 +2,7 @@ const path = require('path');
 const fs = require('fs');
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const dotenv = require('dotenv');
 const cron = require('node-cron');
 const connectDB = require('./config/db');
@@ -42,6 +43,12 @@ app.use(cors({
     return callback(null, false);
   },
   credentials: true,
+}));
+
+// Security headers with helmet
+app.use(helmet({
+  contentSecurityPolicy: false, // Disabled for SPA compatibility
+  crossOriginEmbedderPolicy: false,
 }));
 
 // Licence: status/activation are open; everything else needs a valid licence
@@ -86,6 +93,11 @@ app.use('/api/products/:productId/batches', productBatchRouter);
 // Health check
 app.get('/api/health', (req, res) => {
   res.status(200).json({ success: true, message: 'Server is running' });
+});
+
+// Handle unknown API routes with JSON response (must be before SPA fallback)
+app.use('/api/*', (req, res) => {
+  res.status(404).json({ success: false, message: 'API endpoint not found' });
 });
 
 // Serve the built React client (single-server deployment: local or online).

@@ -2,14 +2,67 @@ const User = require('../models/User');
 const { logActivity } = require('../services/activityService');
 const Tenant = require('../models/Tenant');
 
+// Email validation regex
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_EMAIL_LENGTH = 254;
+const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 128;
+
+// Input sanitization to prevent NoSQL injection
+const sanitizeInput = (input) => {
+  if (typeof input !== 'string') return '';
+  return input.trim();
+};
+
+// Validate email format
+const isValidEmail = (email) => {
+  if (!email || typeof email !== 'string') return false;
+  const sanitized = sanitizeInput(email).toLowerCase();
+  return sanitized.length <= MAX_EMAIL_LENGTH && EMAIL_REGEX.test(sanitized);
+};
+
+// Validate password length
+const isValidPassword = (password) => {
+  if (!password || typeof password !== 'string') return false;
+  return password.length >= MIN_PASSWORD_LENGTH && password.length <= MAX_PASSWORD_LENGTH;
+};
+
 // @desc    Register new organization (tenant) with admin user
 // @route   POST /api/auth/register
 exports.register = async (req, res, next) => {
   try {
     const { name, email, password, companyName, phone } = req.body;
 
+    // Validate required fields
+    if (!name || !email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide name, email and password',
+      });
+    }
+
+    // Validate email format
+    if (!isValidEmail(email)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid email address',
+      });
+    }
+
+    // Validate password length
+    if (!isValidPassword(password)) {
+      return res.status(400).json({
+        success: false,
+        message: `Password must be between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters`,
+      });
+    }
+
+    // Sanitize inputs
+    const sanitizedEmail = sanitizeInput(email).toLowerCase();
+    const sanitizedName = sanitizeInput(name);
+
     // Check if user exists with this email (in any tenant)
-    const existingUser = await User.findOne({ email, isOwner: true });
+    const existingUser = await User.findOne({ email: sanitizedEmail, isOwner: true });
     if (existingUser) {
       return res.status(400).json({
         success: false,
@@ -19,16 +72,16 @@ exports.register = async (req, res, next) => {
 
     // Create tenant first
     const tenant = await Tenant.create({
-      name: companyName || `${name}'s Organization`,
-      email: email,
-      phone: phone,
+      name: companyName ? sanitizeInput(companyName) : `${sanitizedName}'s Organization`,
+      email: sanitizedEmail,
+      phone: phone ? sanitizeInput(phone) : undefined,
       owner: null, // Will update after creating user
     });
 
     // Create admin user for this tenant
     const user = await User.create({
-      name,
-      email,
+      name: sanitizedName,
+      email: sanitizedEmail,
       password,
       role: 'admin',
       tenant: tenant._id,
@@ -87,7 +140,7 @@ exports.login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
-    // Validate email & password
+    // Validate email & password presence
     if (!email || !password) {
       return res.status(400).json({
         success: false,
@@ -95,9 +148,28 @@ exports.login = async (req, res, next) => {
       });
     }
 
+    // Validate email format
+    if (!isValidEmail(email)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid email address',
+      });
+    }
+
+    // Validate password length
+    if (!isValidPassword(password)) {
+      return res.status(400).json({
+        success: false,
+        message: `Password must be between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters`,
+      });
+    }
+
+    // Sanitize email for database query
+    const sanitizedEmail = sanitizeInput(email).toLowerCase();
+
     // Check for user (get owner accounts first, or any active account)
     const user = await User.findOne({
-      email,
+      email: sanitizedEmail,
       isActive: true,
     }).select('+password').sort({ isOwner: -1 });
 
@@ -229,7 +301,18 @@ exports.forgotPassword = async (req, res, next) => {
       });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
+    // Validate email format
+    if (!isValidEmail(email)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid email address',
+      });
+    }
+
+    // Sanitize email for database query
+    const sanitizedEmail = sanitizeInput(email).toLowerCase();
+
+    const user = await User.findOne({ email: sanitizedEmail });
 
     // Always return success to prevent email enumeration attacks
     // In production, you would send an actual email here

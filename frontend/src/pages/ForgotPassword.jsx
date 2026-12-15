@@ -128,9 +128,10 @@ const ForgotPassword = () => {
             {error && (
               <div
                 role="alert"
+                aria-live="polite"
                 className="p-3.5 bg-danger-light border border-danger/20 rounded-lg text-danger text-sm flex items-start gap-2.5 animate-fade-in"
               >
-                <AlertCircle size={18} className="flex-shrink-0 mt-0.5" />
+                <AlertCircle size={18} className="flex-shrink-0 mt-0.5" aria-hidden="true" />
                 <span className="font-medium">{error}</span>
               </div>
             )}
@@ -139,6 +140,7 @@ const ForgotPassword = () => {
             <Button
               type="submit"
               loading={isLoading}
+              loadingText="Sending..."
               disabled={!email}
               className="w-full h-12 text-base"
             >

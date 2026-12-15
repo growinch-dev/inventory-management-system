@@ -181,11 +181,14 @@
     @apply bg-white;
     @apply border border-gray-300;
     @apply rounded-lg;
-    @apply text-sm text-secondary;
+    /* Use 16px (text-base) on mobile to prevent iOS auto-zoom, 14px (text-sm) on desktop */
+    @apply text-base sm:text-sm text-secondary;
     @apply placeholder:text-gray-400;
     @apply transition-all duration-200;
     @apply focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary;
     @apply disabled:bg-gray-50 disabled:text-gray-500 disabled:cursor-not-allowed;
+    /* Minimum touch target height for mobile accessibility */
+    min-height: 44px;
   }
 
   .input-error {
@@ -231,9 +234,9 @@
     padding-right: 2.5rem;
   }
 
-  /* Checkbox styling */
+  /* Checkbox styling - with 44px touch target wrapper */
   .checkbox {
-    @apply w-4 h-4;
+    @apply w-5 h-5;
     @apply rounded;
     @apply border border-gray-300;
     @apply text-primary;

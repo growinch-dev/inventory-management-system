@@ -47,6 +47,7 @@ const Button = ({
   variant = 'primary',
   size = 'md',
   loading = false,
+  loadingText = '',
   disabled = false,
   className = '',
   icon: Icon,
@@ -69,9 +70,9 @@ const Button = ({
       disabled={disabled || loading}
       {...props}
     >
-      {loading && <Loader2 className="animate-spin flex-shrink-0" size={iconSize} />}
+      {loading && <Loader2 className="animate-spin flex-shrink-0" size={iconSize} aria-hidden="true" />}
       {!loading && Icon && iconPosition === 'left' && <Icon size={iconSize} className="flex-shrink-0" aria-hidden="true" />}
-      {children}
+      {loading && loadingText ? loadingText : children}
       {!loading && Icon && iconPosition === 'right' && <Icon size={iconSize} className="flex-shrink-0" aria-hidden="true" />}
     </Component>
   );
