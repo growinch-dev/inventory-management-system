@@ -1,9 +1,9 @@
 import { X, Zap, Check, ArrowRight } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 import { Button, Card } from './ui';
 
 const UpgradeModal = ({ isOpen, onClose, limitType, currentUsage, limit, feature }) => {
-  const navigate = useNavigate();
+  const { navigate } = useOrgSlug();
 
   if (!isOpen) return null;
 
@@ -67,7 +67,7 @@ const UpgradeModal = ({ isOpen, onClose, limitType, currentUsage, limit, feature
   ];
 
   const handleUpgrade = () => {
-    navigate('/pricing');
+    navigate('pricing');
     onClose();
   };
 

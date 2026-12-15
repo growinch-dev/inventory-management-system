@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 import { Save, ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { PageHeader, Button, Input, Select, FormSection } from '../components/ui';
 import { productsAPI, productionAPI } from '../services/api';
 import toast from 'react-hot-toast';
 
 const ProductionForm = () => {
-  const navigate = useNavigate();
+  const { navigate } = useOrgSlug();
   const { id } = useParams();
   const isEdit = Boolean(id);
 
@@ -147,7 +148,7 @@ const ProductionForm = () => {
       await productionAPI.create(payload);
 
       toast.success('Production entry created successfully');
-      navigate('/production');
+      navigate('production');
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to save production entry');
     } finally {
@@ -165,7 +166,7 @@ const ProductionForm = () => {
       >
         <Button
           variant="outline"
-          onClick={() => navigate('/production')}
+          onClick={() => navigate('production')}
           icon={ArrowLeft}
         >
           Back
@@ -336,7 +337,7 @@ const ProductionForm = () => {
           <Button
             type="button"
             variant="outline"
-            onClick={() => navigate('/production')}
+            onClick={() => navigate('production')}
           >
             Cancel
           </Button>

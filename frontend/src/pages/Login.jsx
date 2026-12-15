@@ -72,7 +72,19 @@ const Login = () => {
         return;
       }
 
-      navigate(from, { replace: true });
+      // Determine the redirect path
+      let redirectTo = from;
+
+      // If redirecting to root, use the proper org-prefixed dashboard
+      if (redirectTo === '/' || redirectTo === '') {
+        if (result.user?.role === 'super_admin') {
+          redirectTo = '/admin/organizations';
+        } else if (result.tenant?.slug) {
+          redirectTo = `/${result.tenant.slug}/`;
+        }
+      }
+
+      navigate(redirectTo, { replace: true });
     } else {
       toast.error(result.message);
     }

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 import {
   ArrowLeft,
   Plus,
@@ -36,7 +37,7 @@ const transportModes = [
 ];
 
 const DeliveryChallanForm = () => {
-  const navigate = useNavigate();
+  const { navigate } = useOrgSlug();
   const { id } = useParams();
   const isEdit = Boolean(id);
 
@@ -123,7 +124,7 @@ const DeliveryChallanForm = () => {
       });
     } catch (error) {
       toast.error('Failed to fetch delivery challan');
-      navigate('/delivery-challans');
+      navigate('delivery-challans');
     } finally {
       setLoading(false);
     }
@@ -259,7 +260,7 @@ const DeliveryChallanForm = () => {
         toast.success('Delivery Challan created successfully');
       }
 
-      navigate('/delivery-challans');
+      navigate('delivery-challans');
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to save delivery challan');
     } finally {
@@ -287,7 +288,7 @@ const DeliveryChallanForm = () => {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center gap-4">
-        <Button variant="ghost" onClick={() => navigate('/delivery-challans')}>
+        <Button variant="ghost" onClick={() => navigate('delivery-challans')}>
           <ArrowLeft size={20} />
         </Button>
         <div>
@@ -735,7 +736,7 @@ const DeliveryChallanForm = () => {
           <Button
             type="button"
             variant="outline"
-            onClick={() => navigate('/delivery-challans')}
+            onClick={() => navigate('delivery-challans')}
           >
             Cancel
           </Button>

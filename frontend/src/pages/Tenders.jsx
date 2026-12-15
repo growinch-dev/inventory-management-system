@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 import {
   Plus,
   Search,
@@ -59,7 +59,7 @@ const priorityColors = {
 };
 
 const Tenders = () => {
-  const navigate = useNavigate();
+  const { navigate } = useOrgSlug();
   const [tenders, setTenders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState(null);
@@ -263,12 +263,12 @@ const Tenders = () => {
             {
               label: 'View Details',
               icon: Eye,
-              onClick: () => navigate(`/tenders/${row.original._id}`),
+              onClick: () => navigate(`tenders/${row.original._id}`),
             },
             {
               label: 'Edit',
               icon: Edit2,
-              onClick: () => navigate(`/tenders/${row.original._id}/edit`),
+              onClick: () => navigate(`tenders/${row.original._id}/edit`),
             },
             {
               label: 'Delete',
@@ -289,7 +289,7 @@ const Tenders = () => {
         title="Tender Management"
         subtitle="Track tenders, EMD, and supply orders"
         actions={
-          <Button onClick={() => navigate('/tenders/new')} icon={Plus}>
+          <Button onClick={() => navigate('tenders/new')} icon={Plus}>
             New Tender
           </Button>
         }
@@ -412,7 +412,7 @@ const Tenders = () => {
               title="No tenders found"
               description="Get started by creating your first tender"
               action={
-                <Button onClick={() => navigate('/tenders/new')} icon={Plus}>
+                <Button onClick={() => navigate('tenders/new')} icon={Plus}>
                   Create Tender
                 </Button>
               }

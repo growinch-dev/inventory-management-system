@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 import {
   Search,
   Plus,
@@ -26,7 +26,7 @@ import toast from 'react-hot-toast';
 
 import { cur, curAmt, money, defaultTaxRate, loc, taxName } from '../utils/country';
 const POS = () => {
-  const navigate = useNavigate();
+  const { navigate } = useOrgSlug();
   const searchInputRef = useRef(null);
   const barcodeInputRef = useRef(null);
 

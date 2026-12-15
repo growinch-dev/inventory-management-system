@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 import {
   ArrowLeft,
   Package,
@@ -16,7 +17,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { loc } from '../utils/country';
 const PurchaseOrderReceive = () => {
   const { t } = useLanguage();
-  const navigate = useNavigate();
+  const { navigate } = useOrgSlug();
   const { id } = useParams();
 
   const [loading, setLoading] = useState(true);
@@ -61,7 +62,7 @@ const PurchaseOrderReceive = () => {
       }
     } catch (error) {
       toast.error('Failed to load purchase order');
-      navigate('/purchase-orders');
+      navigate('purchase-orders');
     } finally {
       setLoading(false);
     }
@@ -113,7 +114,7 @@ const PurchaseOrderReceive = () => {
         notes,
       });
       toast.success('Items received successfully');
-      navigate('/purchase-orders');
+      navigate('purchase-orders');
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to receive items');
     } finally {
@@ -140,7 +141,7 @@ const PurchaseOrderReceive = () => {
         title={t('purchaseOrders.receive')}
         subtitle={`Receiving items for ${purchaseOrder.poNumber}`}
         actions={
-          <Button variant="ghost" onClick={() => navigate('/purchase-orders')} icon={ArrowLeft}>
+          <Button variant="ghost" onClick={() => navigate('purchase-orders')} icon={ArrowLeft}>
             Back
           </Button>
         }
@@ -332,7 +333,7 @@ const PurchaseOrderReceive = () => {
 
         {/* Actions */}
         <div className="flex justify-end gap-3">
-          <Button type="button" variant="secondary" onClick={() => navigate('/purchase-orders')}>
+          <Button type="button" variant="secondary" onClick={() => navigate('purchase-orders')}>
             {t('common.cancel')}
           </Button>
           <Button type="submit" loading={saving} icon={CheckCircle} disabled={totalReceiving === 0}>

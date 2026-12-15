@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 import {
   Plus,
   Search,
@@ -41,7 +42,7 @@ const statusColors = {
 };
 
 const DeliveryChallans = () => {
-  const navigate = useNavigate();
+  const { navigate, orgUrl } = useOrgSlug();
   const [challans, setChallans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState(null);
@@ -136,7 +137,7 @@ const DeliveryChallans = () => {
             Manage delivery challans for demo, approval, and credit deliveries
           </p>
         </div>
-        <Button onClick={() => navigate('/delivery-challans/new')}>
+        <Button onClick={() => navigate('delivery-challans/new')}>
           <Plus size={20} className="mr-2" />
           New Challan
         </Button>
@@ -279,7 +280,7 @@ const DeliveryChallans = () => {
             <Button
               variant="outline"
               className="mt-4"
-              onClick={() => navigate('/delivery-challans/new')}
+              onClick={() => navigate('delivery-challans/new')}
             >
               Create First Challan
             </Button>
@@ -384,7 +385,7 @@ const DeliveryChallans = () => {
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => navigate(`/delivery-challans/${challan._id}`)}
+                          onClick={() => navigate(`delivery-challans/${challan._id}`)}
                         >
                           <Eye size={16} />
                         </Button>

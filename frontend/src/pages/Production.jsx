@@ -2,12 +2,12 @@ import { useState, useEffect } from 'react';
 import { Plus, Calendar, Package, AlertTriangle, CheckCircle } from 'lucide-react';
 import { PageHeader, Button, Table, Badge, SearchFilter } from '../components/ui';
 import { productionAPI } from '../services/api';
-import { useNavigate } from 'react-router-dom';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 import toast from 'react-hot-toast';
 
 import { loc } from '../utils/country';
 const Production = () => {
-  const navigate = useNavigate();
+  const { navigate } = useOrgSlug();
   const [productions, setProductions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -155,7 +155,7 @@ const Production = () => {
         description="Record daily production and material consumption"
       >
         <Button
-          onClick={() => navigate('/production/new')}
+          onClick={() => navigate('production/new')}
           icon={Plus}
         >
           New Production Entry
@@ -217,7 +217,7 @@ const Production = () => {
           data={filteredProductions}
           loading={loading}
           emptyMessage="No production entries found"
-          onRowClick={(row) => navigate(`/production/${row._id}`)}
+          onRowClick={(row) => navigate(`production/${row._id}`)}
         />
       </div>
     </div>

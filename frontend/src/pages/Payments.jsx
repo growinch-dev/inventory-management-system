@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 import {
   Plus,
   Search,
@@ -44,7 +45,7 @@ const statusColors = {
 };
 
 const Payments = () => {
-  const navigate = useNavigate();
+  const { navigate } = useOrgSlug();
   const [payments, setPayments] = useState([]);
   const [outstanding, setOutstanding] = useState([]);
   const [loading, setLoading] = useState(true);

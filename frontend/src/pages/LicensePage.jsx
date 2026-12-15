@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 import { LogOut, ArrowRight } from 'lucide-react';
 import LicensePanel, { fetchLicenseStatus } from '../components/LicensePanel';
 import useAuthStore from '../store/authStore';
@@ -11,7 +11,7 @@ import growinchLogo from '../assets/growinch-logo.png';
  * land here after signing in; the admin activates the key, others are told to ask.
  */
 const LicensePage = () => {
-  const navigate = useNavigate();
+  const { navigate } = useOrgSlug();
   const { user, logout } = useAuthStore();
   const [status, setStatus] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -19,7 +19,7 @@ const LicensePage = () => {
   // Super admin doesn't need a license - redirect to dashboard immediately
   useEffect(() => {
     if (user?.role === 'super_admin') {
-      navigate('/', { replace: true });
+      navigate('', { replace: true });
     }
   }, [user?.role, navigate]);
 
@@ -52,7 +52,7 @@ const LicensePage = () => {
         )}
         <div className="mt-4 flex justify-between">
           <Button variant="ghost" icon={LogOut} onClick={signOut}>Sign out</Button>
-          {status?.active && <Button icon={ArrowRight} onClick={() => navigate('/')}>Continue</Button>}
+          {status?.active && <Button icon={ArrowRight} onClick={() => navigate('')}>Continue</Button>}
         </div>
       </div>
     </div>

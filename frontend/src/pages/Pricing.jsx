@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 import {
   Check,
   X,
@@ -14,7 +14,7 @@ import useAuthStore from '../store/authStore';
 import toast from 'react-hot-toast';
 
 const Pricing = () => {
-  const navigate = useNavigate();
+  const { navigate } = useOrgSlug();
   const { user, tenant } = useAuthStore();
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -53,7 +53,7 @@ const Pricing = () => {
           description: `${planId.charAt(0).toUpperCase() + planId.slice(1)} Plan - ${billingCycle}`,
           handler: function (response) {
             toast.success('Subscription activated successfully!');
-            navigate('/settings/billing');
+            navigate('settings/billing');
           },
           prefill: {
             name: user?.name,
@@ -68,7 +68,7 @@ const Pricing = () => {
         razorpay.open();
       } else {
         toast.success('Plan activated successfully!');
-        navigate('/');
+        navigate('');
       }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to subscribe');

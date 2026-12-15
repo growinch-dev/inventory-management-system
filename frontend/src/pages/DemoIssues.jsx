@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 import {
   Plus,
   Search,
@@ -53,7 +53,7 @@ const purposeLabels = {
 };
 
 const DemoIssues = () => {
-  const navigate = useNavigate();
+  const { navigate } = useOrgSlug();
   const [demoIssues, setDemoIssues] = useState([]);
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState(null);
@@ -240,12 +240,12 @@ const DemoIssues = () => {
             {
               label: 'View Details',
               icon: Eye,
-              onClick: () => navigate(`/demo-issues/${row.original._id}`),
+              onClick: () => navigate(`demo-issues/${row.original._id}`),
             },
             {
               label: 'Edit',
               icon: Edit2,
-              onClick: () => navigate(`/demo-issues/${row.original._id}/edit`),
+              onClick: () => navigate(`demo-issues/${row.original._id}/edit`),
             },
             ...(row.original.status === 'draft' ? [{
               label: 'Delete',
@@ -266,7 +266,7 @@ const DemoIssues = () => {
         title="Samples & Trials"
         subtitle="Track samples and trial stock given to customers"
         actions={
-          <Button onClick={() => navigate('/demo-issues/new')} icon={Plus}>
+          <Button onClick={() => navigate('demo-issues/new')} icon={Plus}>
             New Demo Issue
           </Button>
         }
@@ -372,7 +372,7 @@ const DemoIssues = () => {
               title="No demo issues found"
               description="Get started by creating your first demo issue"
               action={
-                <Button onClick={() => navigate('/demo-issues/new')} icon={Plus}>
+                <Button onClick={() => navigate('demo-issues/new')} icon={Plus}>
                   Create Demo Issue
                 </Button>
               }

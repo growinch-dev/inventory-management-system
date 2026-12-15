@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { ImportButton } from '../components/ImportModal';
-import { Link, useSearchParams, useNavigate } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 import {
   Plus,
   Edit,
@@ -32,7 +33,7 @@ import UpgradeModal from '../components/UpgradeModal';
 import { curAmt, defaultTaxRate, itemCodeLabel, loc, taxName } from '../utils/country';
 const Products = () => {
   const { t } = useLanguage();
-  const navigate = useNavigate();
+  const { navigate, orgUrl } = useOrgSlug();
   const [searchParams] = useSearchParams();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -142,14 +143,14 @@ const Products = () => {
     }
     // Check if user can add more products
     if (enforceLimit('products')) {
-      navigate('/products/new');
+      navigate('products/new');
     }
   };
 
   const getActionItems = (product) => [
     { label: 'View Details', icon: Eye, onClick: () => handleViewDetails(product) },
-    { label: 'Edit', icon: Edit, href: `/products/${product._id}/edit` },
-    { label: 'Generate Label', icon: QrCode, href: `/labels?product=${product._id}` },
+    { label: 'Edit', icon: Edit, href: orgUrl(`products/${product._id}/edit`) },
+    { label: 'Generate Label', icon: QrCode, href: orgUrl(`labels?product=${product._id}`) },
     { label: 'Delete', icon: Trash2, onClick: () => handleDelete(product._id), variant: 'danger' },
   ];
 
@@ -255,7 +256,7 @@ const Products = () => {
                   >
                     <Table.Cell>
                       <Link
-                        to={`/products/${product._id}/edit`}
+                        to={orgUrl(`products/${product._id}/edit`)}
                         className="flex items-center gap-3 hover:text-primary transition-colors"
                       >
                         {product.qrCode ? (

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 import {
   ArrowLeft,
   Save,
@@ -19,7 +20,7 @@ import { PageHeader, Card, Button, FormSection } from '../components/ui';
 
 import { cur, curAmt, loc } from '../utils/country';
 const TenderForm = () => {
-  const navigate = useNavigate();
+  const { navigate } = useOrgSlug();
   const { id } = useParams();
   const isEditing = Boolean(id);
 
@@ -136,7 +137,7 @@ const TenderForm = () => {
     } catch (error) {
       console.error('Error fetching tender:', error);
       toast.error('Failed to load tender');
-      navigate('/tenders');
+      navigate('tenders');
     } finally {
       setLoading(false);
     }
@@ -252,7 +253,7 @@ const TenderForm = () => {
         toast.success('Tender created successfully');
       }
 
-      navigate('/tenders');
+      navigate('tenders');
     } catch (error) {
       console.error('Error saving tender:', error);
       toast.error(error.response?.data?.message || 'Failed to save tender');
@@ -275,7 +276,7 @@ const TenderForm = () => {
         title={isEditing ? 'Edit Tender' : 'New Tender'}
         subtitle={isEditing ? `Editing ${formData.tenderNumber || ''}` : 'Create a new tender entry'}
         actions={
-          <Button variant="ghost" onClick={() => navigate('/tenders')} icon={ArrowLeft}>
+          <Button variant="ghost" onClick={() => navigate('tenders')} icon={ArrowLeft}>
             Back
           </Button>
         }
@@ -928,7 +929,7 @@ const TenderForm = () => {
 
         {/* Submit */}
         <div className="flex justify-end gap-3">
-          <Button type="button" variant="secondary" onClick={() => navigate('/tenders')}>
+          <Button type="button" variant="secondary" onClick={() => navigate('tenders')}>
             Cancel
           </Button>
           <Button type="submit" loading={saving} icon={Save}>

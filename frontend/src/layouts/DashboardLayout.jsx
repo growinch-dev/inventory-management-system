@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link, useLocation, useNavigate, Outlet, Navigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, Outlet, Navigate, useParams } from 'react-router-dom';
 import {
   Shield,
   LayoutDashboard,
@@ -42,65 +42,67 @@ import NotificationCenter from '../components/NotificationCenter';
 
 import { loc, setCurrentCountry } from '../utils/country';
 import CurrencyIcon from '../components/CurrencyIcon';
-// Grouped navigation structure
-const navigationGroups = [
+
+// Navigation items - paths are relative (without leading /) for org routes
+// Admin routes use full paths starting with /admin/
+const getNavigationGroups = (orgUrl) => [
   {
     id: 'main',
     items: [
-      { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+      { name: 'Dashboard', href: orgUrl(''), icon: LayoutDashboard },
     ],
   },
   {
     id: 'masters',
     label: 'Masters',
     items: [
-      { name: 'Products', href: '/products', icon: Package },
-      { name: 'Raw Materials', href: '/raw-materials', icon: Package },
-      { name: 'Categories', href: '/categories', icon: FolderTree },
-      { name: 'Customers', href: '/customers', icon: Users },
-      { name: 'Vendors', href: '/vendors', icon: Building2 },
-      { name: 'Warehouses', href: '/warehouses', icon: Warehouse, module: 'warehouses' },
+      { name: 'Products', href: orgUrl('products'), icon: Package },
+      { name: 'Raw Materials', href: orgUrl('raw-materials'), icon: Package },
+      { name: 'Categories', href: orgUrl('categories'), icon: FolderTree },
+      { name: 'Customers', href: orgUrl('customers'), icon: Users },
+      { name: 'Vendors', href: orgUrl('vendors'), icon: Building2 },
+      { name: 'Warehouses', href: orgUrl('warehouses'), icon: Warehouse, module: 'warehouses' },
     ],
   },
   {
     id: 'operations',
     label: 'Operations',
     items: [
-      { name: 'Purchase Orders', href: '/purchase-orders', icon: ShoppingCart },
-      { name: 'Production', href: '/production', icon: Activity },
-      { name: 'Invoices', href: '/invoices', icon: FileText },
-      { name: 'Delivery Challans', href: '/delivery-challans', icon: ClipboardList },
-      { name: 'POS / Quick Sale', href: '/pos', icon: Zap },
+      { name: 'Purchase Orders', href: orgUrl('purchase-orders'), icon: ShoppingCart },
+      { name: 'Production', href: orgUrl('production'), icon: Activity },
+      { name: 'Invoices', href: orgUrl('invoices'), icon: FileText },
+      { name: 'Delivery Challans', href: orgUrl('delivery-challans'), icon: ClipboardList },
+      { name: 'POS / Quick Sale', href: orgUrl('pos'), icon: Zap },
     ],
   },
   {
     id: 'inventory',
     label: 'Inventory',
     items: [
-      { name: 'Stock Movements', href: '/movements', icon: History },
-      { name: 'Transfers', href: '/transfers', icon: ArrowRightLeft, module: 'warehouses' },
-      { name: 'Labels & QR', href: '/labels', icon: Tags, module: 'labels' },
+      { name: 'Stock Movements', href: orgUrl('movements'), icon: History },
+      { name: 'Transfers', href: orgUrl('transfers'), icon: ArrowRightLeft, module: 'warehouses' },
+      { name: 'Labels & QR', href: orgUrl('labels'), icon: Tags, module: 'labels' },
     ],
   },
   {
     id: 'accounts',
     label: 'Accounts',
     items: [
-      { name: 'Expenses', href: '/expenses', icon: FileText },
-      { name: 'Payments', href: '/payments', icon: CurrencyIcon },
-      { name: 'Receipts', href: '/receipts', icon: CurrencyIcon },
-      { name: 'Investments', href: '/investments', icon: TrendingUp },
-      { name: 'Salary Payments', href: '/salaries', icon: Wallet },
+      { name: 'Expenses', href: orgUrl('expenses'), icon: FileText },
+      { name: 'Payments', href: orgUrl('payments'), icon: CurrencyIcon },
+      { name: 'Receipts', href: orgUrl('receipts'), icon: CurrencyIcon },
+      { name: 'Investments', href: orgUrl('investments'), icon: TrendingUp },
+      { name: 'Salary Payments', href: orgUrl('salaries'), icon: Wallet },
     ],
   },
   {
     id: 'reports',
     label: 'Reports & Tools',
     items: [
-      { name: 'Reports', href: '/reports', icon: BarChart3 },
-      { name: 'Users', href: '/users', icon: UserCog },
-      { name: 'Sub-organizations', href: '/sub-organizations', icon: Building2, companyAdminOnly: true },
-      { name: 'Settings', href: '/settings', icon: Settings },
+      { name: 'Reports', href: orgUrl('reports'), icon: BarChart3 },
+      { name: 'Users', href: orgUrl('users'), icon: UserCog },
+      { name: 'Sub-organizations', href: orgUrl('sub-organizations'), icon: Building2, companyAdminOnly: true },
+      { name: 'Settings', href: orgUrl('settings'), icon: Settings },
     ],
   },
   {
@@ -120,7 +122,20 @@ const DashboardLayout = () => {
   const userMenuRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
+  const { slug: urlSlug } = useParams();
   const { user, tenant, logout, refreshMe } = useAuthStore();
+
+  // Get the current org slug from URL or tenant
+  const slug = urlSlug || tenant?.slug || '';
+
+  // Helper to build org-prefixed URLs
+  const orgUrl = (path) => {
+    if (!slug) return `/${path}`;
+    return path ? `/${slug}/${path}` : `/${slug}`;
+  };
+
+  // Generate navigation groups with proper URLs
+  const navigationGroups = getNavigationGroups(orgUrl);
   // currency, tax names and number format of this organization's country (utils/country.js)
   setCurrentCountry(tenant?.countryCode, tenant?.taxSettings);
   const { t } = useLanguage();
@@ -197,7 +212,15 @@ const DashboardLayout = () => {
   };
 
   const isActive = (href) => {
-    if (href === '/') return location.pathname === '/';
+    // For org dashboard (e.g., /uae-demo or /uae-demo/)
+    if (href === orgUrl('')) {
+      return location.pathname === href || location.pathname === `${href}/`;
+    }
+    // For admin routes
+    if (href.startsWith('/admin/')) {
+      return location.pathname.startsWith(href);
+    }
+    // For other org routes
     return location.pathname.startsWith(href);
   };
 
@@ -208,10 +231,18 @@ const DashboardLayout = () => {
       return true;
     }
 
-    // Dashboard is always accessible
-    if (href === '/') return true;
+    // Dashboard is always accessible (org root)
+    if (href === orgUrl('')) return true;
 
-    // Map href to permission key
+    // Extract the path part (remove the slug prefix if present)
+    let path = href;
+    if (slug && href.startsWith(`/${slug}/`)) {
+      path = href.slice(slug.length + 1); // Remove /{slug} prefix, keep leading /
+    } else if (slug && href === `/${slug}`) {
+      path = '/';
+    }
+
+    // Map path to permission key
     const permissionMap = {
       '/products': 'products',
       '/raw-materials': 'raw-materials',
@@ -237,7 +268,7 @@ const DashboardLayout = () => {
       '/settings': 'settings',
     };
 
-    const permissionKey = permissionMap[href];
+    const permissionKey = permissionMap[path];
     if (!permissionKey) return true; // If no mapping, allow access
 
     // Check if user has this permission
@@ -276,7 +307,7 @@ const DashboardLayout = () => {
         aria-label="Main navigation"
       >
         <div className="flex items-center justify-between h-16 flex-shrink-0 px-5 border-b border-secondary-100">
-          <Link to="/" className="flex items-center gap-2.5 group min-w-0">
+          <Link to={orgUrl('')} className="flex items-center gap-2.5 group min-w-0">
             {tenant?.settings?.logo ? (
               <>
                 <div className="w-9 h-9 rounded-xl overflow-hidden flex items-center justify-center bg-white border border-secondary-100 flex-shrink-0">
@@ -418,7 +449,7 @@ const DashboardLayout = () => {
                     <p className="text-xs text-secondary-500 capitalize">{String(user?.role || "").replace(/_/g, " ")}</p>
                   </div>
                   <Link
-                    to="/settings"
+                    to={orgUrl('settings')}
                     className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-secondary-700 hover:bg-secondary-50 transition-colors"
                     onClick={() => setUserMenuOpen(false)}
                   >

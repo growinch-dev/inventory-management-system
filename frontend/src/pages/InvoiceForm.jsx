@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 import {
   Trash2,
   Search,
@@ -26,7 +27,7 @@ import {
 import { curAmt, money, defaultTaxRate, itemCodeLabel, loc, splitTax, taxName, taxRateOptions } from '../utils/country';
 const InvoiceForm = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
+  const { navigate } = useOrgSlug();
   const isEdit = Boolean(id);
 
   const [loading, setLoading] = useState(false);
@@ -94,7 +95,7 @@ const InvoiceForm = () => {
       });
     } catch (error) {
       toast.error('Failed to load invoice');
-      navigate('/invoices');
+      navigate('invoices');
     } finally {
       setLoading(false);
     }
@@ -244,7 +245,7 @@ const InvoiceForm = () => {
         toast.success('Invoice created successfully');
       }
 
-      navigate('/invoices');
+      navigate('invoices');
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to save invoice');
     } finally {

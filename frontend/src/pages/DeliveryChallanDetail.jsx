@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 import {
   ArrowLeft,
   Edit,
@@ -44,7 +45,7 @@ const statusColors = {
 };
 
 const DeliveryChallanDetail = () => {
-  const navigate = useNavigate();
+  const { navigate, orgUrl } = useOrgSlug();
   const { id } = useParams();
 
   const [challan, setChallan] = useState(null);
@@ -99,7 +100,7 @@ const DeliveryChallanDetail = () => {
       );
     } catch (error) {
       toast.error('Failed to fetch delivery challan');
-      navigate('/delivery-challans');
+      navigate('delivery-challans');
     } finally {
       setLoading(false);
     }
@@ -167,7 +168,7 @@ const DeliveryChallanDetail = () => {
       const { data } = await deliveryChallansAPI.convertToInvoice(id, {});
       toast.success('Challan converted to invoice successfully');
       setShowConvertModal(false);
-      navigate(`/invoices/${data.data.invoice._id}`);
+      navigate(`invoices/${data.data.invoice._id}`);
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to convert to invoice');
     } finally {
@@ -225,7 +226,7 @@ const DeliveryChallanDetail = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" onClick={() => navigate('/delivery-challans')}>
+          <Button variant="ghost" onClick={() => navigate('delivery-challans')}>
             <ArrowLeft size={20} />
           </Button>
           <div>
@@ -248,7 +249,7 @@ const DeliveryChallanDetail = () => {
             <>
               <Button
                 variant="outline"
-                onClick={() => navigate(`/delivery-challans/${id}/edit`)}
+                onClick={() => navigate(`delivery-challans/${id}/edit`)}
               >
                 <Edit size={18} className="mr-2" />
                 Edit

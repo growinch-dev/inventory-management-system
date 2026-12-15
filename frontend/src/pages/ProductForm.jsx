@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 import useAuthStore from '../store/authStore';
 import { hasModule } from '../utils/modules';
 import { Save, Printer } from 'lucide-react';
@@ -22,7 +23,7 @@ const ProductForm = () => {
   const { user, tenant } = useAuthStore();
   const showWarehouses = hasModule(user, tenant, 'warehouses'); // switched on per company by GrowInch
   const { id } = useParams();
-  const navigate = useNavigate();
+  const { navigate } = useOrgSlug();
   const isEdit = Boolean(id);
 
   const [loading, setLoading] = useState(false);
@@ -101,7 +102,7 @@ const ProductForm = () => {
       });
     } catch (error) {
       toast.error('Failed to load product');
-      navigate('/products');
+      navigate('products');
     } finally {
       setLoading(false);
     }
@@ -150,7 +151,7 @@ const ProductForm = () => {
         await productsAPI.create(data);
         toast.success('Product created successfully');
       }
-      navigate('/products');
+      navigate('products');
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to save product');
     } finally {

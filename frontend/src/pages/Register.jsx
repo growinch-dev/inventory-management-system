@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 import { Eye, EyeOff, User, Mail, Lock, Check, X, AlertCircle, Building2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import useAuthStore from '../store/authStore';
@@ -18,7 +19,7 @@ const Register = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [touched, setTouched] = useState({});
   const [mounted, setMounted] = useState(false);
-  const navigate = useNavigate();
+  const { navigate } = useOrgSlug();
   const { register, isLoading, error, clearError } = useAuthStore();
 
   // Animation on mount

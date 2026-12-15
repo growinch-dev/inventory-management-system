@@ -34,11 +34,22 @@ export const isModuleOn = (tenant, name) => {
 export const hasModule = (user, tenant, name) =>
   user?.role === 'super_admin' || isModuleOn(tenant, name);
 
-/** Module that owns a page path ('/invoices/new' → sales), or null. */
+/** Module that owns a page path ('/invoices/new' or '/:slug/invoices/new' → sales), or null. */
 export const moduleForPath = (pathname) => {
   const p = (pathname || '').split('?')[0];
-  const m = MODULES.find((x) => x.paths.some((base) => p === base || p.startsWith(base + '/')));
-  return m ? m.key : null;
+  // Handle slug-prefixed paths: /:slug/products -> /products
+  // The slug is the first segment after the leading slash
+  const segments = p.split('/').filter(Boolean);
+  // Check if path matches directly
+  let m = MODULES.find((x) => x.paths.some((base) => p === base || p.startsWith(base + '/')));
+  if (m) return m.key;
+  // If not found, try without the first segment (org slug)
+  if (segments.length >= 2) {
+    const pathWithoutSlug = '/' + segments.slice(1).join('/');
+    m = MODULES.find((x) => x.paths.some((base) => pathWithoutSlug === base || pathWithoutSlug.startsWith(base + '/')));
+    return m ? m.key : null;
+  }
+  return null;
 };
 
 /** Can this user open this page path? (false when its module is switched off) */

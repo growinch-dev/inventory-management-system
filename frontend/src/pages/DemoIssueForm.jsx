@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 import {
   ArrowLeft,
   Save,
@@ -17,7 +18,7 @@ import { PageHeader, Card, Button, FormSection } from '../components/ui';
 
 import { cur } from '../utils/country';
 const DemoIssueForm = () => {
-  const navigate = useNavigate();
+  const { navigate } = useOrgSlug();
   const { id } = useParams();
   const isEditing = Boolean(id);
 
@@ -110,7 +111,7 @@ const DemoIssueForm = () => {
     } catch (error) {
       console.error('Error fetching demo issue:', error);
       toast.error('Failed to load demo issue');
-      navigate('/demo-issues');
+      navigate('demo-issues');
     } finally {
       setLoading(false);
     }
@@ -234,7 +235,7 @@ const DemoIssueForm = () => {
         toast.success('Demo items issued successfully');
       }
 
-      navigate('/demo-issues');
+      navigate('demo-issues');
     } catch (error) {
       console.error('Error saving demo issue:', error);
       toast.error(error.response?.data?.message || 'Failed to save demo issue');
@@ -258,7 +259,7 @@ const DemoIssueForm = () => {
         title={isEditing ? 'Edit Demo Issue' : 'New Demo Issue'}
         subtitle={isEditing ? `Editing ${formData.issueNumber || ''}` : 'Give samples or trial stock to a customer'}
         actions={
-          <Button variant="ghost" onClick={() => navigate('/demo-issues')} icon={ArrowLeft}>
+          <Button variant="ghost" onClick={() => navigate('demo-issues')} icon={ArrowLeft}>
             Back
           </Button>
         }
@@ -669,7 +670,7 @@ const DemoIssueForm = () => {
 
         {/* Submit */}
         <div className="flex justify-end gap-3">
-          <Button type="button" variant="secondary" onClick={() => navigate('/demo-issues')}>
+          <Button type="button" variant="secondary" onClick={() => navigate('demo-issues')}>
             Cancel
           </Button>
           <Button type="submit" loading={saving} icon={Save}>

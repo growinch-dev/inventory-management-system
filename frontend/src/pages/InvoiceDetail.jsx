@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 import {
   ArrowLeft,
   Download,
@@ -49,7 +50,7 @@ const InvoiceDetail = () => {
     ].filter(Boolean);
   };
   const { id } = useParams();
-  const navigate = useNavigate();
+  const { navigate, orgUrl } = useOrgSlug();
   const invoiceRef = useRef(null);
 
   const [invoice, setInvoice] = useState(null);
@@ -67,7 +68,7 @@ const InvoiceDetail = () => {
       setInvoice(response.data.data);
     } catch (error) {
       toast.error('Failed to load invoice');
-      navigate('/invoices');
+      navigate('invoices');
     } finally {
       setLoading(false);
     }
@@ -282,7 +283,7 @@ const InvoiceDetail = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-4">
-          <button onClick={() => navigate('/invoices')} className="btn-secondary !p-2">
+          <button onClick={() => navigate('invoices')} className="btn-secondary !p-2">
             <ArrowLeft size={20} />
           </button>
           <div>
@@ -308,7 +309,7 @@ const InvoiceDetail = () => {
         <div className="flex flex-wrap items-center gap-2">
           {(invoice.status === 'draft' || (invoice.status === 'confirmed' && !invoice.stockDeducted)) && (
             <button
-              onClick={() => navigate(`/invoices/${id}/edit`)}
+              onClick={() => navigate(`invoices/${id}/edit`)}
               className="btn-secondary"
             >
               <Edit size={18} className="mr-2" />

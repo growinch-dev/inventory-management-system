@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 import {
   ArrowLeft,
   Edit2,
@@ -32,7 +33,7 @@ const statusColors = {
 };
 
 const DemoIssueDetail = () => {
-  const navigate = useNavigate();
+  const { navigate } = useOrgSlug();
   const { id } = useParams();
   const [demoIssue, setDemoIssue] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -64,7 +65,7 @@ const DemoIssueDetail = () => {
     } catch (error) {
       console.error('Error fetching demo issue:', error);
       toast.error('Failed to load demo issue');
-      navigate('/demo-issues');
+      navigate('demo-issues');
     } finally {
       setLoading(false);
     }
@@ -152,7 +153,7 @@ const DemoIssueDetail = () => {
         subtitle={`Samples / trial for ${demoIssue.hospital?.name}`}
         actions={
           <div className="flex gap-2">
-            <Button variant="ghost" onClick={() => navigate('/demo-issues')} icon={ArrowLeft}>
+            <Button variant="ghost" onClick={() => navigate('demo-issues')} icon={ArrowLeft}>
               Back
             </Button>
             {demoIssue.status === 'draft' && (
@@ -170,7 +171,7 @@ const DemoIssueDetail = () => {
                 </Button>
               </>
             )}
-            <Button variant="ghost" onClick={() => navigate(`/demo-issues/${id}/edit`)} icon={Edit2}>
+            <Button variant="ghost" onClick={() => navigate(`demo-issues/${id}/edit`)} icon={Edit2}>
               Edit
             </Button>
           </div>
