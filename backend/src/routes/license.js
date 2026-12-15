@@ -13,6 +13,10 @@ router.get('/required', (req, res) => {
 //   { required, active, orgId, organization, customer, expires, daysLeft, maxUsers, reason }
 router.get('/status', protect, async (req, res, next) => {
   try {
+    // Super admin doesn't need a license
+    if (req.user.role === 'super_admin') {
+      return res.json({ success: true, data: { required: false, active: true, superAdmin: true } });
+    }
     if (!req.user.tenant) return res.json({ success: true, data: { required: license.isRequired(), active: true, superAdmin: true } });
     const s = await license.getOrgStatus(req.user.tenant, { fresh: req.query.fresh === '1' });
     const { holderId, ...data } = s;

@@ -39,8 +39,13 @@ api.interceptors.response.use(
     const code = error.response?.data?.code;
 
     // The organization has no active GrowInch licence → its Licence page (activate / ask the admin)
+    // Super admin doesn't need a license - skip redirect for them
     if (status === 403 && code === 'LICENSE_REQUIRED') {
-      if (!['/license', '/login'].includes(window.location.pathname)) window.location.href = '/license';
+      const authData = JSON.parse(localStorage.getItem('auth-storage') || '{}');
+      const isSuperAdmin = authData?.state?.user?.role === 'super_admin';
+      if (!isSuperAdmin && !['/license', '/login'].includes(window.location.pathname)) {
+        window.location.href = '/license';
+      }
       return Promise.reject(error);
     }
 
