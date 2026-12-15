@@ -1,6 +1,7 @@
 const User = require('../models/User');
 const { logActivity } = require('../services/activityService');
 const Tenant = require('../models/Tenant');
+const licenseService = require('../services/licenseService');
 
 // Email validation regex
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -220,7 +221,22 @@ exports.login = async (req, res, next) => {
     await user.save();
     await logActivity(req, { user, action: 'login' });
 
-    sendTokenResponse(user, 200, res, tenant);
+    // Get license status for the response (skip for super_admin)
+    let licenseStatus = null;
+    if (user.role !== 'super_admin' && tenant) {
+      try {
+        const ls = await licenseService.getOrgStatus(tenant._id);
+        licenseStatus = {
+          required: ls.required,
+          active: ls.active,
+        };
+      } catch {
+        // If license check fails, assume license is required
+        licenseStatus = { required: true, active: false };
+      }
+    }
+
+    sendTokenResponse(user, 200, res, tenant, licenseStatus);
   } catch (error) {
     next(error);
   }
@@ -370,7 +386,7 @@ exports.updatePassword = async (req, res, next) => {
 };
 
 // Get token from model, create cookie and send response
-const sendTokenResponse = (user, statusCode, res, tenant = null) => {
+const sendTokenResponse = (user, statusCode, res, tenant = null, licenseStatus = null) => {
   const token = user.getSignedJwtToken();
 
   const response = {
@@ -415,6 +431,11 @@ const sendTokenResponse = (user, statusCode, res, tenant = null) => {
       bankDetails: tenant.bankDetails,
       settings: tenant.settings,
     };
+  }
+
+  // Include license status in response
+  if (licenseStatus) {
+    response.license = licenseStatus;
   }
 
   res.status(statusCode).json(response);

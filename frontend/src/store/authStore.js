@@ -18,7 +18,7 @@ const useAuthStore = create(
         set({ isLoading: true, error: null });
         try {
           const response = await authAPI.login({ email, password });
-          const { token, user, tenant } = response.data;
+          const { token, user, tenant, license } = response.data;
 
           localStorage.setItem('token', token);
 
@@ -30,7 +30,7 @@ const useAuthStore = create(
             isLoading: false,
           });
 
-          return { success: true, user, tenant };
+          return { success: true, user, tenant, license };
         } catch (error) {
           const message = error.response?.data?.message || 'Login failed';
           set({ error: message, isLoading: false });
