@@ -7,6 +7,7 @@ const {
   updateDetails,
   updatePassword,
   forgotPassword,
+  resetPassword,
   logout,
 } = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
@@ -15,6 +16,7 @@ const { loginLimiter, forgotPasswordLimiter, registerLimiter } = require('../mid
 router.post('/register', registerLimiter, register);
 router.post('/login', loginLimiter, login);
 router.post('/forgot-password', forgotPasswordLimiter, forgotPassword);
+router.post('/reset-password/:token', forgotPasswordLimiter, resetPassword);
 router.get('/me', protect, getMe);
 router.post('/logout', protect, logout);
 router.put('/updatedetails', protect, updateDetails);

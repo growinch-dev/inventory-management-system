@@ -3,7 +3,7 @@ import en from '../locales/en';
 import hi from '../locales/hi';
 import { taxName, taxIdLabel, regLabel, itemCodeLabel } from '../utils/country';
 import useAuthStore from '../store/authStore';
-import { languagesFor, LANGUAGES } from '../i18n/languages';
+import { languagesFor, LANGUAGES, isRTL } from '../i18n/languages';
 import { setDictionary, lookup } from '../i18n/domTranslator';
 
 // Keyed texts (t('nav.dashboard')); every other screen text is translated by the dictionaries.
@@ -44,6 +44,7 @@ export const LanguageProvider = ({ children }) => {
 
   useEffect(() => {
     document.documentElement.lang = language;
+    document.documentElement.dir = isRTL(language) ? 'rtl' : 'ltr';
     let cancelled = false;
     const load = DICTS[`../i18n/dict/${language}.json`];
     if (language === 'en' || !load) {
@@ -86,6 +87,7 @@ export const LanguageProvider = ({ children }) => {
     setLanguage: switchLanguage,
     t,
     availableLanguages: available,
+    isRTL: isRTL(language),
   };
 
   return (

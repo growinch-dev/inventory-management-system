@@ -11,20 +11,30 @@ const ForgotPassword = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [error, setError] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [touched, setTouched] = useState(false);
 
   const isEmailValid = email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+  const validateEmail = () => {
+    if (!email) {
+      setEmailError('Please enter your email address');
+      return false;
+    }
+    if (!isEmailValid) {
+      setEmailError('Please enter a valid email address');
+      return false;
+    }
+    setEmailError('');
+    return true;
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setTouched(true);
 
-    if (!email) {
-      toast.error('Please enter your email address');
-      return;
-    }
-
-    if (!isEmailValid) {
-      toast.error('Please enter a valid email address');
+    if (!validateEmail()) {
       return;
     }
 
@@ -32,11 +42,9 @@ const ForgotPassword = () => {
     try {
       await api.post('/auth/forgot-password', { email });
       setIsSubmitted(true);
-      toast.success('Password reset instructions sent!');
     } catch (err) {
       const message = err.response?.data?.message || 'Failed to send reset email. Please try again.';
       setError(message);
-      toast.error(message);
     } finally {
       setIsLoading(false);
     }
@@ -56,11 +64,11 @@ const ForgotPassword = () => {
             </div>
             <h2 className="text-xl font-semibold text-secondary mb-2">Check your email</h2>
             <p className="text-secondary-500 mb-6">
-              We've sent password reset instructions to <strong>{email}</strong>.
-              Please check your inbox and follow the link to reset your password.
+              If an account exists for <strong>{email}</strong>, you will receive
+              password reset instructions shortly. Please check your inbox.
             </p>
             <p className="text-sm text-secondary-400 mb-6">
-              Didn't receive the email? Check your spam folder or try again.
+              Didn't receive an email? Check your spam folder, verify your email address, or try again.
             </p>
             <div className="space-y-3">
               <Button
@@ -107,7 +115,7 @@ const ForgotPassword = () => {
                 Email Address
               </label>
               <div className="relative">
-                <Mail size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-secondary-400 pointer-events-none z-10" />
+                <Mail size={18} className={`absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10 ${touched && emailError ? 'text-danger' : 'text-secondary-400'}`} />
                 <input
                   id="email"
                   type="email"
@@ -115,13 +123,27 @@ const ForgotPassword = () => {
                   onChange={(e) => {
                     setEmail(e.target.value);
                     if (error) setError('');
+                    if (touched) {
+                      setEmailError(e.target.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.target.value) ? 'Please enter a valid email address' : '');
+                    }
                   }}
-                  className="input pl-11"
+                  onBlur={() => {
+                    setTouched(true);
+                    validateEmail();
+                  }}
+                  className={`input pl-11 ${touched && emailError ? 'border-danger focus:ring-danger/20' : ''}`}
                   placeholder="you@example.com"
                   autoComplete="email"
-                  required
+                  aria-invalid={touched && !!emailError}
+                  aria-describedby={touched && emailError ? 'email-error' : undefined}
                 />
               </div>
+              {touched && emailError && (
+                <p id="email-error" className="mt-1.5 text-sm text-danger flex items-center gap-1.5">
+                  <AlertCircle size={14} className="flex-shrink-0" />
+                  {emailError}
+                </p>
+              )}
             </div>
 
             {/* Error Message */}

@@ -26,6 +26,7 @@ import { PageHeader, Card, StatCard, Badge, LoadingSpinner, EmptyState, Button }
 import { useLanguage } from '../context/LanguageContext';
 import useAuthStore from '../store/authStore';
 import { hasModule, canOpenPath } from '../utils/modules';
+import useOrgSlug from '../hooks/useOrgSlug';
 
 import { curAmt, loc, money, shortMoney } from '../utils/country';
 import CurrencyIcon from '../components/CurrencyIcon';
@@ -43,6 +44,7 @@ const Dashboard = () => {
   const [stats, setStats] = useState(null);
   const [stockView, setStockView] = useState('finished_good');
   const { user, tenant } = useAuthStore();
+  const { orgUrl } = useOrgSlug();
   const showWarehouses = hasModule(user, tenant, 'warehouses');
   const showLabels = hasModule(user, tenant, 'labels');
   const [transferStats, setTransferStats] = useState(null);
@@ -94,14 +96,14 @@ const Dashboard = () => {
       value: stats?.overview?.totalProducts || 0,
       icon: Package,
       iconColor: 'info',
-      href: '/products',
+      href: orgUrl('products'),
     },
     {
       title: t('dashboard.lowStock'),
       value: stats?.overview?.lowStockProducts || 0,
       icon: AlertTriangle,
       iconColor: 'danger',
-      href: '/products?lowStock=true',
+      href: orgUrl('products?lowStock=true'),
       highlight: (stats?.overview?.lowStockProducts || 0) > 0,
     },
     {
@@ -109,7 +111,7 @@ const Dashboard = () => {
       value: stats?.overview?.monthlyInvoices || 0,
       icon: FileText,
       iconColor: 'success',
-      href: '/invoices',
+      href: orgUrl('invoices'),
     },
     {
       title: 'To collect (receivables)',
@@ -117,7 +119,7 @@ const Dashboard = () => {
       format: 'currency',
       icon: CurrencyIcon,
       iconColor: 'warning',
-      href: '/payments',
+      href: orgUrl('payments'),
     },
   ];
 
@@ -167,12 +169,12 @@ const Dashboard = () => {
               aria-label="Refresh dashboard"
             />
             {canOpenPath(user, tenant, '/products') && (
-              <Button as={Link} to="/products/new" icon={Package} aria-label={t('products.addProduct')}>
+              <Button as={Link} to={orgUrl('products/new')} icon={Package} aria-label={t('products.addProduct')}>
                 <span className="hidden sm:inline">{t('products.addProduct')}</span>
               </Button>
             )}
             {canOpenPath(user, tenant, '/invoices') && (
-              <Button as={Link} to="/invoices/new" variant="secondary" icon={FileText} aria-label={t('invoices.createInvoice')}>
+              <Button as={Link} to={orgUrl('invoices/new')} variant="secondary" icon={FileText} aria-label={t('invoices.createInvoice')}>
                 <span className="hidden sm:inline">{t('invoices.createInvoice')}</span>
               </Button>
             )}
@@ -316,7 +318,7 @@ const Dashboard = () => {
           <Card.Header>
             <Card.Title>Recent Activity</Card.Title>
             <Link
-              to="/movements"
+              to={orgUrl('movements')}
               className="text-primary text-sm font-medium hover:text-primary-dark flex items-center gap-1 transition-colors"
             >
               View All <ArrowRight size={14} aria-hidden="true" />
@@ -375,7 +377,7 @@ const Dashboard = () => {
           <Card.Header>
             <Card.Title>Recent Invoices</Card.Title>
             <Link
-              to="/invoices"
+              to={orgUrl('invoices')}
               className="text-primary text-sm font-medium hover:text-primary-dark flex items-center gap-1 transition-colors"
             >
               View All <ArrowRight size={14} aria-hidden="true" />
@@ -387,7 +389,7 @@ const Dashboard = () => {
                 {stats.recentInvoices.map((invoice, index) => (
                   <li key={index}>
                     <Link
-                      to={`/invoices/${invoice._id}`}
+                      to={orgUrl(`invoices/${invoice._id}`)}
                       className="flex items-center gap-4 px-6 py-3.5 hover:bg-secondary-50/50 transition-colors focus:outline-none focus-visible:bg-primary-50"
                     >
                       <div className="w-10 h-10 rounded-xl bg-primary-50 flex items-center justify-center transition-transform hover:scale-105" aria-hidden="true">
@@ -424,7 +426,7 @@ const Dashboard = () => {
                 compact
                 action={{
                   label: 'Create Invoice',
-                  to: '/invoices/new',
+                  to: orgUrl('invoices/new'),
                 }}
               />
             )}
@@ -441,7 +443,7 @@ const Dashboard = () => {
               <Card.Title>Pending Transfers</Card.Title>
             </div>
             <Link
-              to="/transfers"
+              to={orgUrl('transfers')}
               className="text-primary text-sm font-medium hover:text-primary-dark flex items-center gap-1 transition-colors"
             >
               View All <ArrowRight size={14} />
@@ -556,13 +558,13 @@ const Dashboard = () => {
         <Card.Content>
           <nav className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-4" aria-label="Quick actions">
             {[
-              showLabels && { to: '/labels', icon: QrCode, label: 'Labels & QR', description: 'Print product labels', color: 'bg-accent-50 text-accent' },
-              { to: '/products/new', icon: Package, label: 'Add Product', description: 'New inventory item', color: 'bg-info-light text-info' },
-              { to: '/purchase-orders/new', icon: ShoppingCart, label: 'Create PO', description: 'New purchase order', color: 'bg-purple-50 text-purple-600' },
-              showWarehouses && { to: '/transfers', icon: ArrowRightLeft, label: 'New Transfer', description: 'Move inventory', color: 'bg-warning-light text-warning' },
-              { to: '/invoices/new', icon: FileText, label: 'Create Invoice', description: 'Bill a customer', color: 'bg-success-light text-success' },
-              { to: '/movements', icon: Activity, label: 'Audit Trail', description: 'View movements', color: 'bg-primary-50 text-primary' },
-            ].filter((a) => a && canOpenPath(user, tenant, a.to)).map((action) => (
+              showLabels && { to: orgUrl('labels'), path: '/labels', icon: QrCode, label: 'Labels & QR', description: 'Print product labels', color: 'bg-accent-50 text-accent' },
+              { to: orgUrl('products/new'), path: '/products', icon: Package, label: 'Add Product', description: 'New inventory item', color: 'bg-info-light text-info' },
+              { to: orgUrl('purchase-orders/new'), path: '/purchase-orders', icon: ShoppingCart, label: 'Create PO', description: 'New purchase order', color: 'bg-purple-50 text-purple-600' },
+              showWarehouses && { to: orgUrl('transfers'), path: '/transfers', icon: ArrowRightLeft, label: 'New Transfer', description: 'Move inventory', color: 'bg-warning-light text-warning' },
+              { to: orgUrl('invoices/new'), path: '/invoices', icon: FileText, label: 'Create Invoice', description: 'Bill a customer', color: 'bg-success-light text-success' },
+              { to: orgUrl('movements'), path: '/movements', icon: Activity, label: 'Audit Trail', description: 'View movements', color: 'bg-primary-50 text-primary' },
+            ].filter((a) => a && canOpenPath(user, tenant, a.path)).map((action) => (
               <Link
                 key={action.to}
                 to={action.to}

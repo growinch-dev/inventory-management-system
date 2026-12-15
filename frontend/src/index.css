@@ -43,9 +43,9 @@
     @apply font-medium;
   }
 
-  /* Improved focus-visible for keyboard navigation */
+  /* Improved focus-visible for keyboard navigation - higher contrast */
   :focus-visible {
-    @apply outline-none ring-2 ring-primary/40 ring-offset-2 ring-offset-white;
+    @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-white;
   }
 
   /* Remove focus ring for mouse users */
@@ -693,6 +693,14 @@
 input:-webkit-autofill {
   animation-name: onAutoFillStart;
   animation-duration: 0.001s;
+  /* Override browser autofill background color */
+  -webkit-box-shadow: 0 0 0 1000px white inset !important;
+  -webkit-text-fill-color: #18181B !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px white inset !important;
 }
 
 input:not(:-webkit-autofill) {

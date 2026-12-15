@@ -74,15 +74,15 @@ const CompanySwitcher = ({ isSuperAdmin }) => {
 
   return (
     <label
-      className="flex items-center gap-2 rounded-xl bg-primary-50 px-3 py-1.5 text-sm text-primary"
+      className="flex items-center gap-2 rounded-xl bg-primary-50 px-2 sm:px-3 py-1.5 text-sm text-primary"
       title={isSuperAdmin ? 'GrowInch super admin: whose data you are viewing' : 'Switch between your main company and sub-organizations'}
     >
       <Building2 size={16} className="flex-shrink-0" aria-hidden="true" />
-      <span className="hidden md:inline font-medium whitespace-nowrap">Viewing</span>
+      <span className="hidden lg:inline font-medium whitespace-nowrap">Viewing</span>
       <select
         value={current}
         onChange={(e) => change(e.target.value)}
-        className="max-w-[11rem] sm:max-w-[15rem] bg-transparent font-semibold text-secondary outline-none cursor-pointer truncate"
+        className="max-w-[8rem] lg:max-w-[12rem] bg-transparent font-semibold text-secondary outline-none cursor-pointer truncate"
         aria-label="Organization whose data you are viewing"
       >
         {options.map((o) => (

@@ -119,11 +119,17 @@ const DashboardLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const userMenuRef = useRef(null);
+  const searchInputRef = useRef(null);
+  const mobileSearchRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
   const { slug: urlSlug } = useParams();
   const { user, tenant, logout, refreshMe } = useAuthStore();
+
+  // Detect platform for keyboard shortcut hint
+  const isMac = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform);
 
   // Get the current org slug from URL or tenant
   const slug = urlSlug || tenant?.slug || '';
@@ -194,16 +200,30 @@ const DashboardLayout = () => {
     setSidebarOpen(false);
   }, [location.pathname]);
 
-  // Handle escape key
+  // Handle keyboard shortcuts
   useEffect(() => {
-    const handleEscape = (e) => {
+    const handleKeyDown = (e) => {
+      // Escape key - close overlays
       if (e.key === 'Escape') {
         setSidebarOpen(false);
         setUserMenuOpen(false);
+        setMobileSearchOpen(false);
+        searchInputRef.current?.blur();
+        mobileSearchRef.current?.blur();
+      }
+      // Cmd+K (Mac) or Ctrl+K (Windows/Linux) - focus search
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        if (window.innerWidth < 640) {
+          setMobileSearchOpen(true);
+          setTimeout(() => mobileSearchRef.current?.focus(), 100);
+        } else {
+          searchInputRef.current?.focus();
+        }
       }
     };
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
   }, []);
 
   const handleLogout = () => {
@@ -300,8 +320,8 @@ const DashboardLayout = () => {
 
       {/* Sidebar */}
       <aside
-        className={`fixed top-0 left-0 z-50 h-screen w-64 flex flex-col bg-white border-r border-secondary-200 transform transition-transform duration-300 ease-out lg:translate-x-0 ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed top-0 ltr:left-0 rtl:right-0 z-50 h-screen w-64 flex flex-col bg-white ltr:border-r rtl:border-l border-secondary-200 transform transition-transform duration-300 ease-out lg:translate-x-0 ${
+          sidebarOpen ? 'translate-x-0' : 'ltr:-translate-x-full rtl:translate-x-full'
         }`}
         role="navigation"
         aria-label="Main navigation"
@@ -385,10 +405,10 @@ const DashboardLayout = () => {
       </aside>
 
       {/* Main content */}
-      <div className="lg:pl-64 min-h-screen flex flex-col">
+      <div className="lg:ltr:pl-64 lg:rtl:pr-64 min-h-screen flex flex-col">
         {/* Top header */}
         <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-sm border-b border-secondary-200 px-4 lg:px-8 flex items-center justify-between">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             <button
               onClick={() => setSidebarOpen(true)}
               className="lg:hidden p-2 text-secondary-500 hover:text-secondary-700 hover:bg-secondary-100 rounded-lg transition-colors"
@@ -397,20 +417,33 @@ const DashboardLayout = () => {
               <Menu size={24} />
             </button>
 
-            <div className={`hidden sm:flex items-center gap-2 rounded-xl px-4 py-2.5 w-72 transition-all duration-200 ${
+            {/* Mobile search button */}
+            <button
+              onClick={() => {
+                setMobileSearchOpen(true);
+                setTimeout(() => mobileSearchRef.current?.focus(), 100);
+              }}
+              className="sm:hidden p-2 text-secondary-500 hover:text-secondary-700 hover:bg-secondary-100 rounded-lg transition-colors"
+              aria-label="Search"
+            >
+              <Search size={20} />
+            </button>
+
+            <div className={`hidden sm:flex items-center gap-2 rounded-xl px-3 lg:px-4 py-2.5 w-48 md:w-56 lg:w-72 transition-all duration-200 ${
               searchFocused ? 'bg-white ring-2 ring-primary/20 shadow-sm' : 'bg-secondary-50'
             }`}>
-              <Search size={18} className={`transition-colors ${searchFocused ? 'text-primary' : 'text-secondary-400'}`} />
+              <Search size={18} className={`flex-shrink-0 transition-colors ${searchFocused ? 'text-primary' : 'text-secondary-400'}`} />
               <input
+                ref={searchInputRef}
                 type="text"
-                placeholder="Search products, invoices..."
-                className="bg-transparent border-none outline-none text-sm w-full text-secondary placeholder:text-secondary-400"
+                placeholder="Search..."
+                className="bg-transparent border-none outline-none text-sm w-full text-secondary placeholder:text-secondary-400 min-w-0"
                 onFocus={() => setSearchFocused(true)}
                 onBlur={() => setSearchFocused(false)}
                 aria-label="Search"
               />
-              <kbd className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 text-xs text-secondary-400 bg-secondary-100 rounded-md">
-                ⌘K
+              <kbd className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 text-xs text-secondary-400 bg-secondary-100 rounded-md flex-shrink-0">
+                {isMac ? '⌘' : 'Ctrl+'}K
               </kbd>
             </div>
           </div>
@@ -432,19 +465,19 @@ const DashboardLayout = () => {
                 aria-haspopup="true"
                 aria-label={`User menu for ${user?.name || 'user'}`}
               >
-                <div className="w-9 h-9 bg-gradient-to-br from-primary to-primary-700 rounded-xl flex items-center justify-center text-white font-semibold shadow-sm shadow-primary/20">
+                <div className="w-9 h-9 bg-gradient-to-br from-primary to-primary-700 rounded-xl flex items-center justify-center text-white font-semibold shadow-sm shadow-primary/20 flex-shrink-0">
                   {user?.name?.charAt(0).toUpperCase() || 'U'}
                 </div>
-                <div className="hidden sm:block text-left">
-                  <p className="text-sm font-semibold text-secondary">{user?.name}</p>
+                <div className="hidden lg:block text-left min-w-0">
+                  <p className="text-sm font-semibold text-secondary truncate max-w-[120px]">{user?.name}</p>
                   <p className="text-xs text-secondary-500 capitalize">{String(user?.role || "").replace(/_/g, " ")}</p>
                 </div>
-                <ChevronDown size={16} className={`text-secondary-400 transition-transform duration-200 ${userMenuOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown size={16} className={`hidden lg:block text-secondary-400 transition-transform duration-200 flex-shrink-0 ${userMenuOpen ? 'rotate-180' : ''}`} />
               </button>
 
               {userMenuOpen && (
                 <div className="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg border border-secondary-100 py-1.5 animate-scale-in origin-top-right">
-                  <div className="px-4 py-2.5 border-b border-secondary-100 sm:hidden">
+                  <div className="px-4 py-2.5 border-b border-secondary-100 lg:hidden">
                     <p className="font-semibold text-secondary">{user?.name}</p>
                     <p className="text-xs text-secondary-500 capitalize">{String(user?.role || "").replace(/_/g, " ")}</p>
                   </div>
@@ -478,6 +511,34 @@ const DashboardLayout = () => {
             </div>
           </div>
         </header>
+
+        {/* Mobile search overlay */}
+        {mobileSearchOpen && (
+          <div className="sm:hidden fixed inset-0 z-50 bg-white animate-fade-in">
+            <div className="flex items-center gap-3 h-16 px-4 border-b border-secondary-200">
+              <button
+                onClick={() => setMobileSearchOpen(false)}
+                className="p-2 text-secondary-500 hover:text-secondary-700 rounded-lg transition-colors"
+                aria-label="Close search"
+              >
+                <X size={20} />
+              </button>
+              <div className="flex-1 flex items-center gap-2 bg-secondary-50 rounded-xl px-3 py-2.5">
+                <Search size={18} className="text-secondary-400 flex-shrink-0" />
+                <input
+                  ref={mobileSearchRef}
+                  type="text"
+                  placeholder="Search products, invoices..."
+                  className="bg-transparent border-none outline-none text-sm w-full text-secondary placeholder:text-secondary-400"
+                  aria-label="Search"
+                />
+              </div>
+            </div>
+            <div className="p-4 text-center text-secondary-500 text-sm">
+              Start typing to search...
+            </div>
+          </div>
+        )}
 
         {licenceSoon && (
           <div role="status" className="bg-warning-light text-secondary-800 text-sm px-4 lg:px-8 py-2 border-b border-warning/30">

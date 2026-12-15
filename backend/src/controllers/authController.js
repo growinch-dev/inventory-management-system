@@ -362,6 +362,61 @@ exports.forgotPassword = async (req, res, next) => {
   }
 };
 
+// @desc    Reset password using token from email
+// @route   POST /api/auth/reset-password/:token
+exports.resetPassword = async (req, res, next) => {
+  try {
+    const { password } = req.body;
+
+    if (!password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a new password',
+      });
+    }
+
+    // Validate password length
+    if (!isValidPassword(password)) {
+      return res.status(400).json({
+        success: false,
+        message: `Password must be between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters`,
+      });
+    }
+
+    // Get hashed token
+    const crypto = require('crypto');
+    const resetPasswordToken = crypto.createHash('sha256').update(req.params.token).digest('hex');
+
+    const user = await User.findOne({
+      resetPasswordToken,
+      resetPasswordExpire: { $gt: Date.now() },
+    });
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired reset token',
+      });
+    }
+
+    // Set new password
+    user.password = password;
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpire = undefined;
+    await user.save();
+
+    // Log the password reset
+    await logActivity(req, { user, action: 'password_reset' });
+
+    res.status(200).json({
+      success: true,
+      message: 'Password has been reset successfully',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // @desc    Update password
 // @route   PUT /api/auth/updatepassword
 exports.updatePassword = async (req, res, next) => {
