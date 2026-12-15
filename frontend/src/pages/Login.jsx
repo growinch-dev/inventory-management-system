@@ -4,6 +4,7 @@ import { Package, Eye, EyeOff, Mail, Lock, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import useAuthStore from '../store/authStore';
 import { tenantAPI } from '../services/api';
+import { fetchLicenseStatus } from '../components/LicensePanel';
 import { Button, Card } from '../components/ui';
 import growinchLogo from '../assets/growinch-logo.png';
 
@@ -65,6 +66,25 @@ const Login = () => {
 
     if (result.success) {
       toast.success('Welcome back!');
+
+      // Check license status before navigating (skip for super_admin)
+      const authData = JSON.parse(localStorage.getItem('auth-storage') || '{}');
+      const userRole = authData?.state?.user?.role;
+
+      if (userRole !== 'super_admin') {
+        try {
+          const licenseStatus = await fetchLicenseStatus();
+          if (licenseStatus?.required && !licenseStatus?.active) {
+            navigate('/license', { replace: true });
+            return;
+          }
+        } catch {
+          // If license check fails, go to license page to be safe
+          navigate('/license', { replace: true });
+          return;
+        }
+      }
+
       navigate(from, { replace: true });
     } else {
       toast.error(result.message);
