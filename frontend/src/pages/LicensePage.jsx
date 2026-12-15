@@ -12,15 +12,29 @@ import growinchLogo from '../assets/growinch-logo.png';
  */
 const LicensePage = () => {
   const navigate = useNavigate();
-  const { logout } = useAuthStore();
+  const { user, logout } = useAuthStore();
   const [status, setStatus] = useState(null);
   const [failed, setFailed] = useState(false);
 
+  // Super admin doesn't need a license - redirect to dashboard immediately
   useEffect(() => {
+    if (user?.role === 'super_admin') {
+      navigate('/', { replace: true });
+    }
+  }, [user?.role, navigate]);
+
+  useEffect(() => {
+    // Skip fetching license status for super_admin
+    if (user?.role === 'super_admin') return;
     fetchLicenseStatus().then(setStatus).catch(() => setFailed(true));
-  }, []);
+  }, [user?.role]);
 
   const signOut = () => { logout(); navigate('/login'); };
+
+  // Don't render anything for super_admin - they'll be redirected
+  if (user?.role === 'super_admin') {
+    return <LoadingSpinner.Container className="min-h-screen" />;
+  }
 
   return (
     <div className="min-h-screen bg-surface flex items-center justify-center p-4">
