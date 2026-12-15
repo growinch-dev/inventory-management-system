@@ -68,10 +68,7 @@ const Login = () => {
       toast.success('Welcome back!');
 
       // Check license status before navigating (skip for super_admin)
-      const authData = JSON.parse(localStorage.getItem('auth-storage') || '{}');
-      const userRole = authData?.state?.user?.role;
-
-      if (userRole !== 'super_admin') {
+      if (result.user?.role !== 'super_admin') {
         try {
           const licenseStatus = await fetchLicenseStatus();
           if (licenseStatus?.required && !licenseStatus?.active) {

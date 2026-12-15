@@ -30,7 +30,7 @@ const useAuthStore = create(
             isLoading: false,
           });
 
-          return { success: true };
+          return { success: true, user, tenant };
         } catch (error) {
           const message = error.response?.data?.message || 'Login failed';
           set({ error: message, isLoading: false });
