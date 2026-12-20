@@ -1,4 +1,4 @@
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 
 // Rate limiter for login attempts: 5 attempts per 15 minutes per IP
 const loginLimiter = rateLimit({

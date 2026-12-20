@@ -241,7 +241,7 @@ const ProductForm = () => {
                 label="Brand"
                 value={formData.brand || ''}
                 onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
-                placeholder="e.g., GrowInch, AquaPure"
+                placeholder="Brand name"
               />
 
               <Select

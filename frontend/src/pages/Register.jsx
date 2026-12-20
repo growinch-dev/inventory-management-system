@@ -138,7 +138,7 @@ const Register = () => {
                   onChange={handleInputChange('name')}
                   onBlur={handleBlur('name')}
                   className="input pl-11"
-                  placeholder="John Doe"
+                  placeholder="Full name"
                   autoComplete="name"
                   required
                 />
@@ -159,7 +159,7 @@ const Register = () => {
                   onChange={handleInputChange('companyName')}
                   onBlur={handleBlur('companyName')}
                   className="input pl-11"
-                  placeholder="Acme Corporation"
+                  placeholder="Company name"
                   autoComplete="organization"
                   required
                 />

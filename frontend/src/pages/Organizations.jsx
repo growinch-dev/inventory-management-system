@@ -582,7 +582,7 @@ const Organizations = () => {
         }
       >
         <form id="super-sub-form" onSubmit={createSub} className="space-y-3">
-          <Input label="Business name" id="super-sub-name" required value={subName} onChange={(e) => setSubName(e.target.value)} placeholder="e.g. Unit 2" />
+          <Input label="Business name" id="super-sub-name" required value={subName} onChange={(e) => setSubName(e.target.value)} placeholder="e.g. Branch 2" />
           <p className="text-xs text-secondary-500">
             Separate products, stock, sales and reports. The company's admin opens it from the Viewing box.
             GrowInch can add sub-organizations here even above the allowed number.

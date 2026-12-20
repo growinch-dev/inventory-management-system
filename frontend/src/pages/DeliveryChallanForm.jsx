@@ -642,7 +642,7 @@ const DeliveryChallanForm = () => {
                 onChange={(e) =>
                   handleNestedChange('transportDetails', 'vehicleNumber', e.target.value)
                 }
-                placeholder="e.g., DL 01 AB 1234"
+                placeholder="Vehicle Number"
               />
             </div>
             <div>

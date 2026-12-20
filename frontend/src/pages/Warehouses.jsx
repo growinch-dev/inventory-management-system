@@ -521,7 +521,7 @@ const Warehouses = () => {
                       value={formData.code}
                       onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
                       className="input font-mono"
-                      placeholder="e.g., MUM-MAIN"
+                      placeholder="e.g., WH-01"
                       maxLength={10}
                       required
                     />
@@ -550,7 +550,7 @@ const Warehouses = () => {
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       className="input"
-                      placeholder="e.g., Mumbai Main Warehouse"
+                      placeholder="e.g., Main Warehouse"
                       required
                     />
                   </div>
@@ -640,7 +640,7 @@ const Warehouses = () => {
                       value={formData.pincode}
                       onChange={(e) => setFormData({ ...formData, pincode: e.target.value })}
                       className="input"
-                      placeholder="400001"
+                      placeholder="Pincode"
                       maxLength={6}
                     />
                   </div>
@@ -653,7 +653,7 @@ const Warehouses = () => {
                       value={formData.country}
                       onChange={(e) => setFormData({ ...formData, country: e.target.value })}
                       className="input"
-                      placeholder="India"
+                      placeholder="Country"
                     />
                   </div>
                 </div>
@@ -682,7 +682,7 @@ const Warehouses = () => {
                       value={formData.contactPhone}
                       onChange={(e) => setFormData({ ...formData, contactPhone: e.target.value })}
                       className="input"
-                      placeholder="+91 98765 43210"
+                      placeholder="Phone"
                     />
                   </div>
 

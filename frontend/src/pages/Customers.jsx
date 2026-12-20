@@ -453,7 +453,7 @@ const Customers = () => {
                     value={formData.phone}
                     onChange={(e) => handleFieldChange('phone', e.target.value)}
                     className={`input ${validationErrors.phone ? 'input-error' : ''}`}
-                    placeholder="+91 98765 43210"
+                    placeholder="Phone"
                     aria-invalid={!!validationErrors.phone}
                   />
                   {validationErrors.phone && (
@@ -469,7 +469,7 @@ const Customers = () => {
                     value={formData.gstNumber}
                     onChange={(e) => handleFieldChange('gstNumber', e.target.value.toUpperCase())}
                     className={`input font-mono ${validationErrors.gstNumber ? 'input-error' : ''}`}
-                    placeholder="e.g., 07AABCM1234A1Z5"
+                    placeholder="Tax registration number"
                     maxLength={15}
                     aria-invalid={!!validationErrors.gstNumber}
                   />
@@ -522,7 +522,7 @@ const Customers = () => {
                     value={formData.pincode}
                     onChange={(e) => handleFieldChange('pincode', e.target.value.replace(/\D/g, ''))}
                     className={`input ${validationErrors.pincode ? 'input-error' : ''}`}
-                    placeholder="110001"
+                    placeholder="Pincode"
                     maxLength={6}
                     inputMode="numeric"
                     aria-invalid={!!validationErrors.pincode}
@@ -563,7 +563,7 @@ const Customers = () => {
                       }
                     }}
                     className={`input ${validationErrors.referralPhone ? 'input-error' : ''}`}
-                    placeholder="+91 98765 43210"
+                    placeholder="Phone"
                     aria-invalid={!!validationErrors.referralPhone}
                   />
                   {validationErrors.referralPhone && (

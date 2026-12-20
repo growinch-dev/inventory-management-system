@@ -501,7 +501,7 @@ const Settings = () => {
                         type="text"
                         value={companyData.street}
                         onChange={(e) => setCompanyData({ ...companyData, street: e.target.value })}
-                        placeholder="e.g. Plot 14, SIDCO Industrial Estate"
+                        placeholder="Building, street, area"
                         className="input"
                       />
                     </div>

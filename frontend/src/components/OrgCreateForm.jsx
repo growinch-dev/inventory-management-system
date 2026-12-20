@@ -72,7 +72,7 @@ const OrgCreateForm = ({ form, setForm, saving, onSubmit, onCancel, origin }) =>
             <div className="space-y-3">
               <div>
                 <label className="label" htmlFor="org-name">Company name *</label>
-                <input id="org-name" className="input" value={form.companyName} required onChange={set('companyName')} placeholder="e.g. Blue Spring Water LLC" />
+                <input id="org-name" className="input" value={form.companyName} required onChange={set('companyName')} placeholder="Company name" />
               </div>
               <div>
                 <label className="label" htmlFor="org-slug">Login link</label>

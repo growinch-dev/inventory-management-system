@@ -278,7 +278,7 @@ const Categories = () => {
             label="Category Name"
             value={formData.name}
             onChange={handleNameChange}
-            placeholder="e.g., Mineral Water - 750ml"
+            placeholder="Category name"
             required
           />
 
@@ -286,7 +286,7 @@ const Categories = () => {
             label="Category Value (Auto-generated)"
             value={formData.value}
             onChange={(e) => setFormData({ ...formData, value: e.target.value })}
-            placeholder="e.g., mineral_water_750ml"
+            placeholder="e.g., category_name"
             required
             helperText="Lowercase letters, numbers, and underscores only"
           />

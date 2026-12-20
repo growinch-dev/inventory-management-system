@@ -312,7 +312,7 @@ const TenderForm = () => {
                   value={formData.referenceNumber}
                   onChange={handleChange}
                   className="input w-full"
-                  placeholder="e.g., GeM ID, CPPP Reference"
+                  placeholder="e.g., Portal ID, Reference number"
                 />
               </div>
 
@@ -324,7 +324,7 @@ const TenderForm = () => {
                   value={formData.source}
                   onChange={handleChange}
                   className="input w-full"
-                  placeholder="e.g., GeM, CPPP, Direct"
+                  placeholder="e.g., Online portal, Direct"
                 />
               </div>
 

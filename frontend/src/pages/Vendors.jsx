@@ -421,7 +421,7 @@ const Vendors = () => {
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     className="input"
-                    placeholder="+91 98765 43210"
+                    placeholder="Phone"
                   />
                 </div>
 
@@ -433,7 +433,7 @@ const Vendors = () => {
                     value={formData.gstNumber}
                     onChange={(e) => setFormData({ ...formData, gstNumber: e.target.value.toUpperCase() })}
                     className="input font-mono"
-                    placeholder="e.g., 07AABCM1234A1Z5"
+                    placeholder="Tax registration number"
                     maxLength={15}
                   />
                 </div>
@@ -482,7 +482,7 @@ const Vendors = () => {
                     value={formData.pincode}
                     onChange={(e) => setFormData({ ...formData, pincode: e.target.value })}
                     className="input"
-                    placeholder="110001"
+                    placeholder="Pincode"
                     maxLength={6}
                   />
                 </div>

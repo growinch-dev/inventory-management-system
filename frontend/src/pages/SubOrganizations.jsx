@@ -123,7 +123,7 @@ const SubOrganizations = () => {
         }
       >
         <form id="sub-org-form" onSubmit={create} className="space-y-4">
-          <Input label="Business name" id="sub-name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Kovilpatti Unit 2" />
+          <Input label="Business name" id="sub-name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Branch 2" />
           <Input label="Phone" id="sub-phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
           <Input label={`${taxName()} number`} id="sub-gst" value={form.gstNumber} onChange={(e) => setForm({ ...form, gstNumber: e.target.value.toUpperCase() })} />
           <Input label="Email (optional)" id="sub-email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}

@@ -259,7 +259,7 @@ const RawMaterials = () => {
       {/* Add/Edit Modal */}
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editingMaterial ? 'Edit Raw Material' : 'Add Raw Material'}>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Input label="Material Name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="e.g., PET Preform 500ml" required />
+          <Input label="Material Name" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="Material name" required />
 
           <div className="grid grid-cols-2 gap-4">
             <Select

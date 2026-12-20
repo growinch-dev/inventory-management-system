@@ -410,7 +410,7 @@ const Suppliers = () => {
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                       className="input"
-                      placeholder="+91 98765 43210"
+                      placeholder="Phone"
                     />
                   </div>
 
@@ -422,7 +422,7 @@ const Suppliers = () => {
                       value={formData.alternatePhone}
                       onChange={(e) => setFormData({ ...formData, alternatePhone: e.target.value })}
                       className="input"
-                      placeholder="+91 98765 43211"
+                      placeholder="Contact number"
                     />
                   </div>
 
@@ -464,7 +464,7 @@ const Suppliers = () => {
                       value={formData.gstNumber}
                       onChange={(e) => setFormData({ ...formData, gstNumber: e.target.value.toUpperCase() })}
                       className="input font-mono"
-                      placeholder="e.g., 07AABCM1234A1Z5"
+                      placeholder="Tax registration number"
                       maxLength={15}
                     />
                   </div>
@@ -477,7 +477,7 @@ const Suppliers = () => {
                       value={formData.panNumber}
                       onChange={(e) => setFormData({ ...formData, panNumber: e.target.value.toUpperCase() })}
                       className="input font-mono"
-                      placeholder="e.g., AABCM1234A"
+                      placeholder="e.g., ABCDE1234F"
                       maxLength={10}
                     />
                   </div>
@@ -531,7 +531,7 @@ const Suppliers = () => {
                       value={formData.pincode}
                       onChange={(e) => setFormData({ ...formData, pincode: e.target.value })}
                       className="input"
-                      placeholder="110001"
+                      placeholder="Pincode"
                       maxLength={6}
                     />
                   </div>
@@ -544,7 +544,7 @@ const Suppliers = () => {
                       value={formData.country}
                       onChange={(e) => setFormData({ ...formData, country: e.target.value })}
                       className="input"
-                      placeholder="India"
+                      placeholder="Country"
                     />
                   </div>
                 </div>
@@ -585,7 +585,7 @@ const Suppliers = () => {
                       value={formData.ifscCode}
                       onChange={(e) => setFormData({ ...formData, ifscCode: e.target.value.toUpperCase() })}
                       className="input font-mono"
-                      placeholder="SBIN0001234"
+                      placeholder="IFSC Code"
                       maxLength={11}
                     />
                   </div>
