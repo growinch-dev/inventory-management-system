@@ -234,6 +234,12 @@
     padding-right: 2.5rem;
   }
 
+  /* Full-screen overlays: a parent's space-y-* must not push them down */
+  .fixed.inset-0 {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
+
   /* Checkbox styling - with 44px touch target wrapper */
   .checkbox {
     @apply w-5 h-5;

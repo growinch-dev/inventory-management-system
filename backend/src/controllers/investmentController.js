@@ -1,11 +1,12 @@
 const Investment = require('../models/Investment');
+const { containsText } = require('../utils/search');
 
 // @desc    List investments (+ total)   @route GET /api/investments
 exports.getInvestments = async (req, res, next) => {
   try {
     const { page = 1, limit = 50, search } = req.query;
     const query = { tenant: req.user.tenant };
-    if (search) query.investorName = { $regex: search, $options: 'i' };
+    if (search) query.investorName = containsText(search);
 
     const [items, total, totals] = await Promise.all([
       Investment.find(query).sort({ date: -1 }).skip((page - 1) * limit).limit(parseInt(limit)),

@@ -49,11 +49,11 @@ const renderCell = (col, row, index) => {
  *  1. Composition: <Table><Table.Head>...</Table.Head><Table.Body>...</Table.Body></Table>
  *  2. Data-driven:  <Table columns={[...]} data={rows} loading emptyMessage onRowClick pagination />
  */
-const Table = ({ children, className = '', columns, data, loading = false, emptyMessage = 'No records found', onRowClick, pagination }) => {
+const Table = ({ children, className = '', columns, data, loading = false, emptyMessage = 'No records found', onRowClick, pagination, minWidth = 'min-w-[720px]' }) => {
   if (!columns) {
     return (
       <ScrollX className={className}>
-        <table className="w-full min-w-[720px]">{children}</table>
+        <table className={`w-full ${minWidth}`}>{children}</table>
       </ScrollX>
     );
   }

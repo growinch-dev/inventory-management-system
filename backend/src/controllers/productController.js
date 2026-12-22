@@ -1,6 +1,7 @@
 const Product = require('../models/Product');
 const StockMovement = require('../models/StockMovement');
 const Warehouse = require('../models/Warehouse');
+const { containsText } = require('../utils/search');
 
 /** The chosen warehouse (warehouseRef) also sets location.warehouse, the name transfers and lists use. */
 async function syncWarehouse(body, tenant) {
@@ -41,8 +42,8 @@ exports.getProducts = async (req, res, next) => {
     if (search) {
       // Use regex for partial matching on name and sku
       query.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { sku: { $regex: search, $options: 'i' } },
+        { name: containsText(search) },
+        { sku: containsText(search) },
       ];
     }
 

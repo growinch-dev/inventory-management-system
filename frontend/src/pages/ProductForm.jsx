@@ -16,14 +16,16 @@ import {
   Textarea,
   LoadingSpinner,
 } from '../components/ui';
-import { UNITS } from '../constants';
+import { MAX_AMOUNT, UNITS } from '../constants';
 
 import { cur, defaultTaxRate, itemCodeLabel, taxRateOptions } from '../utils/country';
+const numberOr = (n, fallback) => (Number.isNaN(n) ? fallback : n);
+
 const ProductForm = () => {
   const { user, tenant } = useAuthStore();
   const showWarehouses = hasModule(user, tenant, 'warehouses'); // switched on per company by GrowInch
   const { id } = useParams();
-  const { navigate } = useOrgSlug();
+  const { navigate, orgUrl } = useOrgSlug();
   const isEdit = Boolean(id);
 
   const [loading, setLoading] = useState(false);
@@ -111,19 +113,15 @@ const ProductForm = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!formData.name || !formData.unitPrice) {
-      toast.error('Please fill in all required fields');
-      return;
-    }
-
     // Validate form
-    const validation = validateProductForm(formData);
+    const validation = validateProductForm(isEdit ? { ...formData, quantity: undefined } : formData);
     setValidationErrors(validation.errors);
     setValidationWarnings(validation.warnings);
 
     if (!validation.isValid) {
-      const firstError = Object.values(validation.errors)[0];
+      const [firstField, firstError] = Object.entries(validation.errors)[0];
       toast.error(firstError);
+      document.getElementById(`product-${firstField}`)?.focus();
       return;
     }
 
@@ -140,11 +138,14 @@ const ProductForm = () => {
         unitPrice: parseFloat(formData.unitPrice),
         costPrice: parseFloat(formData.costPrice) || 0,
         quantity: parseInt(formData.quantity) || 0,
-        reorderLevel: parseInt(formData.reorderLevel) || 10,
-        taxRate: parseFloat(formData.taxRate) || 18,
+        // 0 is a real value for both; only an empty box gets the default
+        reorderLevel: numberOr(parseInt(formData.reorderLevel), 10),
+        taxRate: numberOr(parseFloat(formData.taxRate), defaultTaxRate()),
       };
 
       if (isEdit) {
+        // stock is changed by movements only: never send back the quantity read when the form opened
+        delete data.quantity;
         await productsAPI.update(id, data);
         toast.success('Product updated successfully');
       } else {
@@ -185,7 +186,6 @@ const ProductForm = () => {
       <PageHeader
         title={isEdit ? 'Edit Product' : 'Add New Product'}
         subtitle={isEdit ? 'Update product information' : 'Create a new product in your inventory'}
-        backLink="/products"
       />
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -198,9 +198,11 @@ const ProductForm = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
               <div className="md:col-span-2">
                 <Input
+                  id="product-name"
                   label="Product Name"
                   value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  onChange={(e) => handleFieldChange('name', e.target.value)}
+                  error={validationErrors.name}
                   placeholder="Enter product name"
                   required
                 />
@@ -316,6 +318,9 @@ const ProductForm = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-4">
               <div>
                 <Input
+                  id="product-unitPrice"
+                  error={validationErrors.unitPrice}
+                  max={MAX_AMOUNT}
                   label={`Unit Price (${cur()})`}
                   type="number"
                   value={formData.unitPrice}
@@ -332,6 +337,9 @@ const ProductForm = () => {
               </div>
 
               <Input
+                id="product-costPrice"
+                error={validationErrors.costPrice}
+                max={MAX_AMOUNT}
                 label={`Cost Price (${cur()})`}
                 type="number"
                 value={formData.costPrice}
@@ -350,21 +358,27 @@ const ProductForm = () => {
               />
 
               <Input
+                id="product-quantity"
+                error={isEdit ? undefined : validationErrors.quantity}
                 label="Opening Quantity"
                 type="number"
                 value={formData.quantity}
-                onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
+                onChange={(e) => handleFieldChange('quantity', e.target.value)}
                 min="0"
+                max={isEdit ? undefined : MAX_AMOUNT}
                 helperText={isEdit ? "Stock adjustments should be done via movements" : ""}
                 disabled={isEdit}
               />
 
               <Input
+                id="product-reorderLevel"
+                error={validationErrors.reorderLevel}
                 label="Reorder Level"
                 type="number"
                 value={formData.reorderLevel}
-                onChange={(e) => setFormData({ ...formData, reorderLevel: e.target.value })}
+                onChange={(e) => handleFieldChange('reorderLevel', e.target.value)}
                 min="0"
+                max={MAX_AMOUNT}
                 helperText="Low stock alert threshold"
               />
 
@@ -407,12 +421,13 @@ const ProductForm = () => {
                 value={formData.warehouseRef}
                 onChange={(e) => setFormData({ ...formData, warehouseRef: e.target.value })}
                 options={warehouseOptions}
-                placeholder="Select Warehouse"
+                placeholder={null}
               />
               )}
 
               <div>
                 <Input
+                  id="product-manufacturingDate"
                   label="Manufacturing Date"
                   type="date"
                   value={formData.manufacturingDate}
@@ -426,6 +441,7 @@ const ProductForm = () => {
 
               <div>
                 <Input
+                  id="product-expiryDate"
                   label="Expiry Date"
                   type="date"
                   value={formData.expiryDate}
@@ -469,7 +485,7 @@ const ProductForm = () => {
 
         {/* Actions */}
         <div className="flex items-center justify-end gap-3 pt-4 border-t border-secondary-100">
-          <Button as={Link} to="/products" variant="secondary">
+          <Button as={Link} to={orgUrl('products')} variant="secondary">
             Cancel
           </Button>
           <Button type="submit" loading={saving} icon={Save}>

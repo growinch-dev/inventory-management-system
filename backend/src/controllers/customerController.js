@@ -1,5 +1,6 @@
 const Customer = require('../models/Customer');
 const Invoice = require('../models/Invoice');
+const { containsText } = require('../utils/search');
 
 /** The Customer and Vendor forms send address / city / state / pincode flat; they are stored in billingAddress. */
 const ADDR = { address: 'street', street: 'street', city: 'city', state: 'state', pincode: 'pincode', country: 'country' };
@@ -35,9 +36,9 @@ exports.getCustomers = async (req, res, next) => {
 
     if (search) {
       query.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } },
-        { phone: { $regex: search, $options: 'i' } },
+        { name: containsText(search) },
+        { email: containsText(search) },
+        { phone: containsText(search) },
       ];
     }
 

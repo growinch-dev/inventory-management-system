@@ -64,6 +64,7 @@ The exit code is 0 when everything passed and 1 when a check failed. It is 2 whe
 | `api` | Every module through the API: warehouses, categories, products, stock, suppliers, customers, purchase orders, production, invoices, payments, challans, transfers, batches, demo issues, tenders, expenses, investments, salaries, imports, all lists and reports |
 | `pages` | All 44 screens and 7 report tabs open without a crash, a failing API call or a console error (India company) |
 | `pages-uae` | The same screens for a UAE company (VAT, AED) |
+| `dashboard-products` | The Dashboard and Products bugs of the December 2026 QA report: header and product search, price limits, filters in the address, product form, dialogs, not-found page, 8 screen sizes, Arabic, switching organization |
 | `forms` | Every input box and every Add/New popup on 33 pages takes a click and typed text |
 | `ui-layout` | 31 pages at desktop and phone width: no sideways scrolling, nothing sticking out, no cut-off text, row action menus fully visible |
 | `modules` | The super admin switches modules off and on, and it applies at once to admin, manager and staff (API, menu, direct links) without signing in again. The super admin still sees all data and other organizations are not affected |

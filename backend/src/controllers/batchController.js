@@ -1,5 +1,6 @@
 const Batch = require('../models/Batch');
 const Product = require('../models/Product');
+const { containsText } = require('../utils/search');
 
 // @desc    Get all batches
 // @route   GET /api/batches
@@ -26,9 +27,9 @@ exports.getBatches = async (req, res, next) => {
 
     if (search) {
       query.$or = [
-        { batchNumber: { $regex: search, $options: 'i' } },
-        { productName: { $regex: search, $options: 'i' } },
-        { productSku: { $regex: search, $options: 'i' } },
+        { batchNumber: containsText(search) },
+        { productName: containsText(search) },
+        { productSku: containsText(search) },
       ];
     }
 

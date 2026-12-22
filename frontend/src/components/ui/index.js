@@ -5,6 +5,7 @@ export { default as Textarea } from './Textarea';
 export { default as Badge } from './Badge';
 export { default as Card } from './Card';
 export { default as Modal } from './Modal';
+export { default as ConfirmDialog } from './ConfirmDialog';
 export { default as PageHeader } from './PageHeader';
 export { default as SearchFilter } from './SearchFilter';
 export { default as Table, ScrollX } from './Table';

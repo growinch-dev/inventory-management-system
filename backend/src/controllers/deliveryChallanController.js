@@ -3,6 +3,7 @@ const Product = require('../models/Product');
 const StockMovement = require('../models/StockMovement');
 const Invoice = require('../models/Invoice');
 const DemoIssue = require('../models/DemoIssue');
+const { containsText } = require('../utils/search');
 
 // @desc    Get all delivery challans
 // @route   GET /api/delivery-challans
@@ -35,9 +36,9 @@ exports.getDeliveryChallans = async (req, res, next) => {
 
     if (search) {
       query.$or = [
-        { challanNumber: { $regex: search, $options: 'i' } },
-        { 'consignee.name': { $regex: search, $options: 'i' } },
-        { purpose: { $regex: search, $options: 'i' } },
+        { challanNumber: containsText(search) },
+        { 'consignee.name': containsText(search) },
+        { purpose: containsText(search) },
       ];
     }
 
@@ -483,7 +484,7 @@ exports.convertToInvoice = async (req, res, next) => {
       if (!challanItem) continue;
 
       const product = await Product.findOne({ _id: item.product, tenant: req.user.tenant });
-      const taxRate = product?.taxRate || 18;
+      const taxRate = product?.taxRate ?? 0; // 0% is a real rate (same rule as invoices and POS)
       const taxableAmount = item.quantity * item.rate;
       const taxAmount = (taxableAmount * taxRate) / 100;
 

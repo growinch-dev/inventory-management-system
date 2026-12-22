@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom';
 import { Home, ArrowLeft } from 'lucide-react';
 import { Button } from '../components/ui';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 
-const NotFound = () => {
+/** inApp: shown inside the app layout (menu and header stay), with a way back to the organization. */
+const NotFound = ({ inApp = false }) => {
+  const { slug } = useOrgSlug();
   return (
-    <div className="min-h-screen bg-gradient-to-br from-secondary-50 via-white to-primary-50/30 flex items-center justify-center p-4">
+    <div className={`${inApp ? 'min-h-[60vh]' : 'min-h-screen bg-gradient-to-br from-secondary-50 via-white to-primary-50/30'} flex items-center justify-center p-4`}>
       <div className="text-center max-w-md">
         {/* 404 Text */}
         <div className="mb-8">
@@ -19,14 +22,14 @@ const NotFound = () => {
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <Button
             as={Link}
-            to="/"
+            to={inApp && slug ? `/${slug}` : '/'}
             className="inline-flex items-center gap-2"
           >
             <Home size={18} />
             Go to Dashboard
           </Button>
           <Button
-            variant="outline"
+            variant="secondary"
             onClick={() => window.history.back()}
             className="inline-flex items-center gap-2"
           >

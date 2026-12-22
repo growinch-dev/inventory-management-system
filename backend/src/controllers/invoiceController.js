@@ -4,6 +4,7 @@ const Product = require('../models/Product');
 const StockMovement = require('../models/StockMovement');
 const numberToWords = require('../utils/numberToWords');
 const { countryForTenant } = require('../services/countryService');
+const { containsText } = require('../utils/search');
 
 // @desc    Get all invoices
 // @route   GET /api/invoices
@@ -35,8 +36,8 @@ exports.getInvoices = async (req, res, next) => {
 
     if (search) {
       query.$or = [
-        { invoiceNumber: { $regex: search, $options: 'i' } },
-        { 'customer.name': { $regex: search, $options: 'i' } },
+        { invoiceNumber: containsText(search) },
+        { 'customer.name': containsText(search) },
       ];
     }
 

@@ -1,5 +1,6 @@
 const StockMovement = require('../models/StockMovement');
 const Product = require('../models/Product');
+const { containsText } = require('../utils/search');
 
 // @desc    Get all stock movements
 // @route   GET /api/movements
@@ -24,7 +25,7 @@ exports.getMovements = async (req, res) => {
     if (product) query.product = product;
     if (type) query.type = type;
     if (reason) query.reason = reason;
-    if (warehouse) query.warehouse = { $regex: warehouse, $options: 'i' };
+    if (warehouse) query.warehouse = containsText(warehouse);
     if (performedBy) query.performedBy = performedBy;
 
     if (startDate || endDate) {
@@ -244,7 +245,7 @@ exports.exportMovements = async (req, res) => {
     if (product) query.product = product;
     if (type) query.type = type;
     if (reason) query.reason = reason;
-    if (warehouse) query.warehouse = { $regex: warehouse, $options: 'i' };
+    if (warehouse) query.warehouse = containsText(warehouse);
     if (startDate || endDate) {
       query.createdAt = {};
       if (startDate) query.createdAt.$gte = new Date(startDate);

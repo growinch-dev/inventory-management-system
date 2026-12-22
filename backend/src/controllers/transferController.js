@@ -2,6 +2,7 @@ const Transfer = require('../models/Transfer');
 const Product = require('../models/Product');
 const Warehouse = require('../models/Warehouse');
 const StockMovement = require('../models/StockMovement');
+const { containsText } = require('../utils/search');
 
 // @desc    Get all transfers
 // @route   GET /api/transfers
@@ -22,9 +23,9 @@ exports.getTransfers = async (req, res) => {
 
     if (search) {
       query.$or = [
-        { transferNumber: { $regex: search, $options: 'i' } },
-        { fromWarehouseName: { $regex: search, $options: 'i' } },
-        { toWarehouseName: { $regex: search, $options: 'i' } },
+        { transferNumber: containsText(search) },
+        { fromWarehouseName: containsText(search) },
+        { toWarehouseName: containsText(search) },
       ];
     }
 

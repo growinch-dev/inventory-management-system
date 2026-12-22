@@ -23,11 +23,11 @@ const CompanySwitcher = ({ isSuperAdmin }) => {
           const mains = raw.filter((t) => !t.parentTenant).sort((a, b) => a.name.localeCompare(b.name));
           const list = [];
           for (const m of mains) {
-            list.push({ id: id(m), label: m.name + (m.isActive === false ? ' (off)' : '') });
+            list.push({ id: id(m), slug: m.slug, label: m.name + (m.isActive === false ? ' (off)' : '') });
             raw
               .filter((s) => String(s.parentTenant) === id(m))
               .sort((a, b) => a.name.localeCompare(b.name))
-              .forEach((s) => list.push({ id: id(s), label: `   ↳ ${s.name}` + (s.isActive === false ? ' (off)' : '') }));
+              .forEach((s) => list.push({ id: id(s), slug: s.slug, label: `   ↳ ${s.name}` + (s.isActive === false ? ' (off)' : '') }));
           }
           if (!alive) return;
           setOptions(list);
@@ -67,22 +67,25 @@ const CompanySwitcher = ({ isSuperAdmin }) => {
   const change = (id) => {
     setCurrent(id);
     setViewTenant(id);
-    window.location.assign('/'); // every page re-loads with the chosen organization's data
+    // the chosen organization's dashboard; every page re-loads with its data
+    // (a company admin keeps the main company's address, "/" leads there)
+    const slug = isSuperAdmin && options.find((o) => o.id === id)?.slug;
+    window.location.assign(slug ? `/${slug}` : '/');
   };
 
   if (options.length < (isSuperAdmin ? 1 : 2)) return null;
 
   return (
     <label
-      className="flex items-center gap-2 rounded-xl bg-primary-50 px-2 sm:px-3 py-1.5 text-sm text-primary"
+      className="flex items-center gap-2 min-w-0 rounded-xl bg-primary-50 px-2 sm:px-3 py-1.5 text-sm text-primary"
       title={isSuperAdmin ? 'GrowInch super admin: whose data you are viewing' : 'Switch between your main company and sub-organizations'}
     >
       <Building2 size={16} className="flex-shrink-0" aria-hidden="true" />
-      <span className="hidden lg:inline font-medium whitespace-nowrap">Viewing</span>
+      <span className="hidden xl:inline font-medium whitespace-nowrap">Viewing</span>
       <select
         value={current}
         onChange={(e) => change(e.target.value)}
-        className="max-w-[8rem] lg:max-w-[12rem] bg-transparent font-semibold text-secondary outline-none cursor-pointer truncate"
+        className="min-w-0 max-w-[8rem] xl:max-w-[12rem] bg-transparent font-semibold text-secondary outline-none cursor-pointer truncate"
         aria-label="Organization whose data you are viewing"
       >
         {options.map((o) => (

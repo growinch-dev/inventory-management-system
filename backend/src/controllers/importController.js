@@ -17,6 +17,7 @@ const Investment = require('../models/Investment');
 const SalaryPayment = require('../models/SalaryPayment');
 const StockMovement = require('../models/StockMovement');
 const Tenant = require('../models/Tenant');
+const { escapeRegex } = require('../utils/search');
 
 const MAX_ROWS = 2000;
 
@@ -32,7 +33,8 @@ const required = (row, key, label) => {
 };
 const num = (v, label, { min = 0, allowEmpty = true } = {}) => {
   if (str(v) === '') { if (allowEmpty) return undefined; fail(`${label} is required`); }
-  const n = Number(String(v).replace(/[^0-9.\-]/g, ''));
+  // a real number is used as it is (1e+30 must not lose its "e+" and turn into 130)
+  const n = typeof v === 'number' ? v : Number(String(v).replace(/[^0-9.\-]/g, ''));
   if (Number.isNaN(n)) fail(`${label} must be a number (got "${v}")`);
   if (n < min) fail(`${label} cannot be less than ${min}`);
   return n;
@@ -69,8 +71,7 @@ const address = (row) => ({
   pincode: str(row.pincode) || undefined,
   country: 'India',
 });
-const escapeRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const byNameCI = (name) => ({ $regex: `^${escapeRx(name)}$`, $options: 'i' });
+const byNameCI = (name) => ({ $regex: `^${escapeRegex(name)}$`, $options: 'i' });
 
 const UNITS = opts(['PCS', 'SET', 'BOX', 'CARTON', 'CRATE', 'PAIR', 'KG', 'MTR', 'LTR', 'ROLL', 'BAG'].map((u) => [u]));
 const PAY_MODES = opts([['cash', 'Cash'], ['bank_transfer', 'Bank Transfer'], ['upi', 'UPI'], ['cheque', 'Cheque'], ['card', 'Card']]);

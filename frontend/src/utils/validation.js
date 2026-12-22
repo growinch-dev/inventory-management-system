@@ -1,6 +1,7 @@
 /**
  * Validation utilities for Indian business forms
  */
+import { MAX_AMOUNT } from '../constants';
 
 // Indian mobile number: 10 digits starting with 6-9, optionally with +91 or 0 prefix
 export const isValidIndianPhone = (phone) => {
@@ -132,6 +133,17 @@ export const validateCustomerForm = (formData) => {
 export const validateProductForm = (formData) => {
   const errors = {};
   const warnings = {};
+
+  // Required fields
+  if (!String(formData.name || '').trim()) errors.name = 'Product name is required';
+  if (String(formData.unitPrice ?? '').trim() === '') errors.unitPrice = 'Unit price is required';
+
+  // Unrealistic amounts
+  for (const field of ['unitPrice', 'costPrice', 'quantity', 'reorderLevel']) {
+    if (!errors[field] && Number(formData[field]) > MAX_AMOUNT) {
+      errors[field] = `Cannot be more than ${MAX_AMOUNT.toLocaleString('en')}`;
+    }
+  }
 
   // Price vs cost warning (not an error, but should warn)
   if (!isPriceValidAgainstCost(formData.unitPrice, formData.costPrice)) {

@@ -1,7 +1,16 @@
-import { Navigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useParams } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import { Card, Button } from './ui';
 import { ShieldX } from 'lucide-react';
+
+// First parts of app pages. The server never gives these to an organization as its slug
+// (RESERVED_SLUGS), so an address starting with one is a page link without the organization.
+const APP_SECTIONS = new Set([
+  'dashboard', 'products', 'invoices', 'customers', 'suppliers', 'vendors', 'purchase-orders', 'production',
+  'raw-materials', 'categories', 'users', 'expenses', 'warehouses', 'transfers', 'movements', 'labels', 'reports',
+  'settings', 'notifications', 'tenders', 'demo-issues', 'delivery-challans', 'pos', 'payments', 'receipts',
+  'pricing', 'billing', 'limit-demo', 'investments', 'salaries', 'sub-organizations',
+]);
 
 /**
  * Protected route that validates the URL slug matches the user's organization.
@@ -9,11 +18,19 @@ import { ShieldX } from 'lucide-react';
  */
 const OrgRoute = ({ children }) => {
   const { slug } = useParams();
+  const location = useLocation();
   const { isAuthenticated, user, tenant } = useAuthStore();
 
   // Not authenticated - redirect to login
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+
+  // "/products/new" -> "/<organization>/products/new"
+  if (APP_SECTIONS.has(slug)) {
+    if (!tenant?.slug) return <Navigate to="/" replace />;
+    const path = slug === 'dashboard' ? '' : location.pathname;
+    return <Navigate to={`/${tenant.slug}${path}${location.search}`} replace />;
   }
 
   // Super admin has access to all organizations

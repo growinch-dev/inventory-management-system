@@ -1,5 +1,6 @@
 const Warehouse = require('../models/Warehouse');
 const Product = require('../models/Product');
+const { containsText } = require('../utils/search');
 
 // @desc    Get all warehouses
 // @route   GET /api/warehouses
@@ -12,9 +13,9 @@ exports.getWarehouses = async (req, res) => {
 
     if (search) {
       query.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { code: { $regex: search, $options: 'i' } },
-        { 'address.city': { $regex: search, $options: 'i' } },
+        { name: containsText(search) },
+        { code: containsText(search) },
+        { 'address.city': containsText(search) },
       ];
     }
 

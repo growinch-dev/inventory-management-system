@@ -3,6 +3,7 @@ const Product = require('../models/Product');
 const Customer = require('../models/Customer');
 const Batch = require('../models/Batch');
 const StockMovement = require('../models/StockMovement');
+const { containsText } = require('../utils/search');
 
 // @desc    Get all purchase orders
 // @route   GET /api/purchase-orders
@@ -30,8 +31,8 @@ exports.getPurchaseOrders = async (req, res, next) => {
 
     if (search) {
       query.$or = [
-        { poNumber: { $regex: search, $options: 'i' } },
-        { customerName: { $regex: search, $options: 'i' } },
+        { poNumber: containsText(search) },
+        { customerName: containsText(search) },
       ];
     }
 

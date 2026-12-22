@@ -104,6 +104,15 @@ exports.updateCategory = async (req, res) => {
       }
     );
 
+    // Products store the category's value: move them along when it changes,
+    // otherwise they drop out of the category filter
+    if (updatedCategory.value !== category.value) {
+      await Product.updateMany(
+        { tenant: req.user.tenant, category: category.value },
+        { category: updatedCategory.value }
+      );
+    }
+
     res.status(200).json({
       success: true,
       message: 'Category updated successfully',

@@ -207,7 +207,7 @@ const Dashboard = () => {
               <Card.Title>Sales – last 6 months</Card.Title>
               <p className="text-xs text-secondary-500 mt-0.5">Billed invoices, excluding drafts and cancelled</p>
             </div>
-            <div className="text-right">
+            <div className="text-start">
               <p className="text-lg font-semibold text-secondary">{inr(revenueTotal)}</p>
               <p className="text-xs text-secondary-500">6-month total</p>
             </div>
@@ -284,8 +284,8 @@ const Dashboard = () => {
                 {categoryRows.map((c) => (
                   <li key={c._id}>
                     <div className="flex items-baseline justify-between gap-3 text-sm">
-                      <span className="font-medium text-secondary truncate">{c.name}</span>
-                      <span className="font-semibold text-secondary whitespace-nowrap">{inr(c.totalValue)}</span>
+                      <span className="font-medium text-secondary truncate min-w-[30%]" title={c.name}>{c.name}</span>
+                      <span className="font-semibold text-secondary truncate" title={inr(c.totalValue)}>{inr(c.totalValue)}</span>
                     </div>
                     <div className="mt-1.5 h-2 rounded-full bg-secondary-100 overflow-hidden">
                       <div
@@ -294,7 +294,10 @@ const Dashboard = () => {
                       />
                     </div>
                     <p className="mt-1 text-xs text-secondary-500">
-                      {qty(c.totalQuantity)} {(c.unit || 'units').toLowerCase()} • {c.productCount} {c.productCount === 1 ? 'product' : 'products'}
+                      {/* each number stays with its own word in right-to-left languages */}
+                      <bdi>{qty(c.totalQuantity)} <span>{(c.unit || 'units').toLowerCase()}</span></bdi>
+                      {' • '}
+                      <bdi>{c.productCount} <span>{c.productCount === 1 ? 'product' : 'products'}</span></bdi>
                     </p>
                   </li>
                 ))}

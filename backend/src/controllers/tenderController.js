@@ -1,5 +1,6 @@
 const Tender = require('../models/Tender');
 const Notification = require('../models/Notification');
+const { containsText } = require('../utils/search');
 
 // @desc    Get all tenders
 // @route   GET /api/tenders
@@ -45,10 +46,10 @@ exports.getTenders = async (req, res) => {
 
     if (search) {
       query.$or = [
-        { tenderNumber: { $regex: search, $options: 'i' } },
-        { title: { $regex: search, $options: 'i' } },
-        { 'organization.name': { $regex: search, $options: 'i' } },
-        { referenceNumber: { $regex: search, $options: 'i' } },
+        { tenderNumber: containsText(search) },
+        { title: containsText(search) },
+        { 'organization.name': containsText(search) },
+        { referenceNumber: containsText(search) },
       ];
     }
 

@@ -21,7 +21,7 @@ const RESERVED_SLUGS = new Set([
   'purchase-orders', 'production', 'raw-materials', 'categories', 'users', 'expenses',
   'warehouses', 'transfers', 'movements', 'labels', 'reports', 'settings',
   'notifications', 'tenders', 'demo-issues', 'delivery-challans', 'pos', 'payments',
-  'receipts', 'pricing', 'billing', 'limit-demo', 'tenant',
+  'receipts', 'pricing', 'billing', 'limit-demo', 'tenant', 'investments', 'salaries', 'sub-organizations',
 ]);
 
 const slugify = (s) =>

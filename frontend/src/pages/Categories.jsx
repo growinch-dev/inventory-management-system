@@ -123,7 +123,8 @@ const Categories = () => {
     setFormData({
       ...formData,
       name,
-      value,
+      // renaming keeps the value: products are linked to the category by it
+      value: editingCategory ? formData.value : value,
     });
   };
 

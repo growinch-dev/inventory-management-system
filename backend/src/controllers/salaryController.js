@@ -1,11 +1,12 @@
 const SalaryPayment = require('../models/SalaryPayment');
+const { containsText } = require('../utils/search');
 
 // @desc    List salary payments (+ total)   @route GET /api/salaries
 exports.getSalaries = async (req, res, next) => {
   try {
     const { page = 1, limit = 50, search } = req.query;
     const query = { tenant: req.user.tenant };
-    if (search) query.employeeName = { $regex: search, $options: 'i' };
+    if (search) query.employeeName = containsText(search);
 
     const [items, total, totals] = await Promise.all([
       SalaryPayment.find(query).sort({ date: -1 }).skip((page - 1) * limit).limit(parseInt(limit)),

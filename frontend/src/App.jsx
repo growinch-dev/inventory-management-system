@@ -212,6 +212,7 @@ function App() {
           <Route index element={<Navigate to="/admin/organizations" replace />} />
           <Route path="organizations" element={<Organizations />} />
           <Route path="activity" element={<ActivityLog />} />
+          <Route path="*" element={<NotFound inApp />} />
         </Route>
 
         {/* Organization-specific routes (with slug prefix) */}
@@ -331,8 +332,8 @@ function App() {
           {/* Limit Enforcement Demo */}
           <Route path="limit-demo" element={<LimitDemo />} />
 
-          {/* Catch-all for unknown routes inside org - redirect to org dashboard */}
-          <Route path="*" element={<Navigate to="" replace />} />
+          {/* Unknown address inside the organization */}
+          <Route path="*" element={<NotFound inApp />} />
         </Route>
 
         {/* Catch all - 404 page */}

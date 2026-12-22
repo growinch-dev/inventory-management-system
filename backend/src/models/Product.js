@@ -1,5 +1,8 @@
 const mongoose = require('../db');
 
+// Highest price / quantity accepted (the product form uses the same limit: frontend/src/constants)
+const MAX_AMOUNT = 1000000000;
+
 const productSchema = new mongoose.Schema({
   // Multi-tenancy
   tenant: {
@@ -60,10 +63,7 @@ const productSchema = new mongoose.Schema({
       maxlength: [200, 'Manufacturer name cannot exceed 200 characters'],
     },
     address: String,
-    country: {
-      type: String,
-      default: 'India',
-    },
+    country: String,
     contact: String,
     website: String,
     licenseNumber: String,  // e.g. FSSAI / BIS licence
@@ -80,22 +80,26 @@ const productSchema = new mongoose.Schema({
     type: Number,
     required: [true, 'Unit price is required'],
     min: [0, 'Price cannot be negative'],
+    max: [MAX_AMOUNT, 'Unit price cannot exceed 1,000,000,000'],
   },
   costPrice: {
     type: Number,
     min: [0, 'Cost price cannot be negative'],
+    max: [MAX_AMOUNT, 'Cost price cannot exceed 1,000,000,000'],
     default: 0,
   },
   quantity: {
     type: Number,
     required: true,
     min: [0, 'Quantity cannot be negative'],
+    max: [MAX_AMOUNT, 'Quantity cannot exceed 1,000,000,000'],
     default: 0,
   },
   reorderLevel: {
     type: Number,
     default: 10,
     min: [0, 'Reorder level cannot be negative'],
+    max: [MAX_AMOUNT, 'Reorder level cannot exceed 1,000,000,000'],
   },
   unit: {
     type: String,
@@ -135,7 +139,6 @@ const productSchema = new mongoose.Schema({
   countryOfOrigin: {
     type: String,
     trim: true,
-    default: 'India',
   },
   location: {
     warehouse: { type: String, default: 'Main' },

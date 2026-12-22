@@ -1,6 +1,7 @@
 const Production = require('../models/Production');
 const Product = require('../models/Product');
 const StockMovement = require('../models/StockMovement');
+const { containsText } = require('../utils/search');
 
 // Map friendly shift values coming from the UI to the model's enum.
 const SHIFT_MAP = {
@@ -34,8 +35,8 @@ exports.getProductions = async (req, res, next) => {
 
     if (search) {
       query.$or = [
-        { productionNumber: { $regex: search, $options: 'i' } },
-        { batchNumber: { $regex: search, $options: 'i' } },
+        { productionNumber: containsText(search) },
+        { batchNumber: containsText(search) },
       ];
     }
 

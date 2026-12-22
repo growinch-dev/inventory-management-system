@@ -64,7 +64,7 @@ const Input = forwardRef(({
             ${className}
           `}
           aria-invalid={error ? 'true' : 'false'}
-          aria-describedby={error ? `${props.id || props.name}-error` : helperText ? `${props.id || props.name}-helper` : undefined}
+          aria-describedby={error ? `${fieldId}-error` : helperText ? `${fieldId}-helper` : undefined}
           {...props}
         />
         {hasIcon && iconPosition === 'right' && (
@@ -74,12 +74,12 @@ const Input = forwardRef(({
         )}
       </div>
       {error && (
-        <p id={`${props.id || props.name}-error`} className="mt-1.5 text-sm text-danger flex items-center gap-1" role="alert">
+        <p id={`${fieldId}-error`} className="mt-1.5 text-sm text-danger flex items-center gap-1" role="alert">
           {typeof error === 'string' ? error : JSON.stringify(error)}
         </p>
       )}
       {helperText && !error && (
-        <p id={`${props.id || props.name}-helper`} className="mt-1.5 text-sm text-secondary-500">
+        <p id={`${fieldId}-helper`} className="mt-1.5 text-sm text-secondary-500">
           {helperText}
         </p>
       )}

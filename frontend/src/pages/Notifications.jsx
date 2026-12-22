@@ -127,7 +127,7 @@ const Notifications = () => {
   const getNotificationLink = (notification) => {
     switch (notification.referenceType) {
       case 'product':
-        return `/products/${notification.referenceId}`;
+        return `/products/${notification.referenceId}/edit`;
       case 'batch':
         return `/products`;
       case 'purchase_order':

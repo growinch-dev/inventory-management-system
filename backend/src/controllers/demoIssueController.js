@@ -2,6 +2,7 @@ const DemoIssue = require('../models/DemoIssue');
 const Product = require('../models/Product');
 const StockMovement = require('../models/StockMovement');
 const Notification = require('../models/Notification');
+const { containsText } = require('../utils/search');
 
 // @desc    Get all demo issues
 // @route   GET /api/demo-issues
@@ -33,9 +34,9 @@ exports.getDemoIssues = async (req, res) => {
 
     if (search) {
       query.$or = [
-        { issueNumber: { $regex: search, $options: 'i' } },
-        { 'hospital.name': { $regex: search, $options: 'i' } },
-        { 'contactPerson.name': { $regex: search, $options: 'i' } },
+        { issueNumber: containsText(search) },
+        { 'hospital.name': containsText(search) },
+        { 'contactPerson.name': containsText(search) },
       ];
     }
 

@@ -101,6 +101,9 @@ export const money = (amount, { decimals } = {}) => {
   return withSymbol(n);
 };
 
+/** A price with all its decimals, the same everywhere: "AED 25.50", "₹1,200.00" */
+export const price = (amount) => money(amount, { decimals: current.decimals ?? 2 });
+
 /** Short amounts for charts: India 1.2L / 3.4Cr, elsewhere 1.2K / 3.4M */
 export const shortMoney = (v) => {
   const n = Number(v) || 0;

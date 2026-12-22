@@ -1,4 +1,5 @@
 const Expense = require('../models/Expense');
+const { containsText } = require('../utils/search');
 
 // Fields a client may set. Totals/number are computed by the model.
 const EDITABLE = [
@@ -16,9 +17,9 @@ exports.getExpenses = async (req, res, next) => {
     if (category) query.category = category;
     if (search) {
       query.$or = [
-        { description: { $regex: search, $options: 'i' } },
-        { vendor: { $regex: search, $options: 'i' } },
-        { expenseNumber: { $regex: search, $options: 'i' } },
+        { description: containsText(search) },
+        { vendor: containsText(search) },
+        { expenseNumber: containsText(search) },
       ];
     }
     if (startDate || endDate) {

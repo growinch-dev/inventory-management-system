@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ImportButton } from '../components/ImportModal';
 import {
   Plus,
@@ -41,7 +42,11 @@ const Customers = () => {
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
-  const [search, setSearch] = useState('');
+  // the header search opens this page with ?search=<customer>
+  const [searchParams] = useSearchParams();
+  const linkedSearch = searchParams.get('search') || '';
+  const [search, setSearch] = useState(linkedSearch);
+  useEffect(() => setSearch(linkedSearch), [linkedSearch]);
   const [activeMenu, setActiveMenu] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState(null);

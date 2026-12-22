@@ -1,6 +1,7 @@
 const Payment = require('../models/Payment');
 const Invoice = require('../models/Invoice');
 const Customer = require('../models/Customer');
+const { containsText } = require('../utils/search');
 
 // @desc    Get all payments
 // @route   GET /api/payments
@@ -37,10 +38,10 @@ exports.getPayments = async (req, res, next) => {
 
     if (search) {
       query.$or = [
-        { paymentNumber: { $regex: search, $options: 'i' } },
-        { referenceNumber: { $regex: search, $options: 'i' } },
-        { 'party.name': { $regex: search, $options: 'i' } },
-        { transactionReference: { $regex: search, $options: 'i' } },
+        { paymentNumber: containsText(search) },
+        { referenceNumber: containsText(search) },
+        { 'party.name': containsText(search) },
+        { transactionReference: containsText(search) },
       ];
     }
 

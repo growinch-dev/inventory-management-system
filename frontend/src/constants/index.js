@@ -44,6 +44,9 @@ export const MODULE_PERMISSIONS = [
 ];
 
 // Units of measurement
+// Highest price / quantity accepted (same limit on the server: backend/src/models/Product.js)
+export const MAX_AMOUNT = 1000000000;
+
 export const UNITS = [
   { value: 'PCS', label: 'Pieces (PCS)' },
   { value: 'BOX', label: 'Box (BOX)' },

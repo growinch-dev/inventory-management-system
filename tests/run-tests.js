@@ -65,6 +65,7 @@ const SUITES = [
   { name: 'api', file: 'api.test.js', title: 'API: every module (create, workflow, lists, reports)', seed: DEMO, prep: 'enable' },
   { name: 'pages', file: 'pages.test.js', title: 'Every screen opens without errors (India)', seed: DEMO, prep: 'enable' },
   { name: 'pages-uae', file: 'pages.test.js', title: 'Every screen opens without errors (UAE company)', seed: DEMO, prep: 'enable-uae' },
+  { name: 'dashboard-products', file: 'dashboard-products.test.js', title: 'Dashboard and Products: bugs of the December 2026 QA report stay fixed' },
   { name: 'forms', file: 'forms.test.js', title: 'Every input box and Add popup takes clicks and typing', seed: DEMO, prep: 'enable' },
   { name: 'ui-layout', file: 'ui-layout.test.js', title: 'Screen layout on desktop and phone (nothing cut off)', seed: DEMO, prep: 'enable' },
   { name: 'modules', file: 'modules.test.js', title: 'Modules on/off per organization (admin, manager, staff)', seed: DEMO, prep: 'enable' },

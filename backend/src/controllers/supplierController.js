@@ -1,5 +1,6 @@
 const Supplier = require('../models/Supplier');
 const Product = require('../models/Product');
+const { containsText } = require('../utils/search');
 
 // @desc    Get all suppliers
 // @route   GET /api/suppliers
@@ -11,9 +12,9 @@ exports.getSuppliers = async (req, res, next) => {
 
     if (search) {
       query.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { contactPerson: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } },
+        { name: containsText(search) },
+        { contactPerson: containsText(search) },
+        { email: containsText(search) },
       ];
     }
 
