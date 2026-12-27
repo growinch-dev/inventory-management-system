@@ -13,6 +13,8 @@ const categorySchema = new mongoose.Schema(
       required: [true, 'Category value is required'],
       trim: true,
       lowercase: true,
+      maxlength: [50, 'Value cannot exceed 50 characters'],
+      match: [/^[a-z0-9_]+$/, 'Value must contain only lowercase letters, numbers, and underscores'],
     },
     type: {
       type: String,

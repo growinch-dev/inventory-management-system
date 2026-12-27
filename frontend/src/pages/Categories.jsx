@@ -9,7 +9,7 @@ import Select from '../components/ui/Select';
 import Textarea from '../components/ui/Textarea';
 import Modal from '../components/ui/Modal';
 import Card from '../components/ui/Card';
-import { ScrollX } from '../components/ui';
+import { ScrollX, ConfirmDialog } from '../components/ui';
 
 const Categories = () => {
   const [categories, setCategories] = useState([]);
@@ -17,6 +17,8 @@ const Categories = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
+  const [categoryToDelete, setCategoryToDelete] = useState(null);
+  const [errors, setErrors] = useState({});
   const [formData, setFormData] = useState({
     name: '',
     value: '',
@@ -52,9 +54,35 @@ const Categories = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!formData.name || !formData.value) {
-      toast.error('Please fill in all required fields');
-      return;
+    // Field-level validation
+    const newErrors = {};
+    if (!formData.name.trim()) {
+      newErrors.name = 'Name is required';
+    } else {
+      // Check for duplicate name (warning only)
+      const duplicateName = categories.find(
+        c => c.name.toLowerCase() === formData.name.trim().toLowerCase() &&
+             c._id !== editingCategory?._id
+      );
+      if (duplicateName) {
+        newErrors.name = 'A category with this name already exists';
+      }
+    }
+
+    if (!formData.value.trim()) {
+      newErrors.value = 'Value is required';
+    } else if (!/^[a-z0-9_]+$/.test(formData.value)) {
+      newErrors.value = 'Only lowercase letters, numbers, and underscores allowed';
+    } else if (formData.value.length > 50) {
+      newErrors.value = 'Value cannot exceed 50 characters';
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      // Only block on actual errors, not duplicate name warning
+      if (newErrors.value || (newErrors.name && newErrors.name !== 'A category with this name already exists')) {
+        return;
+      }
     }
 
     try {
@@ -86,15 +114,14 @@ const Categories = () => {
     setShowModal(true);
   };
 
-  const handleDelete = async (category) => {
-    if (!window.confirm(`Are you sure you want to delete "${category.name}"?`)) {
-      return;
-    }
+  const handleDeleteConfirm = async () => {
+    if (!categoryToDelete) return;
 
     try {
-      await api.delete(`/categories/${category._id}`);
+      await api.delete(`/categories/${categoryToDelete._id}`);
       toast.success('Category deleted successfully');
       fetchCategories();
+      setCategoryToDelete(null);
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to delete category');
       console.error(error);
@@ -104,6 +131,7 @@ const Categories = () => {
   const handleCloseModal = () => {
     setShowModal(false);
     setEditingCategory(null);
+    setErrors({});
     setFormData({
       name: '',
       value: '',
@@ -128,11 +156,15 @@ const Categories = () => {
     });
   };
 
-  const filteredCategories = categories.filter((category) =>
-    category.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    category.value.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    category.description?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredCategories = categories.filter((category) => {
+    const search = searchTerm.trim().toLowerCase();
+    if (!search) return true;
+    return (
+      category.name.toLowerCase().includes(search) ||
+      category.value.toLowerCase().includes(search) ||
+      category.description?.toLowerCase().includes(search)
+    );
+  });
 
   if (loading) {
     return (
@@ -145,12 +177,12 @@ const Categories = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-secondary">Product Categories</h1>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 min-w-0">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold text-secondary truncate">Product Categories</h1>
           <p className="text-secondary-500 mt-1">Manage product categories for your inventory</p>
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-3 flex-shrink-0">
           <ImportButton module="categories" onImported={fetchCategories} />
           <Button onClick={() => setShowModal(true)}>
             <Plus className="w-4 h-4 mr-2" />
@@ -190,7 +222,7 @@ const Categories = () => {
                     <th className="px-6 py-3 text-left text-xs font-medium text-secondary-500 uppercase tracking-wider">
                       Name
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-secondary-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-secondary-500 uppercase tracking-wider max-w-[200px]">
                       Value
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-secondary-500 uppercase tracking-wider">
@@ -202,21 +234,23 @@ const Categories = () => {
                     <th className="px-6 py-3 text-left text-xs font-medium text-secondary-500 uppercase tracking-wider">
                       Status
                     </th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-secondary-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-right text-xs font-medium text-secondary-500 uppercase tracking-wider sticky right-0 bg-secondary-50">
                       Actions
                     </th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-secondary-200">
                   {filteredCategories.map((category) => (
-                    <tr key={category._id} className="hover:bg-secondary-50">
+                    <tr key={category._id} className="hover:bg-secondary-50 group">
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm font-medium text-primary-900">
                           {category.name}
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-secondary-600">{category.value}</div>
+                      <td className="px-6 py-4 whitespace-nowrap max-w-[200px]">
+                        <div className="text-sm text-secondary-600 truncate" title={category.value}>
+                          {category.value}
+                        </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
@@ -239,24 +273,22 @@ const Categories = () => {
                           {category.isActive ? 'Active' : 'Inactive'}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                        <div className="flex justify-end gap-2">
+                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium sticky right-0 bg-white group-hover:bg-secondary-50">
+                        <div className="flex justify-end gap-1">
                           <button
                             onClick={() => handleEdit(category)}
-                            className="text-primary-600 hover:text-primary-900"
+                            className="p-2.5 rounded-lg text-primary-600 hover:text-primary-900 hover:bg-primary-50 transition-colors"
                             title="Edit"
                           >
-                            <Edit2 className="w-4 h-4" />
+                            <Edit2 className="w-5 h-5" />
                           </button>
-                          {(
-                            <button
-                              onClick={() => handleDelete(category)}
-                              className="text-red-600 hover:text-red-900"
-                              title="Delete"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
+                          <button
+                            onClick={() => setCategoryToDelete(category)}
+                            className="p-2.5 rounded-lg text-red-600 hover:text-red-900 hover:bg-red-50 transition-colors"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-5 h-5" />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -278,18 +310,30 @@ const Categories = () => {
           <Input
             label="Category Name"
             value={formData.name}
-            onChange={handleNameChange}
+            onChange={(e) => {
+              handleNameChange(e);
+              if (errors.name) setErrors({ ...errors, name: '' });
+            }}
             placeholder="Category name"
             required
+            error={errors.name}
           />
 
           <Input
-            label="Category Value (Auto-generated)"
+            label={editingCategory ? "Category Value" : "Category Value (Auto-generated)"}
             value={formData.value}
-            onChange={(e) => setFormData({ ...formData, value: e.target.value })}
+            onChange={(e) => {
+              setFormData({ ...formData, value: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') });
+              if (errors.value) setErrors({ ...errors, value: '' });
+            }}
             placeholder="e.g., category_name"
             required
-            helperText="Lowercase letters, numbers, and underscores only"
+            disabled={!!editingCategory}
+            maxLength={50}
+            error={errors.value}
+            helperText={editingCategory
+              ? "Value cannot be changed after creation"
+              : "Lowercase letters, numbers, and underscores only (max 50 chars)"}
           />
 
           <Select
@@ -330,6 +374,19 @@ const Categories = () => {
           </div>
         </form>
       </Modal>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(categoryToDelete)}
+        onClose={() => setCategoryToDelete(null)}
+        onConfirm={handleDeleteConfirm}
+        title="Delete Category"
+        confirmText="Delete"
+      >
+        <p className="text-sm text-secondary-600">Are you sure you want to delete this category?</p>
+        <p className="mt-3 font-medium text-secondary break-words">{categoryToDelete?.name}</p>
+        <p className="text-sm text-secondary-500 font-mono">{categoryToDelete?.value}</p>
+      </ConfirmDialog>
     </div>
   );
 };

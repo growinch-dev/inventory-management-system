@@ -342,12 +342,20 @@ const Products = () => {
                       </Link>
                     </Table.Cell>
                     <Table.Cell className="max-xl:hidden">
-                      <code className="whitespace-nowrap text-xs font-mono bg-secondary-100 text-secondary-700 px-2 py-1 rounded">
+                      <code className="inline-block whitespace-nowrap text-xs font-mono bg-secondary-100 text-secondary-700 px-2.5 py-1.5 rounded-md">
                         {product.sku}
                       </code>
                     </Table.Cell>
                     <Table.Cell className="max-xl:hidden">
-                      {product.category ? <Badge variant="info" size="sm" className="normal-case max-w-[200px]"><span className="truncate" title={categoryLabel(product.category)}>{categoryLabel(product.category)}</span></Badge> : <span className="text-secondary-400">—</span>}
+                      {product.category ? (
+                        <Badge variant="info" size="sm" className="normal-case px-3 py-1.5">
+                          <span className="truncate max-w-[180px]" title={categoryLabel(product.category)}>
+                            {categoryLabel(product.category)}
+                          </span>
+                        </Badge>
+                      ) : (
+                        <span className="text-secondary-400">—</span>
+                      )}
                     </Table.Cell>
                     <Table.Cell align="center">
                       <StockLevel product={product} />

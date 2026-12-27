@@ -181,6 +181,16 @@ async function buildInvoice(req, body, existing) {
   for (const k of ['invoiceDate', 'dueDate', 'notes']) if (body[k] !== undefined) data[k] = body[k] || null;
   if (body.termsAndConditions !== undefined || body.terms !== undefined) data.termsAndConditions = body.termsAndConditions ?? body.terms;
   if (data.dueDate === null) data.dueDate = undefined;
+
+  // Validate due date is not before invoice date
+  if (data.dueDate && data.invoiceDate) {
+    const invoiceDate = new Date(data.invoiceDate);
+    const dueDate = new Date(data.dueDate);
+    if (dueDate < invoiceDate) {
+      throw httpError(400, 'Due date cannot be before invoice date');
+    }
+  }
+
   return data;
 }
 

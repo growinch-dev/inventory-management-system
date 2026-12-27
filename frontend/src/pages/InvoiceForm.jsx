@@ -27,8 +27,9 @@ import {
 import { curAmt, money, defaultTaxRate, itemCodeLabel, loc, splitTax, taxName, taxRateOptions } from '../utils/country';
 const InvoiceForm = () => {
   const { id } = useParams();
-  const { navigate } = useOrgSlug();
+  const { navigate, orgUrl } = useOrgSlug();
   const isEdit = Boolean(id);
+  const [errors, setErrors] = useState({});
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -119,19 +120,22 @@ const InvoiceForm = () => {
     }
   };
 
+  // Round to 2 decimal places
+  const round2 = (num) => Math.round((num + Number.EPSILON) * 100) / 100;
+
   const calculateTotals = () => {
-    const subtotal = formData.items.reduce((sum, item) => sum + (item.total || 0), 0);
-    const taxAmount = formData.items.reduce((sum, item) => {
+    const subtotal = round2(formData.items.reduce((sum, item) => sum + (item.total || 0), 0));
+    const taxAmount = round2(formData.items.reduce((sum, item) => {
       const itemTax = (item.total || 0) * ((item.taxRate || 0) / 100);
       return sum + itemTax;
-    }, 0);
+    }, 0));
 
     let cgst = 0, sgst = 0, igst = 0;
     if (formData.taxType === 'igst') {
-      igst = taxAmount;
+      igst = round2(taxAmount);
     } else {
-      cgst = taxAmount / 2;
-      sgst = taxAmount / 2;
+      cgst = round2(taxAmount / 2);
+      sgst = round2(taxAmount / 2);
     }
 
     setTotals({
@@ -139,7 +143,7 @@ const InvoiceForm = () => {
       cgst,
       sgst,
       igst,
-      grandTotal: subtotal + taxAmount,
+      grandTotal: round2(subtotal + taxAmount),
     });
   };
 
@@ -189,7 +193,25 @@ const InvoiceForm = () => {
 
   const handleItemChange = (index, field, value) => {
     const updatedItems = [...formData.items];
-    updatedItems[index][field] = value;
+
+    // Reject negative values for quantity and price
+    if (field === 'quantity') {
+      const numVal = parseInt(value) || 0;
+      if (numVal < 0) {
+        toast.error('Quantity cannot be negative');
+        return;
+      }
+      updatedItems[index][field] = Math.max(1, numVal);
+    } else if (field === 'unitPrice') {
+      const numVal = parseFloat(value) || 0;
+      if (numVal < 0) {
+        toast.error('Price cannot be negative');
+        return;
+      }
+      updatedItems[index][field] = Math.max(0, numVal);
+    } else {
+      updatedItems[index][field] = value;
+    }
 
     if (field === 'quantity' || field === 'unitPrice') {
       updatedItems[index].total = updatedItems[index].quantity * updatedItems[index].unitPrice;
@@ -205,6 +227,7 @@ const InvoiceForm = () => {
 
   const handleSubmit = async (e, status = 'draft') => {
     e.preventDefault();
+    setErrors({});
 
     if (!formData.customer && !formData.customerName) {
       toast.error('Please select a customer');
@@ -213,6 +236,13 @@ const InvoiceForm = () => {
 
     if (formData.items.length === 0) {
       toast.error('Please add at least one item');
+      return;
+    }
+
+    // Validate due date is not before invoice date
+    if (formData.dueDate && formData.invoiceDate && formData.dueDate < formData.invoiceDate) {
+      setErrors({ dueDate: 'Due date cannot be before invoice date' });
+      toast.error('Due date cannot be before invoice date');
       return;
     }
 
@@ -258,10 +288,28 @@ const InvoiceForm = () => {
     c.email?.toLowerCase().includes(customerSearch.toLowerCase())
   );
 
-  const filteredProducts = products.filter((p) =>
-    p.name.toLowerCase().includes(productSearch.toLowerCase()) ||
-    p.sku?.toLowerCase().includes(productSearch.toLowerCase())
-  );
+  // Filter out raw materials from product search - only show finished goods and other sellable products
+  const filteredProducts = products.filter((p) => {
+    const matchesSearch = p.name.toLowerCase().includes(productSearch.toLowerCase()) ||
+      p.sku?.toLowerCase().includes(productSearch.toLowerCase());
+    const isNotRawMaterial = p.category?.type !== 'raw_material' && p.type !== 'raw_material';
+    return matchesSearch && isNotRawMaterial;
+  });
+
+  // Handle Escape key to close dropdowns
+  const handleCustomerKeyDown = (e) => {
+    if (e.key === 'Escape') {
+      setShowCustomerDropdown(false);
+      e.target.blur();
+    }
+  };
+
+  const handleProductKeyDown = (e) => {
+    if (e.key === 'Escape') {
+      setShowProductDropdown(false);
+      e.target.blur();
+    }
+  };
 
   if (loading) {
     return <LoadingSpinner.Page />;
@@ -273,7 +321,8 @@ const InvoiceForm = () => {
       <PageHeader
         title={isEdit ? 'Edit Invoice' : 'Create Invoice'}
         subtitle={isEdit ? 'Update invoice details' : 'Generate a new sales invoice'}
-        backLink="/invoices"
+        backButton
+        backTo={orgUrl('invoices')}
       />
 
       <form onSubmit={(e) => handleSubmit(e, 'draft')}>
@@ -304,6 +353,7 @@ const InvoiceForm = () => {
                       onFocus={() => setShowCustomerDropdown(true)}
                       // close when clicking elsewhere (delay lets a click on a list item register first)
                       onBlur={() => setTimeout(() => setShowCustomerDropdown(false), 200)}
+                      onKeyDown={handleCustomerKeyDown}
                       placeholder="Search customers..."
                       className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
                       autoComplete="off"
@@ -352,6 +402,7 @@ const InvoiceForm = () => {
                       onFocus={() => setShowProductDropdown(true)}
                       // close when clicking elsewhere (delay lets a click on a list item register first)
                       onBlur={() => setTimeout(() => setShowProductDropdown(false), 200)}
+                      onKeyDown={handleProductKeyDown}
                       placeholder="Search products..."
                       className="w-48 sm:w-64 px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors text-sm"
                       aria-label="Search products to add"
@@ -382,7 +433,7 @@ const InvoiceForm = () => {
                     size="sm"
                     icon={QrCode}
                     as={Link}
-                    to="/scanner"
+                    to={orgUrl('scanner')}
                   >
                     Scan QR
                   </Button>
@@ -397,89 +448,174 @@ const InvoiceForm = () => {
                     compact
                   />
                 ) : (
-                  <Table>
-                    <Table.Head>
-                      <Table.Row>
-                        <Table.Header>Product</Table.Header>
-                        <Table.Header>{itemCodeLabel()}</Table.Header>
-                        <Table.Header align="center">Qty</Table.Header>
-                        <Table.Header align="right">Unit Price</Table.Header>
-                        <Table.Header align="center">Tax %</Table.Header>
-                        <Table.Header align="right">Total</Table.Header>
-                        <Table.Header className="w-12"></Table.Header>
-                      </Table.Row>
-                    </Table.Head>
-                    <Table.Body>
+                  <>
+                    {/* Mobile Card Layout */}
+                    <div className="md:hidden divide-y divide-gray-100">
                       {formData.items.map((item, index) => (
-                        <Table.Row key={index}>
-                          <Table.Cell>
+                        <div key={index} className="p-4 space-y-3">
+                          <div className="flex justify-between items-start gap-2">
                             <input
                               type="text"
                               value={item.productName}
                               onChange={(e) => handleItemChange(index, 'productName', e.target.value)}
-                              className="w-full px-2 py-1.5 border border-gray-300 rounded focus:border-primary focus:ring-1 focus:ring-primary/20"
+                              className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary/20 font-medium"
                               aria-label={`Product name for item ${index + 1}`}
+                              placeholder="Product name"
                             />
-                          </Table.Cell>
-                          <Table.Cell>
-                            <input
-                              type="text"
-                              value={item.hsn}
-                              onChange={(e) => handleItemChange(index, 'hsn', e.target.value)}
-                              className="w-24 px-2 py-1.5 border border-gray-300 rounded focus:border-primary focus:ring-1 focus:ring-primary/20"
-                              aria-label={`${itemCodeLabel()} code for item ${index + 1}`}
-                            />
-                          </Table.Cell>
-                          <Table.Cell align="center">
-                            <input
-                              type="number"
-                              min="1"
-                              value={item.quantity}
-                              onChange={(e) => handleItemChange(index, 'quantity', parseInt(e.target.value) || 1)}
-                              className="w-20 px-2 py-1.5 border border-gray-300 rounded text-center focus:border-primary focus:ring-1 focus:ring-primary/20"
-                              aria-label={`Quantity for item ${index + 1}`}
-                            />
-                          </Table.Cell>
-                          <Table.Cell align="right">
-                            <input
-                              type="number"
-                              min="0"
-                              step="0.01"
-                              value={item.unitPrice}
-                              onChange={(e) => handleItemChange(index, 'unitPrice', parseFloat(e.target.value) || 0)}
-                              className="w-28 px-2 py-1.5 border border-gray-300 rounded text-right focus:border-primary focus:ring-1 focus:ring-primary/20"
-                              aria-label={`Unit price for item ${index + 1}`}
-                            />
-                          </Table.Cell>
-                          <Table.Cell align="center">
-                            <select
-                              value={item.taxRate}
-                              onChange={(e) => handleItemChange(index, 'taxRate', parseFloat(e.target.value))}
-                              className="w-20 px-2 py-1.5 border border-gray-300 rounded focus:border-primary focus:ring-1 focus:ring-primary/20"
-                              aria-label={`Tax rate for item ${index + 1}`}
-                            >
-                              {taxRateOptions(item.taxRate).map((rate) => (
-                                <option key={rate.value} value={rate.value}>{rate.label}</option>
-                              ))}
-                            </select>
-                          </Table.Cell>
-                          <Table.Cell align="right" className="font-semibold">
-                            {curAmt()}{item.total?.toLocaleString(loc())}
-                          </Table.Cell>
-                          <Table.Cell>
                             <button
                               type="button"
                               onClick={() => handleRemoveItem(index)}
-                              className="p-1.5 text-red-500 hover:bg-red-50 rounded transition-colors"
+                              className="p-2.5 text-red-500 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0"
                               aria-label={`Remove item ${index + 1}`}
                             >
-                              <Trash2 size={16} />
+                              <Trash2 size={18} />
                             </button>
-                          </Table.Cell>
-                        </Table.Row>
+                          </div>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-xs text-gray-500 mb-1">{itemCodeLabel()}</label>
+                              <input
+                                type="text"
+                                value={item.hsn}
+                                onChange={(e) => handleItemChange(index, 'hsn', e.target.value)}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary/20"
+                                aria-label={`${itemCodeLabel()} code for item ${index + 1}`}
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs text-gray-500 mb-1">Qty</label>
+                              <input
+                                type="number"
+                                min="1"
+                                value={item.quantity}
+                                onChange={(e) => handleItemChange(index, 'quantity', parseInt(e.target.value) || 1)}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-center focus:border-primary focus:ring-1 focus:ring-primary/20"
+                                aria-label={`Quantity for item ${index + 1}`}
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs text-gray-500 mb-1">Unit Price</label>
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={item.unitPrice}
+                                onChange={(e) => handleItemChange(index, 'unitPrice', parseFloat(e.target.value) || 0)}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-right focus:border-primary focus:ring-1 focus:ring-primary/20"
+                                aria-label={`Unit price for item ${index + 1}`}
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs text-gray-500 mb-1">Tax %</label>
+                              <select
+                                value={item.taxRate}
+                                onChange={(e) => handleItemChange(index, 'taxRate', parseFloat(e.target.value))}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary/20"
+                                aria-label={`Tax rate for item ${index + 1}`}
+                              >
+                                {taxRateOptions(item.taxRate).map((rate) => (
+                                  <option key={rate.value} value={rate.value}>{rate.label}</option>
+                                ))}
+                              </select>
+                            </div>
+                          </div>
+                          <div className="flex justify-end pt-2 border-t border-gray-100">
+                            <span className="text-sm text-gray-500 mr-2">Total:</span>
+                            <span className="font-semibold text-primary">
+                              {curAmt()}{(item.total || 0).toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </span>
+                          </div>
+                        </div>
                       ))}
-                    </Table.Body>
-                  </Table>
+                    </div>
+
+                    {/* Desktop Table Layout */}
+                    <div className="hidden md:block">
+                      <Table>
+                        <Table.Head>
+                          <Table.Row>
+                            <Table.Header>Product</Table.Header>
+                            <Table.Header>{itemCodeLabel()}</Table.Header>
+                            <Table.Header align="center">Qty</Table.Header>
+                            <Table.Header align="right">Unit Price</Table.Header>
+                            <Table.Header align="center">Tax %</Table.Header>
+                            <Table.Header align="right">Total</Table.Header>
+                            <Table.Header className="w-12"></Table.Header>
+                          </Table.Row>
+                        </Table.Head>
+                        <Table.Body>
+                          {formData.items.map((item, index) => (
+                            <Table.Row key={index}>
+                              <Table.Cell>
+                                <input
+                                  type="text"
+                                  value={item.productName}
+                                  onChange={(e) => handleItemChange(index, 'productName', e.target.value)}
+                                  className="w-full px-2 py-1.5 border border-gray-300 rounded focus:border-primary focus:ring-1 focus:ring-primary/20"
+                                  aria-label={`Product name for item ${index + 1}`}
+                                />
+                              </Table.Cell>
+                              <Table.Cell>
+                                <input
+                                  type="text"
+                                  value={item.hsn}
+                                  onChange={(e) => handleItemChange(index, 'hsn', e.target.value)}
+                                  className="w-24 px-2 py-1.5 border border-gray-300 rounded focus:border-primary focus:ring-1 focus:ring-primary/20"
+                                  aria-label={`${itemCodeLabel()} code for item ${index + 1}`}
+                                />
+                              </Table.Cell>
+                              <Table.Cell align="center">
+                                <input
+                                  type="number"
+                                  min="1"
+                                  value={item.quantity}
+                                  onChange={(e) => handleItemChange(index, 'quantity', parseInt(e.target.value) || 1)}
+                                  className="w-20 px-2 py-1.5 border border-gray-300 rounded text-center focus:border-primary focus:ring-1 focus:ring-primary/20"
+                                  aria-label={`Quantity for item ${index + 1}`}
+                                />
+                              </Table.Cell>
+                              <Table.Cell align="right">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="0.01"
+                                  value={item.unitPrice}
+                                  onChange={(e) => handleItemChange(index, 'unitPrice', parseFloat(e.target.value) || 0)}
+                                  className="w-28 px-2 py-1.5 border border-gray-300 rounded text-right focus:border-primary focus:ring-1 focus:ring-primary/20"
+                                  aria-label={`Unit price for item ${index + 1}`}
+                                />
+                              </Table.Cell>
+                              <Table.Cell align="center">
+                                <select
+                                  value={item.taxRate}
+                                  onChange={(e) => handleItemChange(index, 'taxRate', parseFloat(e.target.value))}
+                                  className="w-20 px-2 py-1.5 border border-gray-300 rounded focus:border-primary focus:ring-1 focus:ring-primary/20"
+                                  aria-label={`Tax rate for item ${index + 1}`}
+                                >
+                                  {taxRateOptions(item.taxRate).map((rate) => (
+                                    <option key={rate.value} value={rate.value}>{rate.label}</option>
+                                  ))}
+                                </select>
+                              </Table.Cell>
+                              <Table.Cell align="right" className="font-semibold">
+                                {curAmt()}{(item.total || 0).toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              </Table.Cell>
+                              <Table.Cell>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveItem(index)}
+                                  className="p-1.5 text-red-500 hover:bg-red-50 rounded transition-colors"
+                                  aria-label={`Remove item ${index + 1}`}
+                                >
+                                  <Trash2 size={16} />
+                                </button>
+                              </Table.Cell>
+                            </Table.Row>
+                          ))}
+                        </Table.Body>
+                      </Table>
+                    </div>
+                  </>
                 )}
               </Card.Content>
             </Card>
@@ -528,7 +664,12 @@ const InvoiceForm = () => {
                   label="Due Date"
                   type="date"
                   value={formData.dueDate}
-                  onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, dueDate: e.target.value });
+                    if (errors.dueDate) setErrors({ ...errors, dueDate: '' });
+                  }}
+                  min={formData.invoiceDate}
+                  error={errors.dueDate}
                 />
                 {splitTax() && (
                   <Select
@@ -552,30 +693,30 @@ const InvoiceForm = () => {
               <Card.Content>
                 <dl className="space-y-3">
                   <div className="flex justify-between">
-                    <dt className="text-gray-600">Subtotal</dt>
-                    <dd className="font-medium">{curAmt()}{totals.subtotal.toLocaleString(loc())}</dd>
+                    <dt className="text-gray-600">Subtotal (excl. tax)</dt>
+                    <dd className="font-medium">{curAmt()}{totals.subtotal.toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</dd>
                   </div>
                   {formData.taxType === 'gst' ? (
                     <>
                       <div className="flex justify-between">
                         <dt className="text-gray-600">CGST</dt>
-                        <dd className="font-medium">{curAmt()}{totals.cgst.toLocaleString(loc())}</dd>
+                        <dd className="font-medium">{curAmt()}{totals.cgst.toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</dd>
                       </div>
                       <div className="flex justify-between">
                         <dt className="text-gray-600">SGST</dt>
-                        <dd className="font-medium">{curAmt()}{totals.sgst.toLocaleString(loc())}</dd>
+                        <dd className="font-medium">{curAmt()}{totals.sgst.toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</dd>
                       </div>
                     </>
                   ) : (
                     <div className="flex justify-between">
                       <dt className="text-gray-600">{splitTax() ? 'IGST' : taxName()}</dt>
-                      <dd className="font-medium">{curAmt()}{totals.igst.toLocaleString(loc())}</dd>
+                      <dd className="font-medium">{curAmt()}{totals.igst.toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</dd>
                     </div>
                   )}
                   <div className="border-t border-gray-100 pt-3 flex justify-between">
-                    <dt className="font-semibold text-secondary">Grand Total</dt>
+                    <dt className="font-semibold text-secondary">Total (incl. tax)</dt>
                     <dd className="font-bold text-xl text-primary">
-                      {curAmt()}{totals.grandTotal.toLocaleString(loc())}
+                      {curAmt()}{totals.grandTotal.toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </dd>
                   </div>
                 </dl>

@@ -355,32 +355,32 @@ const InvoiceDetail = () => {
       {/* Invoice Preview */}
       <div className="card p-8 print:shadow-none" ref={invoiceRef}>
         {/* Company Header */}
-        <div className="flex justify-between items-start mb-8 pb-6 border-b border-gray-200">
+        <div className="flex flex-col sm:flex-row sm:justify-between items-start gap-4 mb-8 pb-6 border-b border-gray-200">
           <div className="flex items-start gap-4">
             {tenant?.settings?.logo && (
               <img
                 src={tenant.settings.logo}
                 alt={tenant.name || 'Company logo'}
-                className="w-16 h-16 object-contain flex-shrink-0"
+                className="w-12 h-12 sm:w-16 sm:h-16 object-contain flex-shrink-0"
               />
             )}
-            <div>
-              <h2 className="text-2xl font-bold text-secondary uppercase">{tenant?.name || 'Your Company'}</h2>
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-2xl font-bold text-secondary uppercase break-words">{tenant?.name || 'Your Company'}</h2>
               {(() => {
                 const a = tenant?.address || {};
                 const line = [a.street, a.city, a.state, a.pincode].filter(Boolean).join(', ');
-                return line ? <p className="text-gray-600 mt-1">{line}</p> : null;
+                return line ? <p className="text-sm sm:text-base text-gray-600 mt-1 break-words">{line}</p> : null;
               })()}
-              {tenant?.gstNumber && <p className="text-gray-600">{taxIdLabel()}: {tenant.gstNumber}</p>}
-              {tenant?.phone && <p className="text-gray-600">Phone: {tenant.phone}</p>}
+              {tenant?.gstNumber && <p className="text-sm sm:text-base text-gray-600">{taxIdLabel()}: {tenant.gstNumber}</p>}
+              {tenant?.phone && <p className="text-sm sm:text-base text-gray-600">Phone: {tenant.phone}</p>}
             </div>
           </div>
-          <div className="text-right">
-            <h1 className="text-3xl font-bold text-primary">TAX INVOICE</h1>
-            <p className="mt-2 text-gray-600">Invoice #: <span className="font-semibold text-secondary">{invoice.invoiceNumber}</span></p>
-            <p className="text-gray-600">Date: {new Date(invoice.invoiceDate).toLocaleDateString(loc())}</p>
+          <div className="sm:text-right w-full sm:w-auto sm:flex-shrink-0">
+            <h1 className="text-2xl sm:text-3xl font-bold text-primary">TAX INVOICE</h1>
+            <p className="mt-2 text-sm sm:text-base text-gray-600">Invoice #: <span className="font-semibold text-secondary">{invoice.invoiceNumber}</span></p>
+            <p className="text-sm sm:text-base text-gray-600">Date: {new Date(invoice.invoiceDate).toLocaleDateString(loc())}</p>
             {invoice.dueDate && (
-              <p className="text-gray-600">Due Date: {new Date(invoice.dueDate).toLocaleDateString(loc())}</p>
+              <p className="text-sm sm:text-base text-gray-600">Due Date: {new Date(invoice.dueDate).toLocaleDateString(loc())}</p>
             )}
           </div>
         </div>
@@ -433,7 +433,7 @@ const InvoiceDetail = () => {
 
         {/* Totals */}
         <div className="flex justify-end mb-8">
-          <div className="w-80">
+          <div className="w-full sm:w-80">
             <div className="flex justify-between py-2">
               <span className="text-gray-600">Subtotal</span>
               <span className="font-medium">{curAmt()}{(invoice.subtotal || 0).toLocaleString(loc())}</span>
@@ -490,9 +490,9 @@ const InvoiceDetail = () => {
         </div>
 
         {/* Footer */}
-        <div className="mt-12 pt-6 border-t border-gray-200 flex justify-between items-end">
-          <p className="text-sm text-gray-400">This is a computer generated invoice.</p>
-          <div className="text-right">
+        <div className="mt-12 pt-6 border-t border-gray-200 flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
+          <p className="text-sm text-gray-400 order-2 sm:order-1">This is a computer generated invoice.</p>
+          <div className="text-right order-1 sm:order-2">
             <p className="text-gray-600 mb-8">For {tenant?.name || 'GrowInch'}</p>
             <p className="font-semibold text-secondary">Authorized Signatory</p>
           </div>

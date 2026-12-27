@@ -27,10 +27,12 @@ import {
 } from '../components/ui';
 import { INVOICE_STATUSES, STATUS_COLORS } from '../constants';
 import { useLanguage } from '../context/LanguageContext';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 
 import { curAmt, loc } from '../utils/country';
 const Invoices = () => {
   const { t } = useLanguage();
+  const { orgUrl } = useOrgSlug();
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
@@ -49,10 +51,11 @@ const Invoices = () => {
   const fetchInvoices = async () => {
     try {
       setLoading(true);
+      const trimmedSearch = search.trim();
       const params = {
         page: pagination.page,
         limit: 20,
-        ...(search && { search }),
+        ...(trimmedSearch && { search: trimmedSearch }),
         ...(status && { status }),
       };
       const response = await invoicesAPI.getAll(params);
@@ -74,6 +77,7 @@ const Invoices = () => {
   };
 
   const handleSearchSubmit = () => {
+    setPagination({ ...pagination, page: 1 });
     fetchInvoices();
   };
 
@@ -132,12 +136,12 @@ const Invoices = () => {
 
   const getActionItems = (invoice) => {
     const items = [
-      { label: 'View', icon: Eye, href: `/invoices/${invoice._id}` },
+      { label: 'View', icon: Eye, href: orgUrl(`invoices/${invoice._id}`) },
     ];
 
     if (invoice.status === 'draft') {
       items.push(
-        { label: 'Edit', icon: Edit, href: `/invoices/${invoice._id}/edit` },
+        { label: 'Edit', icon: Edit, href: orgUrl(`invoices/${invoice._id}/edit`) },
         { label: 'Confirm', icon: CheckCircle, onClick: () => handleConfirm(invoice._id), variant: 'success' }
       );
     }
@@ -183,7 +187,7 @@ const Invoices = () => {
         title={t('invoices.title')}
         subtitle={t('invoices.subtitle')}
         actions={
-          <Button as={Link} to="/invoices/new" icon={Plus}>
+          <Button as={Link} to={orgUrl('invoices/new')} icon={Plus}>
             {t('invoices.createInvoice')}
           </Button>
         }
@@ -200,9 +204,16 @@ const Invoices = () => {
               value={search}
               onChange={(e) => handleSearch(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSearchSubmit()}
-              placeholder="Search by invoice number, customer..."
-              className="input pl-10"
+              placeholder="Search by invoice number, customer... (press Enter)"
+              className="input pl-10 pr-20"
             />
+            <button
+              type="button"
+              onClick={handleSearchSubmit}
+              className="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1 text-sm bg-primary text-white rounded hover:bg-primary-dark transition-colors"
+            >
+              Search
+            </button>
           </div>
 
           {/* Status Filter */}
@@ -228,7 +239,7 @@ const Invoices = () => {
             title={search || status ? "No invoices match your filters" : "No invoices found"}
             description={search || status ? "Try adjusting your search or filters" : "Get started by creating your first invoice"}
             actionText="Create Invoice"
-            actionLink="/invoices/new"
+            actionLink={orgUrl('invoices/new')}
             actionIcon={Plus}
           />
         ) : (
@@ -253,7 +264,7 @@ const Invoices = () => {
                   >
                     <Table.Cell>
                       <Link
-                        to={`/invoices/${invoice._id}`}
+                        to={orgUrl(`invoices/${invoice._id}`)}
                         className="font-semibold text-primary hover:text-primary-dark transition-colors"
                       >
                         {invoice.invoiceNumber}
