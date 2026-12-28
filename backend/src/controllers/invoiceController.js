@@ -1,11 +1,15 @@
+const db = require('../db');
 const Invoice = require('../models/Invoice');
+const DeliveryChallan = require('../models/DeliveryChallan');
 const Customer = require('../models/Customer');
 const Product = require('../models/Product');
-const StockMovement = require('../models/StockMovement');
 const numberToWords = require('../utils/numberToWords');
 const { countryForTenant } = require('../services/countryService');
 const { containsText } = require('../utils/search');
-const { endOfRange } = require('../utils/dates');
+const { endOfRange, isDayBefore } = require('../utils/dates');
+const { documentTotals, discountError, taxBreakdown } = require('../utils/amounts');
+const { lockInvoice, stockIsOut, takeStock, returnStock, paidSoFar, payInvoice } = require('../services/invoiceService');
+const httpError = require('../utils/httpError');
 
 // @desc    Get all invoices
 // @route   GET /api/invoices
@@ -80,13 +84,13 @@ exports.getInvoice = async (req, res, next) => {
     res.status(200).json({
       success: true,
       data: invoice,
+      amountPaid: await paidSoFar(invoice),
     });
   } catch (error) {
     next(error);
   }
 };
 
-const httpError = (status, message) => Object.assign(new Error(message), { statusCode: status, expose: true });
 const num = (v) => (v === '' || v === null || v === undefined ? NaN : Number(v));
 
 /**
@@ -115,8 +119,6 @@ async function buildInvoice(req, body, existing) {
   // items
   const items = Array.isArray(body.items) ? body.items : existing?.items || [];
   if (!items.length) throw httpError(400, 'Please add at least one item');
-  let subtotal = 0;
-  let totalTax = 0;
   const processedItems = [];
   for (const item of items) {
     const productId = item.product?._id || item.product;
@@ -124,11 +126,9 @@ async function buildInvoice(req, body, existing) {
     if (!product) throw httpError(400, `Product not found: ${item.productName || item.name || productId || 'line ' + (processedItems.length + 1)}`);
     const quantity = num(item.quantity);
     const rate = Number.isFinite(num(item.rate)) ? num(item.rate) : Number.isFinite(num(item.unitPrice)) ? num(item.unitPrice) : Number(product.unitPrice || 0);
-    if (!Number.isFinite(quantity) || quantity <= 0) throw httpError(400, `Quantity of ${product.name} must be more than 0`);
+    if (!Number.isInteger(quantity) || quantity < 1) throw httpError(400, `Quantity of ${product.name} must be a whole number above 0`);
     if (!Number.isFinite(rate) || rate < 0) throw httpError(400, `Price of ${product.name} is not valid`);
     const itemTaxRate = Number.isFinite(num(item.taxRate)) ? num(item.taxRate) : Number(product.taxRate ?? 0);
-    const taxableAmount = quantity * rate;
-    const taxAmount = (taxableAmount * itemTaxRate) / 100;
     processedItems.push({
       product: product._id,
       productName: product.name,
@@ -139,29 +139,19 @@ async function buildInvoice(req, body, existing) {
       unit: item.unit || product.unit,
       rate,
       taxRate: itemTaxRate,
-      taxableAmount,
-      taxAmount,
-      totalAmount: taxableAmount + taxAmount,
     });
-    subtotal += taxableAmount;
-    totalTax += taxAmount;
   }
 
   // discount and totals
   const discountType = body.discountType || existing?.discountType || 'percentage';
   const discountValue = Number(body.discountValue ?? existing?.discountValue ?? 0) || 0;
-  const discountAmount = discountValue > 0 ? (discountType === 'percentage' ? (subtotal * discountValue) / 100 : discountValue) : 0;
   const shippingCharges = Number(body.shippingCharges ?? existing?.shippingCharges ?? 0) || 0;
-  const grandTotal = subtotal - discountAmount + totalTax + shippingCharges;
-
-  // India: CGST + SGST within the state, IGST to another state (taxType 'igst'); other countries: one tax line
+  const problem = discountError({ discountType, discountValue }, processedItems.reduce((sum, i) => sum + i.quantity * i.rate, 0));
+  if (problem) throw httpError(400, problem);
   const country = await countryForTenant(tenant);
-  const rates = [...new Set(processedItems.map((i) => i.taxRate))];
-  const one = rates.length === 1 ? rates[0] : 0;
+  const { items: amounts, subtotal, discountAmount, totalTax, grandTotal } = documentTotals(processedItems, { discountType, discountValue, shippingCharges }, country.decimals ?? 2);
+  processedItems.forEach((item, i) => Object.assign(item, amounts[i]));
   const interState = (body.taxType || '').toLowerCase() === 'igst';
-  const taxBreakdown = country.splitTax && !interState
-    ? { cgst: { rate: one / 2, amount: totalTax / 2 }, sgst: { rate: one / 2, amount: totalTax / 2 }, igst: { rate: 0, amount: 0 } }
-    : { cgst: { rate: 0, amount: 0 }, sgst: { rate: 0, amount: 0 }, igst: { rate: one, amount: totalTax } };
 
   const data = {
     customer,
@@ -173,7 +163,7 @@ async function buildInvoice(req, body, existing) {
     discountType,
     discountValue,
     discountAmount,
-    taxBreakdown,
+    taxBreakdown: taxBreakdown(country, totalTax, processedItems.map((i) => i.taxRate), interState),
     totalTax,
     shippingCharges,
     grandTotal,
@@ -183,13 +173,8 @@ async function buildInvoice(req, body, existing) {
   if (body.termsAndConditions !== undefined || body.terms !== undefined) data.termsAndConditions = body.termsAndConditions ?? body.terms;
   if (data.dueDate === null) data.dueDate = undefined;
 
-  // Validate due date is not before invoice date
-  if (data.dueDate && data.invoiceDate) {
-    const invoiceDate = new Date(data.invoiceDate);
-    const dueDate = new Date(data.dueDate);
-    if (dueDate < invoiceDate) {
-      throw httpError(400, 'Due date cannot be before invoice date');
-    }
+  if (isDayBefore(data.dueDate, data.invoiceDate || existing?.invoiceDate || Date.now())) {
+    throw httpError(400, 'Due date cannot be before invoice date');
   }
 
   return data;
@@ -234,8 +219,8 @@ exports.updateInvoice = async (req, res, next) => {
   try {
     const invoice = await Invoice.findOne({ _id: req.params.id, tenant: req.user.tenant });
     if (!invoice) return res.status(404).json({ success: false, message: 'Invoice not found' });
-    if (['paid', 'cancelled'].includes(invoice.status) || invoice.stockDeducted) {
-      return res.status(400).json({ success: false, message: `Cannot edit a ${invoice.stockDeducted && invoice.status !== 'paid' ? 'dispatched' : invoice.status} invoice` });
+    if (['paid', 'cancelled'].includes(invoice.status) || stockIsOut(invoice)) {
+      return res.status(400).json({ success: false, message: `Cannot edit a ${invoice.status} invoice` });
     }
     const data = await buildInvoice(req, req.body || {}, invoice.toObject ? invoice.toObject() : invoice);
     const confirm = invoice.status === 'draft' && wantsConfirmed(req.body?.status);
@@ -252,66 +237,54 @@ exports.updateInvoice = async (req, res, next) => {
   }
 };
 
-// @desc    Update invoice status
-// @route   PATCH /api/invoices/:id/status
-exports.updateInvoiceStatus = async (req, res, next) => {
+/** Runs a step on the locked invoice; when it fails, nothing is changed. */
+const invoiceStep = (run, message) => async (req, res, next) => {
   try {
-    const { status, paymentMethod, paymentReference } = req.body;
-
-    const invoice = await Invoice.findOne({ _id: req.params.id, tenant: req.user.tenant });
-
-    if (!invoice) {
-      return res.status(404).json({
-        success: false,
-        message: 'Invoice not found',
-      });
-    }
-
-    invoice.status = status;
-
-    if (status === 'paid') {
-      invoice.paymentDate = new Date();
-      invoice.paymentMethod = paymentMethod;
-      invoice.paymentReference = paymentReference;
-    }
-
-    // Deduct stock when an invoice is paid - only if it was not already taken out (dispatch / POS)
-    if (status === 'paid' && !invoice.stockDeducted) {
-      invoice.stockDeducted = true;
-      invoice.stockDeductedAt = new Date();
-      for (const item of invoice.items) {
-        const product = await Product.findOne({ _id: item.product, tenant: req.user.tenant });
-        if (product) {
-          const previousQuantity = product.quantity;
-          product.quantity -= item.quantity;
-          await product.save();
-
-          await StockMovement.create({
-            tenant: req.user.tenant,
-            product: product._id,
-            type: 'out',
-            quantity: item.quantity,
-            previousQuantity,
-            newQuantity: product.quantity,
-            reason: 'sale',
-            reference: invoice.invoiceNumber,
-            referenceType: 'invoice',
-            performedBy: req.user.id,
-          });
-        }
-      }
-    }
-
-    await invoice.save();
-
-    res.status(200).json({
-      success: true,
-      data: invoice,
+    const invoice = await db.withTransaction(async () => {
+      const doc = await lockInvoice(req, req.params.id);
+      await run(req, doc);
+      return doc;
     });
+    res.status(200).json({ success: true, message, data: invoice });
   } catch (error) {
     next(error);
   }
 };
+
+async function cancel(req, invoice) {
+  if (invoice.status === 'cancelled') throw httpError(400, 'This invoice is already cancelled');
+  if (invoice.status === 'paid' || await paidSoFar(invoice) > 0) {
+    throw httpError(400, 'This invoice has payments and cannot be cancelled');
+  }
+  const challan = await DeliveryChallan.findOne({ tenant: req.user.tenant, invoiceReference: invoice._id, convertedToInvoice: true }).forUpdate();
+  if (challan) {
+    // the goods left with the challan: it is open again, and returns are recorded there
+    challan.convertedToInvoice = false;
+    challan.invoiceReference = null;
+    challan.status = challan.returnedItems?.length ? 'partial_return' : 'delivered';
+    await challan.save();
+  } else if (stockIsOut(invoice)) {
+    await returnStock(req, invoice);
+  }
+  invoice.status = 'cancelled';
+  invoice.stockDeducted = false;
+  invoice.cancelledAt = new Date();
+  invoice.cancelledBy = req.user.id;
+  await invoice.save();
+}
+
+// @desc    Cancel an invoice that is not paid; dispatched stock goes back
+// @route   PATCH /api/invoices/:id/cancel
+exports.cancelInvoice = invoiceStep(cancel, 'Invoice cancelled');
+
+// @desc    Mark an invoice as paid (or cancelled)
+// @route   PATCH /api/invoices/:id/status
+exports.updateInvoiceStatus = invoiceStep(async (req, invoice) => {
+  const { status, paymentMethod, paymentReference } = req.body || {};
+  if (status === 'cancelled') return cancel(req, invoice);
+  if (status !== 'paid') throw httpError(400, 'Use confirm, dispatch or deliver to move the invoice on');
+  return payInvoice(req, invoice, { paymentMethod: paymentMethod || 'other', transactionReference: paymentReference || undefined });
+}, 'Invoice updated');
 
 // @desc    Delete invoice
 // @route   DELETE /api/invoices/:id
@@ -331,6 +304,9 @@ exports.deleteInvoice = async (req, res, next) => {
         success: false,
         message: 'Cannot delete paid invoice',
       });
+    }
+    if (stockIsOut(invoice)) {
+      return res.status(400).json({ success: false, message: 'Stock has left for this invoice. Cancel it first.' });
     }
 
     await invoice.deleteOne();
@@ -434,93 +410,16 @@ exports.confirmInvoice = async (req, res, next) => {
 
 // @desc    Dispatch invoice (deduct stock and mark as dispatched)
 // @route   PATCH /api/invoices/:id/dispatch
-exports.dispatchInvoice = async (req, res, next) => {
-  try {
-    const invoice = await Invoice.findOne({ _id: req.params.id, tenant: req.user.tenant });
-
-    if (!invoice) {
-      return res.status(404).json({
-        success: false,
-        message: 'Invoice not found',
-      });
-    }
-
-    if (!['confirmed', 'draft'].includes(invoice.status)) {
-      return res.status(400).json({
-        success: false,
-        message: `Cannot dispatch invoice with status: ${invoice.status}`,
-      });
-    }
-
-    if (invoice.stockDeducted) {
-      return res.status(400).json({
-        success: false,
-        message: 'Stock already deducted for this invoice',
-      });
-    }
-
-    const { trackingInfo } = req.body;
-
-    // Deduct stock for all items
-    for (const item of invoice.items) {
-      const product = await Product.findOne({ _id: item.product, tenant: req.user.tenant });
-      if (!product) {
-        return res.status(400).json({
-          success: false,
-          message: `Product not found: ${item.productName}`,
-        });
-      }
-
-      if (product.quantity < item.quantity) {
-        return res.status(400).json({
-          success: false,
-          message: `Insufficient stock for ${item.productName}. Available: ${product.quantity}, Required: ${item.quantity}`,
-        });
-      }
-
-      const previousQuantity = product.quantity;
-      product.quantity -= item.quantity;
-      await product.save();
-
-      // Create stock movement record
-      await StockMovement.create({
-        tenant: req.user.tenant,
-        product: product._id,
-        type: 'out',
-        quantity: item.quantity,
-        previousQuantity,
-        newQuantity: product.quantity,
-        reason: 'sale',
-        reference: invoice.invoiceNumber,
-        referenceType: 'invoice',
-        referenceId: invoice._id,
-        referenceModel: 'Invoice',
-        warehouse: product.location?.warehouse || 'Main',
-        notes: `Dispatched to ${invoice.customer.name}`,
-        performedBy: req.user.id,
-      });
-    }
-
-    invoice.status = 'dispatched';
-    invoice.dispatchStatus = 'dispatched';
-    invoice.stockDeducted = true;
-    invoice.stockDeductedAt = new Date();
-    invoice.dispatchedAt = new Date();
-    invoice.dispatchedBy = req.user.id;
-    if (trackingInfo) {
-      invoice.trackingInfo = trackingInfo;
-    }
-    await invoice.save();
-
-    res.status(200).json({
-      success: true,
-      message: 'Invoice dispatched and stock deducted successfully',
-      data: invoice,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+exports.dispatchInvoice = invoiceStep(async (req, invoice) => {
+  if (!['confirmed', 'draft'].includes(invoice.status)) throw httpError(400, `Cannot dispatch invoice with status: ${invoice.status}`);
+  await takeStock(req, invoice, `Dispatched to ${invoice.customer.name}`);
+  invoice.status = 'dispatched';
+  invoice.dispatchStatus = 'dispatched';
+  invoice.dispatchedAt = new Date();
+  invoice.dispatchedBy = req.user.id;
+  if (req.body?.trackingInfo) invoice.trackingInfo = req.body.trackingInfo;
+  await invoice.save();
+}, 'Invoice dispatched and stock deducted successfully');
 
 // @desc    Mark invoice as delivered
 // @route   PATCH /api/invoices/:id/deliver
@@ -580,6 +479,18 @@ exports.duplicateInvoice = async (req, res, next) => {
       paymentDate: undefined,
       paymentMethod: undefined,
       paymentReference: undefined,
+      // a copy starts from the beginning: nothing is dispatched yet
+      dispatchStatus: 'pending',
+      dispatchedAt: undefined,
+      dispatchedBy: undefined,
+      deliveredAt: undefined,
+      deliveredBy: undefined,
+      trackingInfo: undefined,
+      stockDeducted: false,
+      stockDeductedAt: undefined,
+      cancelledAt: undefined,
+      cancelledBy: undefined,
+      dueDate: undefined,
       tenant: req.user.tenant,
       createdBy: req.user.id,
       createdAt: undefined,

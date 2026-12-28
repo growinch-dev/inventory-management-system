@@ -17,6 +17,7 @@ import {
   ScanLine,
 } from 'lucide-react';
 import { transfersAPI, warehousesAPI } from '../services/api';
+import { today } from '../utils/dates';
 import toast from 'react-hot-toast';
 import {
   PageHeader,
@@ -59,12 +60,6 @@ const transferReasons = [
   { value: 'damage', label: 'Damage' },
   { value: 'other', label: 'Other' },
 ];
-
-/** Today in the user's time zone, as yyyy-mm-dd */
-const today = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
 
 const Transfers = () => {
   const { t } = useLanguage();

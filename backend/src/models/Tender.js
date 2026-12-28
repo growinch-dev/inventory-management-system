@@ -1,4 +1,5 @@
 const mongoose = require('../db');
+const nextNumber = require('../utils/nextNumber');
 
 const tenderSchema = new mongoose.Schema({
   // Multi-tenancy
@@ -295,7 +296,7 @@ tenderSchema.pre('validate', async function () {
         $lt: new Date(year, date.getMonth() + 1, 1)
       }
     });
-    this.tenderNumber = `TND/${year}-${month}/${String(count + 1).padStart(4, '0')}`;
+    this.tenderNumber = await nextNumber(this, 'tenderNumber', `TND/${year}-${month}/`, count);
   }
 
   // Update item pending quantities

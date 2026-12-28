@@ -33,7 +33,7 @@ import {
 } from '../components/ui';
 import { useLanguage } from '../context/LanguageContext';
 
-import { loc, taxIdLabel, taxName } from '../utils/country';
+import { loc, taxIdLabel, taxName, postalLabel } from '../utils/country';
 
 // Address is stored in billingAddress; the form and list use flat fields
 const withFlatAddress = (list) => (Array.isArray(list) ? list : []).map((c) => ({ ...c, address: c.billingAddress?.street ?? c.address ?? '', city: c.billingAddress?.city ?? c.city ?? '', state: c.billingAddress?.state ?? c.state ?? '', pincode: c.billingAddress?.pincode ?? c.pincode ?? '' }));
@@ -521,14 +521,14 @@ const Customers = () => {
                 </div>
 
                 <div>
-                  <label htmlFor="pincode" className="label">Pincode</label>
+                  <label htmlFor="pincode" className="label">{postalLabel()}</label>
                   <input
                     id="pincode"
                     type="text"
                     value={formData.pincode}
                     onChange={(e) => handleFieldChange('pincode', cleanPincode(e.target.value))}
                     className={`input ${validationErrors.pincode ? 'input-error' : ''}`}
-                    placeholder="Pincode"
+                    placeholder={postalLabel()}
                     maxLength={pincodeMaxLength()}
                     inputMode="numeric"
                     aria-invalid={!!validationErrors.pincode}

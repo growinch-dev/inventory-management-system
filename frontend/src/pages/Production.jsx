@@ -48,8 +48,10 @@ const Production = () => {
 
   // Live figures from the loaded entries (cancelled/planned runs excluded).
   const stats = (() => {
-    const done = productions.filter((p) => p.status === 'completed' || p.status === 'in_progress');
     const startOfToday = new Date(); startOfToday.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(startOfToday); tomorrow.setDate(tomorrow.getDate() + 1);
+    // entries with a date in the future do not count as today's work
+    const done = productions.filter((p) => ['completed', 'in_progress'].includes(p.status) && new Date(p.productionDate) < tomorrow);
     const startOfWeek = new Date(startOfToday); startOfWeek.setDate(startOfWeek.getDate() - 6);
     const sum = (rows, k) => rows.reduce((t, p) => t + (p[k] || 0), 0);
     const today = done.filter((p) => new Date(p.productionDate) >= startOfToday);

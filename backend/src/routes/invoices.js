@@ -12,6 +12,7 @@ const {
   confirmInvoice,
   dispatchInvoice,
   deliverInvoice,
+  cancelInvoice,
 } = require('../controllers/invoiceController');
 const { protect, authorize } = require('../middleware/auth');
 const { checkLimit } = require('../middleware/limitEnforcement');
@@ -35,6 +36,7 @@ router.patch('/:id/status', updateInvoiceStatus);
 router.patch('/:id/confirm', confirmInvoice);
 router.patch('/:id/dispatch', dispatchInvoice);
 router.patch('/:id/deliver', deliverInvoice);
+router.patch('/:id/cancel', cancelInvoice);
 router.post('/:id/duplicate', duplicateInvoice);
 
 module.exports = router;

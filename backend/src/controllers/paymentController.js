@@ -1,3 +1,5 @@
+const db = require('../db');
+const { lockInvoice, payInvoice } = require('../services/invoiceService');
 const Payment = require('../models/Payment');
 const Invoice = require('../models/Invoice');
 const Customer = require('../models/Customer');
@@ -94,98 +96,29 @@ exports.getPayment = async (req, res, next) => {
 // @route   POST /api/payments
 exports.createPayment = async (req, res, next) => {
   try {
-    const {
-      referenceType,
-      referenceId,
-      amount,
-      paymentMethod,
-      paymentDate,
-      ...otherData
-    } = req.body;
-
-    let invoiceAmount = 0;
-    let previouslyPaid = 0;
-    let referenceNumber = '';
-    let partyInfo = req.body.party;
-
-    // If linked to an invoice, get invoice details
+    const { referenceType, referenceId, ...details } = req.body || {};
+    let payment;
     if (referenceType === 'invoice' && referenceId) {
-      const invoice = await Invoice.findOne({ _id: referenceId, tenant: req.user.tenant });
-      if (!invoice) {
-        return res.status(404).json({
-          success: false,
-          message: 'Invoice not found',
-        });
-      }
-
-      invoiceAmount = invoice.grandTotal;
-      referenceNumber = invoice.invoiceNumber;
-
-      // Calculate previously paid from existing payments
-      const existingPayments = await Payment.find({
-        tenant: req.user.tenant,
-        referenceType: 'invoice',
-        referenceId: invoice._id,
-        status: 'completed',
+      payment = await db.withTransaction(async () => {
+        const invoice = await lockInvoice(req, referenceId);
+        return payInvoice(req, invoice, { ...details, amount: Number(details.amount) });
       });
-      previouslyPaid = existingPayments.reduce((sum, p) => sum + p.amount, 0);
-
-      // Check if amount exceeds balance
-      const balance = invoiceAmount - previouslyPaid;
-      if (amount > balance) {
-        return res.status(400).json({
-          success: false,
-          message: `Amount exceeds outstanding balance of ${require('../services/countryService').formatMoney(await require('../services/countryService').countryForTenant(req.user.tenant), balance)}`,
-        });
-      }
-
-      // Set party info from invoice if not provided
-      if (!partyInfo) {
-        partyInfo = {
-          type: 'customer',
-          name: invoice.customer.name,
-          email: invoice.customer.email,
-          phone: invoice.customer.phone,
-        };
-      }
+    } else {
+      payment = await Payment.create({
+        paymentType: 'received',
+        ...details,
+        tenant: req.user.tenant,
+        referenceType,
+        referenceId,
+        paymentDate: details.paymentDate || new Date(),
+        invoiceAmount: 0,
+        previouslyPaid: 0,
+        balanceAfterPayment: -details.amount,
+        createdBy: req.user.id,
+      });
     }
 
-    const balanceAfterPayment = invoiceAmount - previouslyPaid - amount;
-
-    const payment = await Payment.create({
-      tenant: req.user.tenant,
-      referenceType,
-      referenceId,
-      referenceModel: referenceType === 'invoice' ? 'Invoice' : undefined,
-      referenceNumber,
-      party: partyInfo,
-      paymentType: 'received',
-      paymentDate: paymentDate || new Date(),
-      amount,
-      paymentMethod,
-      invoiceAmount,
-      previouslyPaid,
-      balanceAfterPayment,
-      ...otherData,
-      createdBy: req.user.id,
-    });
-
-    // Update invoice status if fully paid
-    if (referenceType === 'invoice' && referenceId && balanceAfterPayment <= 0) {
-      await Invoice.findOneAndUpdate(
-        { _id: referenceId, tenant: req.user.tenant },
-        {
-          status: 'paid',
-          paymentDate: new Date(),
-          paymentMethod,
-        }
-      );
-    }
-
-    res.status(201).json({
-      success: true,
-      data: payment,
-    });
+    res.status(201).json({ success: true, data: payment });
   } catch (error) {
     next(error);
   }

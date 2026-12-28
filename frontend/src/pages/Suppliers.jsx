@@ -30,7 +30,7 @@ import {
 } from '../components/ui';
 import { useLanguage } from '../context/LanguageContext';
 
-import { regLabel, taxIdLabel } from '../utils/country';
+import { regLabel, taxIdLabel, postalLabel } from '../utils/country';
 // Module scope (NOT inside the component) so inputs inside it keep focus while typing.
 const FormSection = ({ icon: Icon, title, children }) => (
   <div className="space-y-4">
@@ -524,14 +524,14 @@ const Suppliers = () => {
                   </div>
 
                   <div>
-                    <label htmlFor="pincode" className="label">Pincode</label>
+                    <label htmlFor="pincode" className="label">{postalLabel()}</label>
                     <input
                       id="pincode"
                       type="text"
                       value={formData.pincode}
                       onChange={(e) => setFormData({ ...formData, pincode: e.target.value })}
                       className="input"
-                      placeholder="Pincode"
+                      placeholder={postalLabel()}
                       maxLength={6}
                     />
                   </div>

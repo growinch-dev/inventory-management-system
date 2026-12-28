@@ -2,6 +2,8 @@ const Production = require('../models/Production');
 const Product = require('../models/Product');
 const StockMovement = require('../models/StockMovement');
 const { containsText } = require('../utils/search');
+const { changeStock } = require('../services/stockService');
+const { isFutureDay } = require('../utils/dates');
 
 // Map friendly shift values coming from the UI to the model's enum.
 const SHIFT_MAP = {
@@ -126,6 +128,10 @@ exports.createProduction = async (req, res, next) => {
       });
     }
 
+    if (isFutureDay(payload.productionDate)) {
+      return res.status(400).json({ success: false, message: 'Production date cannot be in the future' });
+    }
+
     const tenant = req.user.tenant;
     const finished = await Product.findOne({ _id: payload.product, tenant });
     if (!finished) return res.status(400).json({ success: false, message: 'Product not found' });
@@ -154,11 +160,7 @@ exports.createProduction = async (req, res, next) => {
       const done = []; // stock changes made so far, undone if a later one fails
       try {
         for (const m of used) {
-          const after = await Product.findOneAndUpdate(
-            { _id: m.material, tenant, quantity: { $gte: m.quantityUsed } },
-            { $inc: { quantity: -m.quantityUsed } },
-            { new: true }
-          );
+          const after = (await changeStock({ tenant, product: m.material, quantity: -m.quantityUsed }))?.product;
           if (!after) throw Object.assign(new Error(`Not enough ${matDocs[String(m.material)].name} in stock`), { statusCode: 400 });
           done.push([m.material, m.quantityUsed]);
           await StockMovement.create({
@@ -171,9 +173,7 @@ exports.createProduction = async (req, res, next) => {
           });
         }
         if (production.goodQuantity > 0) {
-          const after = await Product.findOneAndUpdate(
-            { _id: finished._id, tenant }, { $inc: { quantity: production.goodQuantity } }, { new: true }
-          );
+          const { product: after } = await changeStock({ tenant, product: finished._id, quantity: production.goodQuantity });
           done.push([finished._id, -production.goodQuantity]);
           await StockMovement.create({
             product: finished._id, type: 'in', quantity: production.goodQuantity,
@@ -185,7 +185,7 @@ exports.createProduction = async (req, res, next) => {
           });
         }
       } catch (err) {
-        for (const [id, qty] of done) await Product.updateOne({ _id: id, tenant }, { $inc: { quantity: qty } });
+        for (const [id, qty] of done) await changeStock({ tenant, product: id, quantity: qty });
         await StockMovement.deleteMany({ referenceId: production._id, tenant });
         await Production.deleteOne({ _id: production._id });
         if (err.statusCode === 400) return res.status(400).json({ success: false, message: err.message });

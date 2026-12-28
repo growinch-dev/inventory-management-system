@@ -1,4 +1,7 @@
 const mongoose = require('../db');
+const nextNumber = require('../utils/nextNumber');
+const { countryForTenant } = require('../services/countryService');
+const { documentTotals } = require('../utils/amounts');
 
 const purchaseOrderItemSchema = new mongoose.Schema({
   product: {
@@ -84,7 +87,7 @@ const purchaseOrderSchema = new mongoose.Schema(
       city: String,
       state: String,
       pincode: String,
-      country: { type: String, default: 'India' },
+      country: String,
     },
 
     // Line items
@@ -237,31 +240,16 @@ purchaseOrderSchema.pre('validate', async function () {
       },
     });
 
-    this.poNumber = `PO/${year}-${month}/${String(count + 1).padStart(4, '0')}`;
+    this.poNumber = await nextNumber(this, 'poNumber', `PO/${year}-${month}/`, count);
   }
 
-  // Calculate item totals
-  this.items.forEach((item) => {
-    item.taxableAmount = item.quantity * item.rate;
-    item.taxAmount = (item.taxableAmount * item.taxRate) / 100;
-    item.totalAmount = item.taxableAmount + item.taxAmount;
-  });
-
-  // Calculate totals
-  this.subtotal = this.items.reduce((sum, item) => sum + item.taxableAmount, 0);
-  this.totalTax = this.items.reduce((sum, item) => sum + item.taxAmount, 0);
-
-  // Apply discount
-  if (this.discountType === 'percentage') {
-    this.discountAmount = (this.subtotal * this.discountValue) / 100;
-  } else {
-    this.discountAmount = this.discountValue;
+  // Totals are fixed once the order is confirmed: receiving goods does not change them
+  if (this.isNew || this.status === 'draft' || (this.status === 'confirmed' && this.isModified('status'))) {
+    const country = await countryForTenant(this.tenant);
+    const { items, ...totals } = documentTotals(this.items, this, country.decimals ?? 2);
+    this.items.forEach((item, i) => Object.assign(item, items[i]));
+    Object.assign(this, totals);
   }
-
-  // Grand total
-  this.grandTotal =
-    this.subtotal - this.discountAmount + this.totalTax + (this.shippingCharges || 0);
-
 });
 
 module.exports = mongoose.model('PurchaseOrder', purchaseOrderSchema);

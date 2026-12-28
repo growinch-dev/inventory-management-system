@@ -1,4 +1,5 @@
 const mongoose = require('../db');
+const nextNumber = require('../utils/nextNumber');
 
 const transferItemSchema = new mongoose.Schema({
   product: {
@@ -123,7 +124,7 @@ transferSchema.pre('validate', async function() {
         $lt: new Date(year, date.getMonth() + 1, 1),
       },
     });
-    this.transferNumber = `TRF/${year}-${month}/${String(count + 1).padStart(4, '0')}`;
+    this.transferNumber = await nextNumber(this, 'transferNumber', `TRF/${year}-${month}/`, count);
   }
 });
 

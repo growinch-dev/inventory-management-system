@@ -1,3 +1,5 @@
+import { isIndia } from '../utils/country';
+
 // Product categories
 export const PRODUCT_CATEGORIES = [
   // Finished Goods - Mineral Water
@@ -88,7 +90,7 @@ export const USER_ROLES = [
   { value: 'staff', label: 'Staff' },
 ];
 
-// Payment methods
+// Payment methods (UPI is offered only in India: paymentMethods())
 export const PAYMENT_METHODS = [
   { value: 'cash', label: 'Cash' },
   { value: 'bank_transfer', label: 'Bank Transfer' },
@@ -96,6 +98,8 @@ export const PAYMENT_METHODS = [
   { value: 'upi', label: 'UPI' },
   { value: 'credit', label: 'Credit' },
 ];
+
+export const paymentMethods = () => PAYMENT_METHODS.filter((m) => m.value !== 'upi' || isIndia());
 
 // Tax rates
 export const TAX_RATES = [

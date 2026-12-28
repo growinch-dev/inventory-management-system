@@ -1,4 +1,10 @@
 const mongoose = require('../db');
+const nextNumber = require('../utils/nextNumber');
+const { startOfToday } = require('../utils/dates');
+
+// Goods that have to come back, and the statuses in which they are with the customer
+const RETURNABLE_TYPES = ['demo', 'approval', 'job_work', 'returnable'];
+const OUT_STATUSES = ['dispatched', 'in_transit', 'delivered', 'partial_return'];
 
 const challanItemSchema = new mongoose.Schema({
   product: {
@@ -232,7 +238,7 @@ deliveryChallanSchema.pre('validate', async function() {
         $lt: new Date(year + 1, 0, 1),
       },
     });
-    this.challanNumber = `${prefix}/${year}-${month}/${String(count + 1).padStart(4, '0')}`;
+    this.challanNumber = await nextNumber(this, 'challanNumber', `${prefix}/${year}-${month}/`, count);
   }
 
   // Calculate totals
@@ -240,7 +246,7 @@ deliveryChallanSchema.pre('validate', async function() {
   this.totalValue = this.items.reduce((sum, item) => sum + (item.amount || 0), 0);
 
   // Set return status based on challan type
-  if (['demo', 'approval', 'job_work', 'returnable'].includes(this.challanType)) {
+  if (RETURNABLE_TYPES.includes(this.challanType)) {
     if (this.returnStatus === 'not_applicable') {
       this.returnStatus = 'pending';
     }
@@ -257,8 +263,8 @@ deliveryChallanSchema.virtual('daysSinceDispatch').get(function() {
 
 // Virtual for overdue status (for returnable challans)
 deliveryChallanSchema.virtual('isOverdue').get(function() {
-  if (!this.expectedReturnDate || this.returnStatus === 'complete') return false;
-  return new Date() > new Date(this.expectedReturnDate);
+  if (!this.expectedReturnDate || this.returnStatus === 'complete' || !OUT_STATUSES.includes(this.status)) return false;
+  return new Date(this.expectedReturnDate) < startOfToday();
 });
 
 // Virtual for days until return
@@ -291,4 +297,4 @@ deliveryChallanSchema.index({ 'consignee.name': 1 });
 deliveryChallanSchema.index({ status: 1 });
 deliveryChallanSchema.index({ expectedReturnDate: 1, returnStatus: 1 });
 
-module.exports = mongoose.model('DeliveryChallan', deliveryChallanSchema);
+module.exports = Object.assign(mongoose.model('DeliveryChallan', deliveryChallanSchema), { RETURNABLE_TYPES, OUT_STATUSES });

@@ -12,10 +12,11 @@ const StockMovement = require('../models/StockMovement');
 const Payment = require('../models/Payment');
 const numberToWords = require('../utils/numberToWords');
 const { countryForTenant } = require('../services/countryService');
+const { changeStock } = require('../services/stockService');
+const { round, documentTotals, taxBreakdown } = require('../utils/amounts');
 const { isValidObjectId } = require('../db');
 
 const METHODS = ['cash', 'upi', 'bank_transfer', 'cheque', 'credit'];
-const r2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 const fail = (res, status, message) => res.status(status).json({ success: false, message });
 
 // @desc    Complete a POS sale
@@ -26,7 +27,7 @@ exports.posSale = async (req, res, next) => {
   const tenant = req.user.tenant;
   const taken = []; // [{ id, qty }] stock already taken out (put back on failure)
   const putBack = async () => {
-    for (const t of taken) await Product.updateOne({ _id: t.id, tenant }, { $inc: { quantity: t.qty } }).catch(() => {});
+    for (const t of taken) await changeStock({ tenant, product: t.id, quantity: t.qty }).catch(() => {});
   };
   try {
     const body = req.body || {};
@@ -40,7 +41,7 @@ exports.posSale = async (req, res, next) => {
       const id = String(it.product?._id || it.product || '');
       const qty = Number(it.quantity);
       if (!isValidObjectId(id)) return fail(res, 400, 'A cart item has no product');
-      if (!Number.isFinite(qty) || qty <= 0) return fail(res, 400, 'Quantities must be more than 0');
+      if (!Number.isInteger(qty) || qty < 1) return fail(res, 400, 'Quantities must be whole numbers above 0');
       const prev = wanted.get(id);
       wanted.set(id, { ...it, quantity: (prev?.quantity || 0) + qty });
     }
@@ -62,42 +63,34 @@ exports.posSale = async (req, res, next) => {
     }
 
     // amounts: discount first, then GST on the discounted value
-    const subtotal = r2(lines.reduce((s, l) => s + l.qty * l.rate, 0));
+    const country = await countryForTenant(tenant);
+    const decimals = country.decimals ?? 2;
     const dv = Math.max(0, Number(body.discountValue) || 0);
     const discountType = body.discountType === 'fixed' ? 'fixed' : 'percentage';
-    const discountAmount = r2(Math.min(subtotal, discountType === 'percentage' ? (subtotal * Math.min(dv, 100)) / 100 : dv));
-    const factor = subtotal > 0 ? (subtotal - discountAmount) / subtotal : 0;
-    const items = lines.map((l) => {
-      const taxableAmount = r2(l.qty * l.rate * factor);
-      const taxAmount = r2((taxableAmount * l.taxRate) / 100);
-      return {
-        product: l.product._id,
-        productName: l.product.name,
-        sku: l.product.sku,
-        hsnCode: l.product.hsnCode || '',
-        description: l.description || l.product.description,
-        quantity: l.qty,
-        unit: l.product.unit || 'PCS',
-        rate: l.rate,
-        taxRate: l.taxRate,
-        taxableAmount,
-        taxAmount,
-        totalAmount: r2(taxableAmount + taxAmount),
-      };
-    });
-    const totalTax = r2(items.reduce((s, i) => s + i.taxAmount, 0));
-    const grandTotal = r2(subtotal - discountAmount + totalTax);
-    const rates = [...new Set(items.map((i) => i.taxRate))];
-    const half = rates.length === 1 ? rates[0] / 2 : 0;
-    const country = await countryForTenant(tenant);
+    const { items: amounts, subtotal, discountAmount, totalTax, grandTotal } = documentTotals(
+      lines.map((l) => ({ quantity: l.qty, rate: l.rate, taxRate: l.taxRate })), { discountType, discountValue: dv }, decimals
+    );
+    const items = lines.map((l, i) => ({
+      product: l.product._id,
+      productName: l.product.name,
+      sku: l.product.sku,
+      hsnCode: l.product.hsnCode || '',
+      description: l.description || l.product.description,
+      quantity: l.qty,
+      unit: l.product.unit || 'PCS',
+      rate: l.rate,
+      taxRate: l.taxRate,
+      ...amounts[i],
+    }));
 
     // 2. take the stock out (only if still available - safe with several counters)
     for (const l of lines) {
-      const r = await Product.updateOne({ _id: l.product._id, tenant, quantity: { $gte: l.qty } }, { $inc: { quantity: -l.qty } });
-      if (!r.modifiedCount) {
+      const taking = await changeStock({ tenant, product: l.product._id, quantity: -l.qty });
+      if (!taking) {
         await putBack();
         return fail(res, 400, `Insufficient stock for ${l.product.name}. It was sold elsewhere just now - check the stock and try again.`);
       }
+      l.before = taking.previousQuantity;
       taken.push({ id: l.product._id, qty: l.qty });
     }
 
@@ -119,10 +112,7 @@ exports.posSale = async (req, res, next) => {
       discountType,
       discountValue: dv,
       discountAmount,
-      // India: CGST + SGST; other countries: one tax (kept in "igst")
-      taxBreakdown: country.splitTax
-        ? { cgst: { rate: half, amount: r2(totalTax / 2) }, sgst: { rate: half, amount: r2(totalTax / 2) }, igst: { rate: 0, amount: 0 } }
-        : { cgst: { rate: 0, amount: 0 }, sgst: { rate: 0, amount: 0 }, igst: { rate: rates.length === 1 ? rates[0] : 0, amount: totalTax } },
+      taxBreakdown: taxBreakdown(country, totalTax, lines.map((l) => l.taxRate)),
       totalTax,
       shippingCharges: 0,
       grandTotal,
@@ -149,8 +139,8 @@ exports.posSale = async (req, res, next) => {
         product: l.product._id,
         type: 'out',
         quantity: l.qty,
-        previousQuantity: l.product.quantity,
-        newQuantity: l.product.quantity - l.qty,
+        previousQuantity: l.before,
+        newQuantity: l.before - l.qty,
         reason: 'sale',
         reference: invoice.invoiceNumber,
         referenceType: 'invoice',
@@ -193,7 +183,7 @@ exports.posSale = async (req, res, next) => {
       success: true,
       message: `Sale completed: ${invoice.invoiceNumber}`,
       data: invoice,
-      change: paymentMethod === 'cash' && Number.isFinite(received) ? r2(Math.max(0, received - grandTotal)) : 0,
+      change: paymentMethod === 'cash' && Number.isFinite(received) ? round(Math.max(0, received - grandTotal), decimals) : 0,
     });
   } catch (error) {
     await putBack();

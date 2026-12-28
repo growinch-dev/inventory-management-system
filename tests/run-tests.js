@@ -68,6 +68,7 @@ const SUITES = [
   { name: 'dashboard-products', file: 'dashboard-products.test.js', title: 'Dashboard and Products: bugs of the December 2026 QA report stay fixed' },
   { name: 'stock-pages', file: 'stock-pages.test.js', title: 'Movements, Transfers, Labels: bugs of the QA report of 28 December 2026 stay fixed' },
   { name: 'warehouses-vendors', file: 'warehouses-vendors.test.js', title: 'Stock per warehouse, safe transfers, Warehouses and Vendors: bugs of the second QA report of 28 December 2026 stay fixed' },
+  { name: 'sales-purchases', file: 'sales-purchases.test.js', title: 'Purchase orders, invoices, challans, POS and production: bugs of the third QA report of 28 December 2026 stay fixed' },
   { name: 'forms', file: 'forms.test.js', title: 'Every input box and Add popup takes clicks and typing', seed: DEMO, prep: 'enable' },
   { name: 'ui-layout', file: 'ui-layout.test.js', title: 'Screen layout on desktop and phone (nothing cut off)', seed: DEMO, prep: 'enable' },
   { name: 'modules', file: 'modules.test.js', title: 'Modules on/off per organization (admin, manager, staff)', seed: DEMO, prep: 'enable' },

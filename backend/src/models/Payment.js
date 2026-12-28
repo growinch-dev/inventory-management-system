@@ -1,4 +1,5 @@
 const mongoose = require('../db');
+const nextNumber = require('../utils/nextNumber');
 
 const paymentSchema = new mongoose.Schema({
   // Multi-tenancy
@@ -169,7 +170,7 @@ paymentSchema.pre('validate', async function() {
         $lt: new Date(year + 1, 0, 1),
       },
     });
-    this.paymentNumber = `${prefix}/${year}-${month}/${String(count + 1).padStart(4, '0')}`;
+    this.paymentNumber = await nextNumber(this, 'paymentNumber', `${prefix}/${year}-${month}/`, count);
   }
 });
 

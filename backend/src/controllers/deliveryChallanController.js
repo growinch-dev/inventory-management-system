@@ -1,10 +1,75 @@
+const db = require('../db');
 const DeliveryChallan = require('../models/DeliveryChallan');
 const Product = require('../models/Product');
-const StockMovement = require('../models/StockMovement');
 const Invoice = require('../models/Invoice');
 const DemoIssue = require('../models/DemoIssue');
 const { containsText } = require('../utils/search');
-const { endOfRange } = require('../utils/dates');
+const { moveLines } = require('../services/stockService');
+const { countryForTenant } = require('../services/countryService');
+const { round, documentTotals, discountError, taxBreakdown } = require('../utils/amounts');
+const { endOfRange, isDayBefore, startOfToday } = require('../utils/dates');
+const numberToWords = require('../utils/numberToWords');
+const httpError = require('../utils/httpError');
+
+const { RETURNABLE_TYPES, OUT_STATUSES } = DeliveryChallan;
+
+// What the challan form fills in; status, stock and returns are set by the server
+const FORM_FIELDS = [
+  'challanType', 'challanDate', 'consignee', 'deliveryAddress', 'transportMode', 'transportDetails', 'expectedReturnDate',
+  'expectedDeliveryDate', 'purpose', 'termsAndConditions', 'remarks', 'internalNotes', 'linkedDocument',
+];
+
+/** Checks what was sent and returns the fields to store. `challan` = the draft being edited. */
+async function readChallan(req, challan) {
+  const { body, user: { tenant } } = req;
+  const data = {};
+  for (const field of FORM_FIELDS) if (body[field] !== undefined) data[field] = body[field] === '' ? null : body[field];
+
+  if (body.items || !challan) {
+    if (!Array.isArray(body.items) || !body.items.length) throw httpError(400, 'Please add at least one item');
+    const { decimals } = await countryForTenant(tenant);
+    data.items = [];
+    for (const item of body.items) {
+      const product = await Product.findOne({ _id: item.product?._id || item.product, tenant });
+      if (!product) throw httpError(404, `Product not found: ${item.productName || item.product}`);
+      const quantity = Number(item.quantity);
+      const rate = Number(item.rate ?? product.unitPrice ?? 0);
+      if (!Number.isInteger(quantity) || quantity < 1) throw httpError(400, `Quantity of ${product.name} must be a whole number above 0`);
+      if (!Number.isFinite(rate) || rate < 0) throw httpError(400, `Price of ${product.name} is not valid`);
+      data.items.push({
+        product: product._id,
+        productName: product.name,
+        sku: product.sku,
+        hsnCode: product.hsnCode || '',
+        description: item.description || product.description,
+        quantity,
+        unit: item.unit || product.unit,
+        rate,
+        amount: round(rate * quantity, decimals ?? 2),
+        serialNumbers: item.serialNumbers || [],
+        batchNumber: item.batchNumber || '',
+      });
+    }
+  }
+
+  const type = data.challanType || challan?.challanType;
+  if (!RETURNABLE_TYPES.includes(type)) data.expectedReturnDate = null;
+  const returnDate = data.expectedReturnDate === undefined ? challan?.expectedReturnDate : data.expectedReturnDate;
+  if (isDayBefore(returnDate, data.challanDate || challan?.challanDate || Date.now())) {
+    throw httpError(400, 'Expected return date cannot be before the challan date');
+  }
+  return data;
+}
+
+const lockChallan = async (req) => {
+  const challan = await DeliveryChallan.findOne({ _id: req.params.id, tenant: req.user.tenant }).forUpdate();
+  if (!challan) throw httpError(404, 'Delivery Challan not found');
+  return challan;
+};
+
+const movementOf = (challan) => ({
+  reference: challan.challanNumber, referenceType: 'delivery_challan', referenceId: challan._id, referenceModel: 'DeliveryChallan',
+});
 
 // @desc    Get all delivery challans
 // @route   GET /api/delivery-challans
@@ -97,46 +162,14 @@ exports.getDeliveryChallan = async (req, res, next) => {
 // @route   POST /api/delivery-challans
 exports.createDeliveryChallan = async (req, res, next) => {
   try {
-    const { items, ...challanData } = req.body;
-
-    // Process items with product details
-    const processedItems = [];
-    for (const item of items) {
-      const product = await Product.findOne({ _id: item.product, tenant: req.user.tenant });
-      if (!product) {
-        return res.status(404).json({
-          success: false,
-          message: `Product not found: ${item.product}`,
-        });
-      }
-
-      processedItems.push({
-        product: product._id,
-        productName: product.name,
-        sku: product.sku,
-        hsnCode: product.hsnCode || '',
-        description: item.description || product.description,
-        quantity: item.quantity,
-        unit: item.unit || product.unit,
-        rate: item.rate || product.unitPrice || 0,
-        amount: (item.rate || product.unitPrice || 0) * item.quantity,
-        serialNumbers: item.serialNumbers || [],
-        batchNumber: item.batchNumber || '',
-      });
-    }
-
     const challan = await DeliveryChallan.create({
-      ...challanData,
-      items: processedItems,
+      ...(await readChallan(req)),
       preparedBy: req.user.id,
       createdBy: req.user.id,
       tenant: req.user.tenant,
     });
 
-    res.status(201).json({
-      success: true,
-      data: challan,
-    });
+    res.status(201).json({ success: true, data: challan });
   } catch (error) {
     next(error);
   }
@@ -146,35 +179,15 @@ exports.createDeliveryChallan = async (req, res, next) => {
 // @route   PUT /api/delivery-challans/:id
 exports.updateDeliveryChallan = async (req, res, next) => {
   try {
-    let challan = await DeliveryChallan.findOne({ _id: req.params.id, tenant: req.user.tenant });
-
-    if (!challan) {
-      return res.status(404).json({
-        success: false,
-        message: 'Delivery Challan not found',
-      });
-    }
-
-    if (challan.status !== 'draft') {
-      return res.status(400).json({
-        success: false,
-        message: `Cannot edit challan with status: ${challan.status}`,
-      });
-    }
-
-    challan = await DeliveryChallan.findOneAndUpdate(
-      { _id: req.params.id, tenant: req.user.tenant },
-      req.body,
-      {
-        new: true,
-        runValidators: true,
-      }
-    );
-
-    res.status(200).json({
-      success: true,
-      data: challan,
+    const challan = await db.withTransaction(async () => {
+      const doc = await lockChallan(req);
+      if (doc.status !== 'draft') throw httpError(400, `Cannot edit challan with status: ${doc.status}`);
+      Object.assign(doc, await readChallan(req, doc));
+      doc.returnStatus = 'not_applicable'; // set again from the challan type when saved
+      return doc.save();
     });
+
+    res.status(200).json({ success: true, data: challan });
   } catch (error) {
     next(error);
   }
@@ -215,79 +228,28 @@ exports.deleteDeliveryChallan = async (req, res, next) => {
 // @route   PATCH /api/delivery-challans/:id/dispatch
 exports.dispatchChallan = async (req, res, next) => {
   try {
-    const challan = await DeliveryChallan.findOne({ _id: req.params.id, tenant: req.user.tenant });
+    const { transportDetails } = req.body || {};
+    const challan = await db.withTransaction(async () => {
+      const doc = await lockChallan(req);
+      if (doc.status !== 'draft') throw httpError(400, `Cannot dispatch challan with status: ${doc.status}`);
 
-    if (!challan) {
-      return res.status(404).json({
-        success: false,
-        message: 'Delivery Challan not found',
+      await moveLines(req, doc.items, -1, {
+        ...movementOf(doc), reason: 'demo', notes: `Delivery Challan: ${doc.challanType} to ${doc.consignee.name}`,
       });
-    }
-
-    if (challan.status !== 'draft') {
-      return res.status(400).json({
-        success: false,
-        message: `Cannot dispatch challan with status: ${challan.status}`,
-      });
-    }
-
-    const { transportDetails } = req.body;
-
-    // Check stock availability and deduct
-    for (const item of challan.items) {
-      const product = await Product.findOne({ _id: item.product, tenant: req.user.tenant });
-      if (!product) {
-        return res.status(400).json({
-          success: false,
-          message: `Product not found: ${item.productName}`,
-        });
+      doc.status = 'dispatched';
+      doc.dispatchDate = new Date();
+      doc.stockDeducted = true;
+      doc.stockDeductedAt = new Date();
+      doc.dispatchedBy = req.user.id;
+      if (transportDetails) {
+        // empty boxes in the dispatch dialog do not wipe what the challan already has
+        const filled = Object.fromEntries(Object.entries(transportDetails).filter(([, value]) => value));
+        doc.transportDetails = { ...doc.transportDetails, ...filled };
       }
-
-      if (product.quantity < item.quantity) {
-        return res.status(400).json({
-          success: false,
-          message: `Insufficient stock for ${item.productName}. Available: ${product.quantity}, Required: ${item.quantity}`,
-        });
-      }
-
-      const previousQuantity = product.quantity;
-      product.quantity -= item.quantity;
-      await product.save();
-
-      // Create stock movement
-      await StockMovement.create({
-        product: product._id,
-        type: 'out',
-        quantity: item.quantity,
-        previousQuantity,
-        newQuantity: product.quantity,
-        reason: 'demo',
-        reference: challan.challanNumber,
-        referenceType: 'delivery_challan',
-        referenceId: challan._id,
-        referenceModel: 'DeliveryChallan',
-        warehouse: product.location?.warehouse || 'Main',
-        notes: `Delivery Challan: ${challan.challanType} to ${challan.consignee.name}`,
-        performedBy: req.user.id,
-        tenant: req.user.tenant,
-      });
-    }
-
-    challan.status = 'dispatched';
-    challan.dispatchDate = new Date();
-    challan.stockDeducted = true;
-    challan.stockDeductedAt = new Date();
-    challan.dispatchedBy = req.user.id;
-    if (transportDetails) {
-      challan.transportDetails = { ...challan.transportDetails, ...transportDetails };
-    }
-    await challan.save();
-
-    res.status(200).json({
-      success: true,
-      message: 'Delivery Challan dispatched successfully',
-      data: challan,
+      return doc.save();
     });
+
+    res.status(200).json({ success: true, message: 'Delivery Challan dispatched successfully', data: challan });
   } catch (error) {
     next(error);
   }
@@ -338,107 +300,45 @@ exports.deliverChallan = async (req, res, next) => {
 // @route   PATCH /api/delivery-challans/:id/return
 exports.returnItems = async (req, res, next) => {
   try {
-    const challan = await DeliveryChallan.findOne({ _id: req.params.id, tenant: req.user.tenant });
+    const { returnedItems } = req.body || {};
+    if (!Array.isArray(returnedItems) || !returnedItems.length) throw httpError(400, 'Please enter return quantities');
 
-    if (!challan) {
-      return res.status(404).json({
-        success: false,
-        message: 'Delivery Challan not found',
-      });
-    }
+    const challan = await db.withTransaction(async () => {
+      const doc = await lockChallan(req);
+      if (!OUT_STATUSES.includes(doc.status)) throw httpError(400, `Cannot process return for status: ${doc.status}`);
 
-    if (!['dispatched', 'in_transit', 'delivered', 'partial_return'].includes(challan.status)) {
-      return res.status(400).json({
-        success: false,
-        message: `Cannot process return for status: ${challan.status}`,
-      });
-    }
+      const good = [];
+      for (const { product, quantityReturned, condition = 'good', notes } of returnedItems) {
+        const lines = doc.items.filter((item) => String(item.product) === String(product));
+        if (!lines.length) throw httpError(400, `Item not found in challan: ${product}`);
+        const { productName } = lines[0];
+        const quantity = Number(quantityReturned);
+        if (!(quantity > 0)) throw httpError(400, `Return quantity of ${productName} is not valid`);
+        const issued = lines.reduce((sum, item) => sum + item.quantity, 0);
+        const before = doc.returnedItems.filter((r) => String(r.product) === String(product)).reduce((sum, r) => sum + r.quantityReturned, 0);
+        if (before + quantity > issued) throw httpError(400, `Cannot return more than issued quantity for ${productName}`);
 
-    const { returnedItems } = req.body;
-
-    // Process each returned item
-    for (const returnItem of returnedItems) {
-      const originalItem = challan.items.find(
-        item => item.product.toString() === returnItem.product
-      );
-
-      if (!originalItem) {
-        return res.status(400).json({
-          success: false,
-          message: `Item not found in challan: ${returnItem.product}`,
-        });
+        if (condition === 'good') good.push({ product, productName, quantity });
+        doc.returnedItems.push({ product, quantityReturned: quantity, returnDate: new Date(), condition, notes: notes || '' });
       }
+      // only goods in good condition go back into stock
+      await moveLines(req, good, 1, { ...movementOf(doc), reason: 'return', notes: `Return from ${doc.consignee.name} - good` });
 
-      // Check if return quantity is valid
-      const alreadyReturned = challan.returnedItems
-        .filter(r => r.product.toString() === returnItem.product)
-        .reduce((sum, r) => sum + r.quantityReturned, 0);
-
-      if (alreadyReturned + returnItem.quantityReturned > originalItem.quantity) {
-        return res.status(400).json({
-          success: false,
-          message: `Cannot return more than issued quantity for ${originalItem.productName}`,
-        });
+      const totalReturned = doc.returnedItems.reduce((sum, r) => sum + r.quantityReturned, 0);
+      if (totalReturned >= doc.totalQuantity) {
+        doc.returnStatus = 'complete';
+        doc.status = 'returned';
+        doc.actualReturnDate = new Date();
+        doc.stockRestored = true;
+        doc.stockRestoredAt = new Date();
+      } else {
+        doc.returnStatus = 'partial';
+        doc.status = 'partial_return';
       }
-
-      // Add stock back if condition is good
-      if (returnItem.condition === 'good') {
-        const product = await Product.findOne({ _id: returnItem.product, tenant: req.user.tenant });
-        if (product) {
-          const previousQuantity = product.quantity;
-          product.quantity += returnItem.quantityReturned;
-          await product.save();
-
-          await StockMovement.create({
-            product: product._id,
-            type: 'in',
-            quantity: returnItem.quantityReturned,
-            previousQuantity,
-            newQuantity: product.quantity,
-            reason: 'return',
-            reference: challan.challanNumber,
-            referenceType: 'delivery_challan',
-            referenceId: challan._id,
-            referenceModel: 'DeliveryChallan',
-            warehouse: product.location?.warehouse || 'Main',
-            notes: `Return from ${challan.consignee.name} - ${returnItem.condition}`,
-            performedBy: req.user.id,
-            tenant: req.user.tenant,
-          });
-        }
-      }
-
-      challan.returnedItems.push({
-        product: returnItem.product,
-        quantityReturned: returnItem.quantityReturned,
-        returnDate: new Date(),
-        condition: returnItem.condition || 'good',
-        notes: returnItem.notes || '',
-      });
-    }
-
-    // Update return status
-    const totalIssued = challan.totalQuantity;
-    const totalReturned = challan.returnedItems.reduce((sum, r) => sum + r.quantityReturned, 0);
-
-    if (totalReturned >= totalIssued) {
-      challan.returnStatus = 'complete';
-      challan.status = 'returned';
-      challan.actualReturnDate = new Date();
-      challan.stockRestored = true;
-      challan.stockRestoredAt = new Date();
-    } else if (totalReturned > 0) {
-      challan.returnStatus = 'partial';
-      challan.status = 'partial_return';
-    }
-
-    await challan.save();
-
-    res.status(200).json({
-      success: true,
-      message: 'Items returned successfully',
-      data: challan,
+      return doc.save();
     });
+
+    res.status(200).json({ success: true, message: 'Items returned successfully', data: challan });
   } catch (error) {
     next(error);
   }
@@ -448,121 +348,80 @@ exports.returnItems = async (req, res, next) => {
 // @route   PATCH /api/delivery-challans/:id/convert-to-invoice
 exports.convertToInvoice = async (req, res, next) => {
   try {
-    const challan = await DeliveryChallan.findOne({ _id: req.params.id, tenant: req.user.tenant });
+    const { itemsToInvoice, discount, shippingCharges } = req.body || {};
+    const tenant = req.user.tenant;
 
-    if (!challan) {
-      return res.status(404).json({
-        success: false,
-        message: 'Delivery Challan not found',
-      });
-    }
+    const data = await db.withTransaction(async () => {
+      const challan = await lockChallan(req);
+      if (challan.convertedToInvoice) throw httpError(400, 'Challan already converted to invoice');
+      if (!OUT_STATUSES.includes(challan.status)) throw httpError(400, `Cannot invoice a challan with status: ${challan.status}`);
 
-    if (challan.convertedToInvoice) {
-      return res.status(400).json({
-        success: false,
-        message: 'Challan already converted to invoice',
-      });
-    }
-
-    const { itemsToInvoice, discount, shippingCharges } = req.body;
-
-    // Prepare invoice items
-    const invoiceItems = [];
-    let subtotal = 0;
-    let totalTax = 0;
-
-    const itemsForInvoice = itemsToInvoice || challan.items.map(item => ({
-      product: item.product,
-      quantity: item.quantity,
-      rate: item.rate,
-    }));
-
-    for (const item of itemsForInvoice) {
-      const challanItem = challan.items.find(
-        i => i.product.toString() === item.product.toString()
-      );
-
-      if (!challanItem) continue;
-
-      const product = await Product.findOne({ _id: item.product, tenant: req.user.tenant });
-      const taxRate = product?.taxRate ?? 0; // 0% is a real rate (same rule as invoices and POS)
-      const taxableAmount = item.quantity * item.rate;
-      const taxAmount = (taxableAmount * taxRate) / 100;
-
-      invoiceItems.push({
-        product: item.product,
-        productName: challanItem.productName,
-        sku: challanItem.sku,
-        hsnCode: challanItem.hsnCode,
-        description: challanItem.description,
-        quantity: item.quantity,
-        unit: challanItem.unit,
-        rate: item.rate,
-        taxRate,
-        taxableAmount,
-        taxAmount,
-        totalAmount: taxableAmount + taxAmount,
+      // goods that came back in good condition are not sold
+      const back = {};
+      for (const r of challan.returnedItems || []) if (r.condition === 'good') back[r.product] = (back[r.product] || 0) + r.quantityReturned;
+      const kept = challan.items.map((item) => {
+        const returned = Math.min(back[item.product] || 0, item.quantity);
+        if (returned) back[item.product] -= returned;
+        return { item, quantity: item.quantity - returned };
       });
 
-      subtotal += taxableAmount;
-      totalTax += taxAmount;
-    }
+      const lines = [];
+      for (const { item, quantity: left } of kept) {
+        const wanted = itemsToInvoice?.find((i) => String(i.product) === String(item.product));
+        if (itemsToInvoice && !wanted) continue;
+        const quantity = Math.min(left, Number(wanted?.quantity ?? left));
+        if (!(quantity > 0)) continue;
+        const product = await Product.findOne({ _id: item.product, tenant });
+        lines.push({
+          product: item.product,
+          productName: item.productName || product?.name,
+          sku: item.sku || product?.sku,
+          hsnCode: item.hsnCode,
+          description: item.description,
+          quantity,
+          unit: item.unit,
+          rate: Number(wanted?.rate ?? item.rate) || 0,
+          taxRate: product?.taxRate ?? 0, // 0% is a real rate (same rule as invoices and POS)
+        });
+      }
+      if (!lines.length) throw httpError(400, 'Everything on this challan came back: nothing to invoice');
 
-    // Calculate grand total
-    const discountAmount = discount || 0;
-    const shipping = shippingCharges || 0;
-    const grandTotal = subtotal - discountAmount + totalTax + shipping;
+      const country = await countryForTenant(tenant);
+      const terms = { discountType: 'fixed', discountValue: Number(discount) || 0, shippingCharges: Number(shippingCharges) || 0 };
+      const problem = discountError(terms, lines.reduce((sum, l) => sum + l.quantity * l.rate, 0));
+      if (problem) throw httpError(400, problem);
+      const { items: amounts, ...totals } = documentTotals(lines, terms, country.decimals ?? 2);
+      const { consignee, deliveryAddress } = challan;
 
-    // Create invoice
-    const invoice = await Invoice.create({
-      customer: {
-        name: challan.consignee.name,
-        phone: challan.consignee.phone,
-        gstNumber: challan.consignee.gstNumber,
-      },
-      billingAddress: {
-        street: challan.consignee.address,
-        city: challan.consignee.city,
-        state: challan.consignee.state,
-        pincode: challan.consignee.pincode,
-      },
-      shippingAddress: {
-        street: challan.deliveryAddress?.address || challan.consignee.address,
-        city: challan.deliveryAddress?.city || challan.consignee.city,
-        state: challan.deliveryAddress?.state || challan.consignee.state,
-        pincode: challan.deliveryAddress?.pincode || challan.consignee.pincode,
-      },
-      items: invoiceItems,
-      subtotal,
-      discountAmount,
-      taxBreakdown: {
-        cgst: { rate: 9, amount: totalTax / 2 },
-        sgst: { rate: 9, amount: totalTax / 2 },
-        igst: { rate: 0, amount: 0 },
-      },
-      totalTax,
-      shippingCharges: shipping,
-      grandTotal,
-      status: 'dispatched',  // Already dispatched via challan
-      stockDeducted: true,   // Stock already deducted via challan
-      notes: `Converted from Delivery Challan: ${challan.challanNumber}`,
-      createdBy: req.user.id,
-      tenant: req.user.tenant,
+      const invoice = await Invoice.create({
+        customer: { name: consignee.name, phone: consignee.phone, gstNumber: consignee.gstNumber },
+        billingAddress: { street: consignee.address, city: consignee.city, state: consignee.state, pincode: consignee.pincode },
+        shippingAddress: {
+          street: deliveryAddress?.address || consignee.address,
+          city: deliveryAddress?.city || consignee.city,
+          state: deliveryAddress?.state || consignee.state,
+          pincode: deliveryAddress?.pincode || consignee.pincode,
+        },
+        items: lines.map((line, i) => ({ ...line, ...amounts[i] })),
+        ...terms,
+        ...totals,
+        taxBreakdown: taxBreakdown(country, totals.totalTax, lines.map((l) => l.taxRate)),
+        amountInWords: numberToWords(totals.grandTotal, country.code),
+        status: 'dispatched', // Already dispatched via challan
+        stockDeducted: true, // Stock already deducted via challan
+        notes: `Converted from Delivery Challan: ${challan.challanNumber}`,
+        createdBy: req.user.id,
+        tenant,
+      });
+
+      challan.convertedToInvoice = true;
+      challan.invoiceReference = invoice._id;
+      challan.status = 'converted';
+      await challan.save();
+      return { challan, invoice };
     });
 
-    challan.convertedToInvoice = true;
-    challan.invoiceReference = invoice._id;
-    challan.status = 'converted';
-    await challan.save();
-
-    res.status(200).json({
-      success: true,
-      message: 'Delivery Challan converted to Invoice successfully',
-      data: {
-        challan,
-        invoice,
-      },
-    });
+    res.status(200).json({ success: true, message: 'Delivery Challan converted to Invoice successfully', data });
   } catch (error) {
     next(error);
   }
@@ -591,8 +450,9 @@ exports.getStats = async (req, res, next) => {
           overdueReturns: [
             {
               $match: {
-                expectedReturnDate: { $lt: new Date() },
+                expectedReturnDate: { $lt: startOfToday() },
                 returnStatus: { $in: ['pending', 'partial'] },
+                status: { $in: OUT_STATUSES }, // a draft has not left yet
               },
             },
             { $count: 'count' },
@@ -626,9 +486,9 @@ exports.getOverdueReturns = async (req, res, next) => {
   try {
     const overdueChallans = await DeliveryChallan.find({
       tenant: req.user.tenant,
-      expectedReturnDate: { $lt: new Date() },
+      expectedReturnDate: { $lt: startOfToday() },
       returnStatus: { $in: ['pending', 'partial'] },
-      status: { $in: ['dispatched', 'in_transit', 'delivered', 'partial_return'] },
+      status: { $in: OUT_STATUSES },
     })
       .populate('items.product', 'name sku')
       .sort({ expectedReturnDate: 1 });

@@ -210,6 +210,7 @@ export const invoicesAPI = {
   // POS / Quick Sale in one step (stock, paid invoice, payment)
   posSale: (data) => api.post('/invoices/pos-sale', data),
   deliver: (id) => api.patch(`/invoices/${id}/deliver`),
+  cancel: (id) => api.patch(`/invoices/${id}/cancel`),
   duplicate: (id) => api.post(`/invoices/${id}/duplicate`),
   getStats: () => api.get('/invoices/stats'),
 };

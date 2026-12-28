@@ -24,7 +24,9 @@ import {
   EmptyState,
 } from '../components/ui';
 
-import { curAmt, money, defaultTaxRate, itemCodeLabel, loc, splitTax, taxName, taxRateOptions } from '../utils/country';
+import { money, defaultTaxRate, itemCodeLabel, price, splitTax, taxName, taxRateOptions } from '../utils/country';
+import { documentTotals, isWholeQuantity, round, WHOLE_QUANTITY } from '../utils/amounts';
+import { today } from '../utils/dates';
 const InvoiceForm = () => {
   const { id } = useParams();
   const { navigate, orgUrl } = useOrgSlug();
@@ -43,20 +45,12 @@ const InvoiceForm = () => {
   const [formData, setFormData] = useState({
     customer: '',
     customerName: '',
-    invoiceDate: new Date().toISOString().split('T')[0],
+    invoiceDate: today(),
     dueDate: '',
     items: [],
     notes: '',
     terms: 'Payment due within 30 days of invoice date.',
     taxType: splitTax() ? 'gst' : 'igst', // India: gst (CGST+SGST) or igst; other countries: one tax
-  });
-
-  const [totals, setTotals] = useState({
-    subtotal: 0,
-    cgst: 0,
-    sgst: 0,
-    igst: 0,
-    grandTotal: 0,
   });
 
   useEffect(() => {
@@ -67,15 +61,16 @@ const InvoiceForm = () => {
     fetchProducts();
   }, [id]);
 
-  useEffect(() => {
-    calculateTotals();
-  }, [formData.items, formData.taxType]);
-
   const fetchInvoice = async () => {
     try {
       setLoading(true);
       const response = await invoicesAPI.getOne(id);
       const invoice = response.data.data;
+      if (!['draft', 'confirmed'].includes(invoice.status)) {
+        toast.error('Only draft and confirmed invoices can be edited');
+        navigate(`invoices/${id}`, { replace: true });
+        return;
+      }
       setFormData({
         customer: invoice.customerRef?._id || invoice.customerRef || '',
         customerName: invoice.customer?.name || '',
@@ -88,8 +83,11 @@ const InvoiceForm = () => {
           quantity: item.quantity,
           unitPrice: item.rate ?? item.unitPrice ?? 0,
           taxRate: item.taxRate,
-          total: item.taxableAmount ?? item.quantity * (item.rate ?? 0),
+          total: item.quantity * (item.rate ?? 0),
         })),
+        discountType: invoice.discountType,
+        discountValue: invoice.discountValue,
+        shippingCharges: invoice.shippingCharges,
         notes: invoice.notes || '',
         terms: invoice.termsAndConditions || invoice.terms || '',
         taxType: !splitTax() || (invoice.taxBreakdown?.igst?.amount || invoice.igst || 0) > 0 ? 'igst' : 'gst',
@@ -120,32 +118,9 @@ const InvoiceForm = () => {
     }
   };
 
-  // Round to 2 decimal places
-  const round2 = (num) => Math.round((num + Number.EPSILON) * 100) / 100;
-
-  const calculateTotals = () => {
-    const subtotal = round2(formData.items.reduce((sum, item) => sum + (item.total || 0), 0));
-    const taxAmount = round2(formData.items.reduce((sum, item) => {
-      const itemTax = (item.total || 0) * ((item.taxRate || 0) / 100);
-      return sum + itemTax;
-    }, 0));
-
-    let cgst = 0, sgst = 0, igst = 0;
-    if (formData.taxType === 'igst') {
-      igst = round2(taxAmount);
-    } else {
-      cgst = round2(taxAmount / 2);
-      sgst = round2(taxAmount / 2);
-    }
-
-    setTotals({
-      subtotal,
-      cgst,
-      sgst,
-      igst,
-      grandTotal: round2(subtotal + taxAmount),
-    });
-  };
+  // same calculation as the server
+  const totals = documentTotals(formData.items.map((item) => ({ ...item, rate: item.unitPrice })), formData);
+  const halfTax = round(totals.totalTax / 2);
 
   // Intra-state (CGST+SGST) when the customer is in the company's state; IGST otherwise.
   const sameStateAsCompany = (customer) => {
@@ -170,7 +145,7 @@ const InvoiceForm = () => {
 
     if (existingIndex >= 0) {
       const updatedItems = [...formData.items];
-      updatedItems[existingIndex].quantity += 1;
+      updatedItems[existingIndex].quantity = Number(updatedItems[existingIndex].quantity) + 1;
       updatedItems[existingIndex].total =
         updatedItems[existingIndex].quantity * updatedItems[existingIndex].unitPrice;
       setFormData({ ...formData, items: updatedItems });
@@ -196,12 +171,11 @@ const InvoiceForm = () => {
 
     // Reject negative values for quantity and price
     if (field === 'quantity') {
-      const numVal = parseInt(value) || 0;
-      if (numVal < 0) {
+      if (Number(value) < 0) {
         toast.error('Quantity cannot be negative');
         return;
       }
-      updatedItems[index][field] = Math.max(1, numVal);
+      updatedItems[index][field] = value; // checked when saving, so 2.5 is not changed to 2 unnoticed
     } else if (field === 'unitPrice') {
       const numVal = parseFloat(value) || 0;
       if (numVal < 0) {
@@ -214,7 +188,7 @@ const InvoiceForm = () => {
     }
 
     if (field === 'quantity' || field === 'unitPrice') {
-      updatedItems[index].total = updatedItems[index].quantity * updatedItems[index].unitPrice;
+      updatedItems[index].total = (Number(updatedItems[index].quantity) || 0) * updatedItems[index].unitPrice;
     }
 
     setFormData({ ...formData, items: updatedItems });
@@ -236,6 +210,11 @@ const InvoiceForm = () => {
 
     if (formData.items.length === 0) {
       toast.error('Please add at least one item');
+      return;
+    }
+
+    if (!formData.items.every((item) => isWholeQuantity(item.quantity))) {
+      toast.error(WHOLE_QUANTITY);
       return;
     }
 
@@ -488,7 +467,7 @@ const InvoiceForm = () => {
                                 type="number"
                                 min="1"
                                 value={item.quantity}
-                                onChange={(e) => handleItemChange(index, 'quantity', parseInt(e.target.value) || 1)}
+                                onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
                                 className="w-full px-3 py-2 border border-gray-300 rounded-lg text-center focus:border-primary focus:ring-1 focus:ring-primary/20"
                                 aria-label={`Quantity for item ${index + 1}`}
                               />
@@ -522,7 +501,7 @@ const InvoiceForm = () => {
                           <div className="flex justify-end pt-2 border-t border-gray-100">
                             <span className="text-sm text-gray-500 mr-2">Total:</span>
                             <span className="font-semibold text-primary">
-                              {curAmt()}{(item.total || 0).toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              {price(item.total)}
                             </span>
                           </div>
                         </div>
@@ -569,7 +548,7 @@ const InvoiceForm = () => {
                                   type="number"
                                   min="1"
                                   value={item.quantity}
-                                  onChange={(e) => handleItemChange(index, 'quantity', parseInt(e.target.value) || 1)}
+                                  onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
                                   className="w-20 px-2 py-1.5 border border-gray-300 rounded text-center focus:border-primary focus:ring-1 focus:ring-primary/20"
                                   aria-label={`Quantity for item ${index + 1}`}
                                 />
@@ -598,7 +577,7 @@ const InvoiceForm = () => {
                                 </select>
                               </Table.Cell>
                               <Table.Cell align="right" className="font-semibold">
-                                {curAmt()}{(item.total || 0).toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                {price(item.total)}
                               </Table.Cell>
                               <Table.Cell>
                                 <button
@@ -694,29 +673,35 @@ const InvoiceForm = () => {
                 <dl className="space-y-3">
                   <div className="flex justify-between">
                     <dt className="text-gray-600">Subtotal (excl. tax)</dt>
-                    <dd className="font-medium">{curAmt()}{totals.subtotal.toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</dd>
+                    <dd className="font-medium">{price(totals.subtotal)}</dd>
                   </div>
+                  {totals.discountAmount > 0 && (
+                    <div className="flex justify-between">
+                      <dt className="text-gray-600">Discount</dt>
+                      <dd className="font-medium">-{price(totals.discountAmount)}</dd>
+                    </div>
+                  )}
                   {formData.taxType === 'gst' ? (
                     <>
                       <div className="flex justify-between">
                         <dt className="text-gray-600">CGST</dt>
-                        <dd className="font-medium">{curAmt()}{totals.cgst.toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</dd>
+                        <dd className="font-medium">{price(halfTax)}</dd>
                       </div>
                       <div className="flex justify-between">
                         <dt className="text-gray-600">SGST</dt>
-                        <dd className="font-medium">{curAmt()}{totals.sgst.toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</dd>
+                        <dd className="font-medium">{price(totals.totalTax - halfTax)}</dd>
                       </div>
                     </>
                   ) : (
                     <div className="flex justify-between">
                       <dt className="text-gray-600">{splitTax() ? 'IGST' : taxName()}</dt>
-                      <dd className="font-medium">{curAmt()}{totals.igst.toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</dd>
+                      <dd className="font-medium">{price(totals.totalTax)}</dd>
                     </div>
                   )}
                   <div className="border-t border-gray-100 pt-3 flex justify-between">
                     <dt className="font-semibold text-secondary">Total (incl. tax)</dt>
                     <dd className="font-bold text-xl text-primary">
-                      {curAmt()}{totals.grandTotal.toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {price(totals.grandTotal)}
                     </dd>
                   </div>
                 </dl>

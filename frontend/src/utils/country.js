@@ -86,6 +86,10 @@ export const itemCodeLabel = () => current.itemCodeLabel;
 export const regionLabel = () => current.regionLabel;
 export const taxRates = () => current.taxRates;
 export const defaultTaxRate = () => current.defaultTaxRate;
+/** UPI and e-way bills exist only in India */
+export const isIndia = () => current.code === 'IN';
+/** What the postal code is called there; UAE addresses use a P.O. Box instead */
+export const postalLabel = () => ({ IN: 'Pincode', AE: 'P.O. Box', US: 'ZIP code' }[current.code] || 'Postal code');
 export const splitTax = () => !!current.splitTax;
 /** [{ value, label: '5%' }] - the organization's rates, plus `extra` (e.g. a product's own rate) */
 export const taxRateOptions = (extra) => [...new Set([...current.taxRates, ...(extra !== undefined && extra !== null && extra !== '' ? [Number(extra)] : [])])]

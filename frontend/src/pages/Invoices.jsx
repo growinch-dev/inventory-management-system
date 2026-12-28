@@ -12,6 +12,7 @@ import {
   CheckCircle,
   Truck,
   PackageCheck,
+  XCircle,
 } from 'lucide-react';
 import { invoicesAPI } from '../services/api';
 import toast from 'react-hot-toast';
@@ -29,7 +30,7 @@ import { INVOICE_STATUSES, STATUS_COLORS } from '../constants';
 import { useLanguage } from '../context/LanguageContext';
 import { useOrgSlug } from '../hooks/useOrgSlug';
 
-import { curAmt, loc } from '../utils/country';
+import { loc, price } from '../utils/country';
 const Invoices = () => {
   const { t } = useLanguage();
   const { orgUrl } = useOrgSlug();
@@ -124,6 +125,20 @@ const Invoices = () => {
     }
   };
 
+  const handleCancel = async (invoice) => {
+    const question = ['dispatched', 'delivered'].includes(invoice.status)
+      ? 'Cancel this invoice? The goods go back into stock.'
+      : 'Cancel this invoice?';
+    if (!window.confirm(question)) return;
+    try {
+      await invoicesAPI.cancel(invoice._id);
+      toast.success('Invoice cancelled');
+      fetchInvoices();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not cancel the invoice');
+    }
+  };
+
   const handleDeliver = async (id) => {
     try {
       await invoicesAPI.deliver(id);
@@ -158,6 +173,10 @@ const Invoices = () => {
       { label: 'Duplicate', icon: Copy, onClick: () => handleDuplicate(invoice._id) },
       { label: 'Download PDF', icon: Download, onClick: () => {} }
     );
+
+    if (!['paid', 'cancelled'].includes(invoice.status)) {
+      items.push({ label: 'Cancel Invoice', icon: XCircle, onClick: () => handleCancel(invoice), variant: 'danger' });
+    }
 
     if (!['paid', 'dispatched', 'delivered'].includes(invoice.status)) {
       items.push({ label: 'Delete', icon: Trash2, onClick: () => handleDelete(invoice._id), variant: 'danger' });
@@ -286,7 +305,7 @@ const Invoices = () => {
                       </time>
                       {invoice.dueDate && (
                         <p className={`text-xs ${
-                          new Date(invoice.dueDate) < new Date() && invoice.status !== 'paid'
+                          new Date(invoice.dueDate) < new Date() && !['paid', 'cancelled'].includes(invoice.status)
                             ? 'text-danger font-medium'
                             : 'text-secondary-500'
                         }`}>
@@ -296,7 +315,7 @@ const Invoices = () => {
                     </Table.Cell>
                     <Table.Cell align="right">
                       <p className="font-semibold text-secondary tabular-nums">
-                        {curAmt()}{invoice.grandTotal?.toLocaleString(loc())}
+                        {price(invoice.grandTotal)}
                       </p>
                       <p className="text-xs text-secondary-500">
                         {invoice.items?.length || 0} {invoice.items?.length === 1 ? 'item' : 'items'}

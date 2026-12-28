@@ -4,6 +4,7 @@ import { useOrgSlug } from '../hooks/useOrgSlug';
 import { Save, ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { PageHeader, Button, Input, Select, FormSection } from '../components/ui';
 import { productsAPI, productionAPI } from '../services/api';
+import { today } from '../utils/dates';
 import toast from 'react-hot-toast';
 
 const ProductionForm = () => {
@@ -12,7 +13,7 @@ const ProductionForm = () => {
   const isEdit = Boolean(id);
 
   const [formData, setFormData] = useState({
-    productionDate: new Date().toISOString().split('T')[0],
+    productionDate: today(),
     shift: 'Day',
     productId: '',
     batchNumber: '',
@@ -127,6 +128,11 @@ const ProductionForm = () => {
       return;
     }
 
+    if (formData.productionDate > today()) {
+      toast.error('Production date cannot be in the future');
+      return;
+    }
+
     const payload = {
       productionDate: formData.productionDate,
       shift: formData.shift,
@@ -181,6 +187,7 @@ const ProductionForm = () => {
               label="Production Date"
               type="date"
               value={formData.productionDate}
+              max={today()}
               onChange={(e) => handleChange('productionDate', e.target.value)}
               required
             />

@@ -1,10 +1,79 @@
+const db = require('../db');
 const PurchaseOrder = require('../models/PurchaseOrder');
 const Product = require('../models/Product');
+const Warehouse = require('../models/Warehouse');
 const Customer = require('../models/Customer');
 const Batch = require('../models/Batch');
 const StockMovement = require('../models/StockMovement');
 const { containsText } = require('../utils/search');
-const { endOfRange } = require('../utils/dates');
+const { changeStock } = require('../services/stockService');
+const { endOfRange, isDayBefore } = require('../utils/dates');
+const { discountError } = require('../utils/amounts');
+const httpError = require('../utils/httpError');
+
+// What the order form fills in; status, totals and received quantities are set by the server
+const FORM_FIELDS = [
+  'poDate', 'expectedDeliveryDate', 'deliveryWarehouse', 'deliveryAddress', 'discountType', 'discountValue',
+  'shippingCharges', 'paymentMethod', 'paymentDueDate', 'termsAndConditions', 'notes', 'internalNotes',
+];
+
+/** Checks what was sent and returns the fields to store. `order` = the draft being edited. */
+async function readOrder(req, order) {
+  const { body, user: { tenant } } = req;
+  const data = {};
+  for (const field of FORM_FIELDS) if (body[field] !== undefined) data[field] = body[field] === '' ? null : body[field];
+
+  const vendorId = body.customer?._id || body.customer;
+  if (!order || (vendorId && String(vendorId) !== String(order.customer))) {
+    const vendor = vendorId && await Customer.findOne({ _id: vendorId, tenant });
+    if (!vendor) throw httpError(404, 'Vendor not found');
+    Object.assign(data, {
+      customer: vendor._id, customerName: vendor.name, customerEmail: vendor.email, customerPhone: vendor.phone, customerGst: vendor.gstNumber,
+    });
+  }
+
+  if (data.deliveryWarehouse && !(await Warehouse.findOne({ _id: data.deliveryWarehouse, tenant }))) throw httpError(400, 'Warehouse not found');
+
+  if (body.items || !order) {
+    if (!Array.isArray(body.items) || !body.items.length) throw httpError(400, 'Please add at least one item');
+    data.items = [];
+    for (const item of body.items) {
+      const product = await Product.findOne({ _id: item.product?._id || item.product, tenant });
+      if (!product) throw httpError(400, `Product not found: ${item.productName || item.product}`);
+      const quantity = Number(item.quantity);
+      const rate = Number(item.rate);
+      if (!Number.isInteger(quantity) || quantity < 1) throw httpError(400, `Quantity of ${product.name} must be a whole number above 0`);
+      if (!Number.isFinite(rate) || rate < 0) throw httpError(400, `Price of ${product.name} is not valid`);
+      data.items.push({
+        product: product._id,
+        productName: product.name,
+        sku: product.sku,
+        hsnCode: product.hsnCode,
+        description: item.description,
+        unit: product.unit || 'PCS',
+        quantity,
+        rate,
+        taxRate: Number(item.taxRate ?? product.taxRate ?? 0),
+        batchNumber: item.batchNumber,
+        manufacturingDate: item.manufacturingDate || undefined,
+        expiryDate: item.expiryDate || undefined,
+      });
+    }
+  }
+
+  const next = { ...(order ? order.toObject() : {}), ...data };
+  if (isDayBefore(next.expectedDeliveryDate, next.poDate || Date.now())) throw httpError(400, 'Expected delivery cannot be before the order date');
+  if (Number(next.shippingCharges) < 0) throw httpError(400, 'Shipping cannot be negative');
+  const problem = discountError(next, next.items.reduce((sum, item) => sum + item.quantity * item.rate, 0));
+  if (problem) throw httpError(400, problem);
+  return data;
+}
+
+const lockOrder = async (req) => {
+  const order = await PurchaseOrder.findOne({ _id: req.params.id, tenant: req.user.tenant }).forUpdate();
+  if (!order) throw httpError(404, 'Purchase order not found');
+  return order;
+};
 
 // @desc    Get all purchase orders
 // @route   GET /api/purchase-orders
@@ -99,47 +168,13 @@ exports.getPurchaseOrder = async (req, res, next) => {
 // @access  Private
 exports.createPurchaseOrder = async (req, res, next) => {
   try {
-    // Get customer (vendor) details
-    const customer = await Customer.findOne({ _id: req.body.customer, tenant: req.user.tenant });
-    if (!customer) {
-      return res.status(404).json({
-        success: false,
-        message: 'Customer not found',
-      });
-    }
-
-    // Enrich items with product details
-    const enrichedItems = await Promise.all(
-      req.body.items.map(async (item) => {
-        const product = await Product.findOne({ _id: item.product, tenant: req.user.tenant });
-        if (!product) {
-          throw new Error(`Product not found: ${item.product}`);
-        }
-        return {
-          ...item,
-          productName: product.name,
-          sku: product.sku,
-          hsnCode: product.hsnCode,
-          unit: product.unit || 'PCS',
-        };
-      })
-    );
-
     const purchaseOrder = await PurchaseOrder.create({
-      ...req.body,
-      items: enrichedItems,
-      customerName: customer.name,
-      customerEmail: customer.email,
-      customerPhone: customer.phone,
-      customerGst: customer.gstNumber,
+      ...(await readOrder(req)),
       createdBy: req.user.id,
       tenant: req.user.tenant,
     });
 
-    res.status(201).json({
-      success: true,
-      data: purchaseOrder,
-    });
+    res.status(201).json({ success: true, data: purchaseOrder });
   } catch (error) {
     next(error);
   }
@@ -150,64 +185,14 @@ exports.createPurchaseOrder = async (req, res, next) => {
 // @access  Private
 exports.updatePurchaseOrder = async (req, res, next) => {
   try {
-    let purchaseOrder = await PurchaseOrder.findOne({ _id: req.params.id, tenant: req.user.tenant });
-
-    if (!purchaseOrder) {
-      return res.status(404).json({
-        success: false,
-        message: 'Purchase order not found',
-      });
-    }
-
-    // Can only update draft orders
-    if (purchaseOrder.status !== 'draft') {
-      return res.status(400).json({
-        success: false,
-        message: 'Can only update draft purchase orders',
-      });
-    }
-
-    // Update customer details if customer changed
-    if (req.body.customer && req.body.customer !== String(purchaseOrder.customer)) {
-      const customer = await Customer.findOne({ _id: req.body.customer, tenant: req.user.tenant });
-      if (!customer) {
-        return res.status(404).json({ success: false, message: 'Customer not found' });
-      }
-      req.body.customerName = customer.name;
-      req.body.customerEmail = customer.email;
-      req.body.customerPhone = customer.phone;
-      req.body.customerGst = customer.gstNumber;
-    }
-
-    // Enrich items if provided
-    if (req.body.items) {
-      req.body.items = await Promise.all(
-        req.body.items.map(async (item) => {
-          const product = await Product.findOne({ _id: item.product, tenant: req.user.tenant });
-          return {
-            ...item,
-            productName: product?.name || item.productName,
-            sku: product?.sku || item.sku,
-            hsnCode: product?.hsnCode || item.hsnCode,
-            unit: product?.unit || item.unit || 'PCS',
-          };
-        })
-      );
-    }
-
-    purchaseOrder = await PurchaseOrder.findOneAndUpdate(
-      { _id: req.params.id, tenant: req.user.tenant },
-      req.body,
-      {
-        new: true,
-        runValidators: true,
-      }
-    );
-
-    res.status(200).json({
-      success: true,
-      data: purchaseOrder,
+    const purchaseOrder = await db.withTransaction(async () => {
+      const order = await lockOrder(req);
+      if (order.status !== 'draft') throw httpError(400, 'Can only update draft purchase orders');
+      Object.assign(order, await readOrder(req, order));
+      return order.save();
     });
+
+    res.status(200).json({ success: true, data: purchaseOrder });
   } catch (error) {
     next(error);
   }
@@ -287,130 +272,108 @@ exports.confirmPurchaseOrder = async (req, res, next) => {
 // @access  Private
 exports.receivePurchaseOrder = async (req, res, next) => {
   try {
-    const purchaseOrder = await PurchaseOrder.findOne({ _id: req.params.id, tenant: req.user.tenant });
+    const { receivedItems, warehouseId, notes } = req.body || {};
+    const tenant = req.user.tenant;
+    const arrived = (Array.isArray(receivedItems) ? receivedItems : [])
+      .map((item) => ({ ...item, product: String(item.product?._id || item.product), quantity: Number(item.quantity) }))
+      .filter((item) => item.quantity !== 0)
+      .sort((a, b) => (a.product < b.product ? -1 : 1));
+    if (!arrived.length) throw httpError(400, 'Enter the quantity that arrived');
 
-    if (!purchaseOrder) {
-      return res.status(404).json({
-        success: false,
-        message: 'Purchase order not found',
-      });
-    }
+    const purchaseOrder = await db.withTransaction(async () => {
+      const order = await lockOrder(req);
+      if (!['confirmed', 'partial'].includes(order.status)) throw httpError(400, 'Only confirmed or partial orders can receive items');
 
-    if (!['confirmed', 'partial'].includes(purchaseOrder.status)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Only confirmed or partial orders can receive items',
-      });
-    }
+      const place = warehouseId || order.deliveryWarehouse;
+      const warehouse = place ? await Warehouse.findOne({ _id: place, tenant }) : null;
+      if (place && !warehouse) throw httpError(400, 'Warehouse not found');
 
-    const { receivedItems, warehouseId, notes } = req.body;
+      for (const received of arrived) {
+        const lines = order.items.filter((item) => String(item.product) === received.product);
+        if (!lines.length) throw httpError(400, 'This product is not on the purchase order');
+        const { productName, rate } = lines[0];
+        const pending = lines.reduce((sum, item) => sum + item.quantity - (item.receivedQuantity || 0), 0);
+        if (!(received.quantity > 0)) throw httpError(400, `Received quantity of ${productName} is not valid`);
+        if (received.quantity > pending) throw httpError(400, `Only ${pending} of ${productName} left to receive`);
+        let rest = received.quantity;
+        for (const line of lines) {
+          const part = Math.min(rest, line.quantity - (line.receivedQuantity || 0));
+          line.receivedQuantity = (line.receivedQuantity || 0) + part;
+          rest -= part;
+        }
 
-    // Process each received item
-    for (const received of receivedItems) {
-      const itemIndex = purchaseOrder.items.findIndex(
-        (item) => item.product.toString() === received.product
-      );
+        const stock = await changeStock({ tenant, product: received.product, quantity: received.quantity, warehouse });
+        if (!stock) throw httpError(400, `Product not found: ${productName}`);
+        const { product, previousQuantity } = stock;
 
-      if (itemIndex === -1) continue;
+        let batchId = null;
+        if (received.batchNumber) {
+          const batch = await Batch.create({
+            product: received.product,
+            productName: product.name,
+            productSku: product.sku,
+            batchNumber: received.batchNumber,
+            lotNumber: received.lotNumber,
+            manufacturingDate: received.manufacturingDate || undefined,
+            expiryDate: received.expiryDate || undefined,
+            initialQuantity: received.quantity,
+            currentQuantity: received.quantity,
+            costPerUnit: rate,
+            warehouse: warehouse?._id,
+            supplierName: order.customerName,
+            purchaseOrder: order._id,
+            poNumber: order.poNumber,
+            createdBy: req.user.id,
+            tenant,
+          });
+          batchId = batch._id;
 
-      const poItem = purchaseOrder.items[itemIndex];
-      const newReceivedQty = (poItem.receivedQuantity || 0) + received.quantity;
+          // Update product batch info if single batch tracking
+          if (!product.hasBatchTracking) {
+            product.batchNumber = received.batchNumber;
+            product.expiryDate = received.expiryDate || undefined;
+            product.manufacturingDate = received.manufacturingDate || undefined;
+            await product.save();
+          }
+        }
 
-      // Update PO item received quantity
-      purchaseOrder.items[itemIndex].receivedQuantity = Math.min(
-        newReceivedQty,
-        poItem.quantity
-      );
-
-      // Get product
-      const product = await Product.findOne({ _id: received.product, tenant: req.user.tenant });
-      if (!product) continue;
-
-      // Create batch if batch info provided
-      let batchId = null;
-      if (received.batchNumber) {
-        const batch = await Batch.create({
+        await StockMovement.create({
           product: received.product,
-          productName: product.name,
-          productSku: product.sku,
+          type: 'in',
+          quantity: received.quantity,
+          previousQuantity,
+          newQuantity: product.quantity,
+          reason: 'purchase',
+          reference: order.poNumber,
+          referenceType: 'purchase_order',
+          referenceId: order._id,
+          referenceModel: 'PurchaseOrder',
+          batch: batchId,
           batchNumber: received.batchNumber,
-          lotNumber: received.lotNumber,
-          manufacturingDate: received.manufacturingDate,
-          expiryDate: received.expiryDate,
-          initialQuantity: received.quantity,
-          currentQuantity: received.quantity,
-          costPerUnit: poItem.rate,
-          warehouse: warehouseId || purchaseOrder.deliveryWarehouse,
-          supplierName: purchaseOrder.customerName,
-          purchaseOrder: purchaseOrder._id,
-          poNumber: purchaseOrder.poNumber,
-          createdBy: req.user.id,
-          tenant: req.user.tenant,
+          warehouse: warehouse?.name || product.location?.warehouse || 'Main',
+          warehouseRef: warehouse?._id,
+          notes: notes || `Received from PO ${order.poNumber}`,
+          performedBy: req.user.id,
+          tenant,
         });
-        batchId = batch._id;
       }
 
-      // Update product quantity
-      const previousQuantity = product.quantity;
-      product.quantity += received.quantity;
-
-      // Update product batch info if single batch tracking
-      if (received.batchNumber && !product.hasBatchTracking) {
-        product.batchNumber = received.batchNumber;
-        product.expiryDate = received.expiryDate;
-        product.manufacturingDate = received.manufacturingDate;
+      const complete = order.items.every((item) => (item.receivedQuantity || 0) >= item.quantity);
+      order.status = complete ? 'received' : 'partial';
+      order.receiptStatus = complete ? 'complete' : 'partial';
+      if (complete) {
+        order.stockAdded = true;
+        order.stockAddedAt = new Date();
       }
-
-      await product.save();
-
-      // Create stock movement
-      await StockMovement.create({
-        product: received.product,
-        type: 'in',
-        quantity: received.quantity,
-        previousQuantity,
-        newQuantity: product.quantity,
-        reason: 'purchase',
-        reference: purchaseOrder.poNumber,
-        referenceType: 'purchase_order',
-        referenceId: purchaseOrder._id,
-        referenceModel: 'PurchaseOrder',
-        batch: batchId,
-        batchNumber: received.batchNumber,
-        warehouse: product.location?.warehouse || 'Main',
-        warehouseRef: warehouseId || purchaseOrder.deliveryWarehouse,
-        notes: notes || `Received from PO ${purchaseOrder.poNumber}`,
-        performedBy: req.user.id,
-        tenant: req.user.tenant,
-      });
-    }
-
-    // Update PO status
-    const totalOrdered = purchaseOrder.items.reduce((sum, item) => sum + item.quantity, 0);
-    const totalReceived = purchaseOrder.items.reduce(
-      (sum, item) => sum + (item.receivedQuantity || 0),
-      0
-    );
-
-    if (totalReceived >= totalOrdered) {
-      purchaseOrder.status = 'received';
-      purchaseOrder.receiptStatus = 'complete';
-      purchaseOrder.stockAdded = true;
-      purchaseOrder.stockAddedAt = new Date();
-    } else if (totalReceived > 0) {
-      purchaseOrder.status = 'partial';
-      purchaseOrder.receiptStatus = 'partial';
-    }
-
-    purchaseOrder.receivedBy = req.user.id;
-    purchaseOrder.receivedAt = new Date();
-
-    await purchaseOrder.save();
+      order.receivedBy = req.user.id;
+      order.receivedAt = new Date();
+      return order.save();
+    });
 
     res.status(200).json({
       success: true,
       data: purchaseOrder,
-      message: `Received ${totalReceived} of ${totalOrdered} items`,
+      message: `Received ${purchaseOrder.totalReceivedItems} of ${purchaseOrder.totalItems} items`,
     });
   } catch (error) {
     next(error);

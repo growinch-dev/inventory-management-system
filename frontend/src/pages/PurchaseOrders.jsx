@@ -29,7 +29,7 @@ import {
 } from '../components/ui';
 import { useLanguage } from '../context/LanguageContext';
 
-import { curAmt, loc } from '../utils/country';
+import { loc, price } from '../utils/country';
 const PO_STATUSES = [
   { value: 'draft', label: 'Draft', color: 'gray', icon: Clock },
   { value: 'confirmed', label: 'Confirmed', color: 'info', icon: CheckCircle },
@@ -41,7 +41,7 @@ const PO_STATUSES = [
 const PurchaseOrders = () => {
   const { t } = useLanguage();
   const [purchaseOrders, setPurchaseOrders] = useState([]);
-  const [customers, setCustomers] = useState([]);
+  const [vendors, setVendors] = useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
@@ -51,9 +51,10 @@ const PurchaseOrders = () => {
 
   useEffect(() => {
     fetchPurchaseOrders();
-    fetchCustomers();
     fetchStats();
   }, [pagination.page, status, customer]);
+
+  useEffect(() => { fetchVendors(); }, []);
 
   const fetchPurchaseOrders = async () => {
     try {
@@ -79,12 +80,12 @@ const PurchaseOrders = () => {
     }
   };
 
-  const fetchCustomers = async () => {
+  const fetchVendors = async () => {
     try {
-      const response = await customersAPI.getAll({ limit: 100 });
-      setCustomers(response.data.data);
+      const response = await customersAPI.getAll({ limit: 1000, isVendor: 'true' });
+      setVendors(response.data.data);
     } catch (error) {
-      console.error('Failed to load customers');
+      console.error('Failed to load vendors');
     }
   };
 
@@ -225,7 +226,7 @@ const PurchaseOrders = () => {
       />
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
         {PO_STATUSES.map((statusItem) => (
           <StatCard
             key={statusItem.value}
@@ -260,7 +261,7 @@ const PurchaseOrders = () => {
             className="input sm:w-48 cursor-pointer"
           >
             <option value="">All Vendors</option>
-            {customers.map((s) => (
+            {vendors.map((s) => (
               <option key={s._id} value={s._id}>{s.name}</option>
             ))}
           </select>
@@ -297,7 +298,7 @@ const PurchaseOrders = () => {
           />
         ) : (
           <>
-            <Table>
+            <Table minWidth="min-w-[600px]">
               <Table.Head>
                 <Table.Row>
                   <Table.Header>{t('purchaseOrders.poNumber')}</Table.Header>
@@ -329,7 +330,7 @@ const PurchaseOrders = () => {
                       <Table.Cell>
                         <p className="font-medium text-secondary">{po.customerName}</p>
                         {po.customerEmail && (
-                          <p className="text-xs text-secondary-500 truncate max-w-[180px]">{po.customerEmail}</p>
+                          <p className="text-xs text-secondary-500 truncate max-w-[130px] xl:max-w-[180px]">{po.customerEmail}</p>
                         )}
                       </Table.Cell>
                       <Table.Cell>
@@ -348,7 +349,7 @@ const PurchaseOrders = () => {
                       </Table.Cell>
                       <Table.Cell align="center">
                         <div className="flex items-center justify-center gap-1.5">
-                          <Package size={14} className="text-secondary-400" />
+                          <Package size={14} className="max-xl:hidden text-secondary-400" />
                           <span className="font-medium text-secondary">
                             {po.items?.length || 0}
                           </span>
@@ -361,7 +362,7 @@ const PurchaseOrders = () => {
                       </Table.Cell>
                       <Table.Cell align="right">
                         <p className="font-semibold text-secondary tabular-nums">
-                          {curAmt()}{po.grandTotal?.toLocaleString(loc())}
+                          {price(po.grandTotal)}
                         </p>
                       </Table.Cell>
                       <Table.Cell align="center">

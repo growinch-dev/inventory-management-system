@@ -68,6 +68,7 @@ const near = (a, b) => Math.abs(Number(a) - Number(b)) < 0.01;
   const btns = (await p.locator('main button').allInnerTexts()).map((s) => s.trim()).filter(Boolean);
   ok(btns.some((b) => /Paid/i.test(b)), `invoice page offers "Mark as Paid" (buttons: ${btns.join(' | ')})`);
   await p.locator('main button', { hasText: /Mark as Paid/i }).first().click().catch(() => {});
+  await p.selectOption('#payment-method', 'upi'); await p.click('[role="dialog"] button:has-text("Mark as Paid")');
   await p.waitForTimeout(1200);
   const paid = (await call('GET', `/invoices/${inv._id}`, t)).j.data;
   ok(paid.status === 'paid', `marked paid (status: ${paid.status})`);

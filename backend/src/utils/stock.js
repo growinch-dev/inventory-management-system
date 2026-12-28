@@ -67,7 +67,7 @@ function takeFrom(product, warehouse, quantity) {
 function putInto(product, warehouse, quantity) {
   const { home, others } = splitStock(product);
   if (!isHome(product, warehouse)) {
-    if (home <= 0 || isHomeless(product)) {
+    if (home <= 0) {
       setHome(product, warehouse);
     } else {
       const part = others.find((o) => o.warehouse === idOf(warehouse));
@@ -79,6 +79,11 @@ function putInto(product, warehouse, quantity) {
   product.quantity += quantity;
 }
 
+/** After a sale: parts in other warehouses that are gone. Otherwise later stock would be counted there. */
+function settleStock(product) {
+  if (product.warehouseStock?.length) product.warehouseStock = splitStock(product).others;
+}
+
 /** Query part: products that are, or have a part, in this warehouse (check stockIn afterwards). */
 const inWarehouse = (warehouse) => ({
   $or: [
@@ -88,4 +93,4 @@ const inWarehouse = (warehouse) => ({
   ],
 });
 
-module.exports = { splitStock, stockIn, availableIn, takeFrom, putInto, inWarehouse, isHomeless, idOf };
+module.exports = { splitStock, stockIn, availableIn, takeFrom, putInto, settleStock, inWarehouse, isHomeless, idOf };

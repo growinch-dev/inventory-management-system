@@ -1,4 +1,5 @@
 const mongoose = require('../db');
+const nextNumber = require('../utils/nextNumber');
 
 const invoiceItemSchema = new mongoose.Schema({
   product: {
@@ -79,14 +80,14 @@ const invoiceSchema = new mongoose.Schema({
     city: String,
     state: String,
     pincode: String,
-    country: { type: String, default: 'India' },
+    country: String,
   },
   shippingAddress: {
     street: String,
     city: String,
     state: String,
     pincode: String,
-    country: { type: String, default: 'India' },
+    country: String,
   },
   items: [invoiceItemSchema],
   subtotal: {
@@ -165,10 +166,15 @@ const invoiceSchema = new mongoose.Schema({
   // Payment info
   paymentMethod: {
     type: String,
-    enum: ['cash', 'bank_transfer', 'cheque', 'upi', 'credit'],
+    enum: ['cash', 'bank_transfer', 'cheque', 'upi', 'credit', 'credit_card', 'debit_card', 'dd', 'neft', 'rtgs', 'imps', 'other'],
   },
   paymentDate: Date,
   paymentReference: String,
+  cancelledAt: Date,
+  cancelledBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+  },
   termsAndConditions: {
     type: String,
     default: '1. Goods once sold will not be taken back.\n2. Subject to local jurisdiction.\n3. E. & O.E.',
@@ -204,7 +210,7 @@ invoiceSchema.pre('validate', async function() {
     const Tenant = mongoose.model('Tenant');
     const t = await Tenant.findById(this.tenant).select('settings.invoicePrefix').lean();
     const prefix = (t?.settings?.invoicePrefix || 'INV').trim().toUpperCase();
-    this.invoiceNumber = `${prefix}/${year}-${month}/${String(count + 1).padStart(4, '0')}`;
+    this.invoiceNumber = await nextNumber(this, 'invoiceNumber', `${prefix}/${year}-${month}/`, count);
   }
 });
 

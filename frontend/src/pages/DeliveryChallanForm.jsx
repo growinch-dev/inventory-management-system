@@ -16,7 +16,9 @@ import { deliveryChallansAPI, productsAPI, customersAPI } from '../services/api'
 import { ScrollX, Button, Input, Card, Select, LoadingSpinner, Textarea } from '../components/ui';
 import toast from 'react-hot-toast';
 
-import { curAmt, money, taxIdLabel } from '../utils/country';
+import { isIndia, money, postalLabel, price, taxIdLabel } from '../utils/country';
+import { isWholeQuantity, WHOLE_QUANTITY } from '../utils/amounts';
+import { today } from '../utils/dates';
 const challanTypes = [
   { value: 'demo', label: 'Demo' },
   { value: 'approval', label: 'Approval Basis' },
@@ -50,7 +52,7 @@ const DeliveryChallanForm = () => {
 
   const [formData, setFormData] = useState({
     challanType: 'returnable',
-    challanDate: new Date().toISOString().split('T')[0],
+    challanDate: today(),
     consignee: {
       name: '',
       address: '',
@@ -99,6 +101,11 @@ const DeliveryChallanForm = () => {
       setLoading(true);
       const { data } = await deliveryChallansAPI.getOne(id);
       const challan = data.data;
+      if (challan.status !== 'draft') {
+        toast.error('Only draft challans can be edited');
+        navigate(`delivery-challans/${id}`, { replace: true });
+        return;
+      }
 
       setFormData({
         challanType: challan.challanType,
@@ -107,8 +114,8 @@ const DeliveryChallanForm = () => {
         deliveryAddress: challan.deliveryAddress || {},
         items: challan.items.map(item => ({
           product: item.product?._id || item.product,
-          productName: item.productName,
-          sku: item.sku,
+          productName: item.productName || item.product?.name,
+          sku: item.sku || item.product?.sku,
           quantity: item.quantity,
           unit: item.unit,
           rate: item.rate,
@@ -237,6 +244,16 @@ const DeliveryChallanForm = () => {
       return;
     }
 
+    if (!formData.items.every((item) => isWholeQuantity(item.quantity))) {
+      toast.error(WHOLE_QUANTITY);
+      return;
+    }
+
+    if (isReturnable && formData.expectedReturnDate && formData.expectedReturnDate < formData.challanDate) {
+      toast.error('Expected return date cannot be before the challan date');
+      return;
+    }
+
     try {
       setSaving(true);
 
@@ -244,7 +261,7 @@ const DeliveryChallanForm = () => {
         ...formData,
         items: formData.items.map(item => ({
           product: item.product,
-          quantity: parseInt(item.quantity),
+          quantity: Number(item.quantity),
           unit: item.unit,
           rate: parseFloat(item.rate) || 0,
           serialNumbers: item.serialNumbers,
@@ -342,6 +359,7 @@ const DeliveryChallanForm = () => {
                 <Input
                   type="date"
                   value={formData.expectedReturnDate}
+                  min={formData.challanDate}
                   onChange={(e) => handleChange('expectedReturnDate', e.target.value)}
                 />
               </div>
@@ -441,7 +459,7 @@ const DeliveryChallanForm = () => {
             </div>
             <div>
               <label className="block text-sm font-medium text-secondary-700 mb-1">
-                Pincode
+                {postalLabel()}
               </label>
               <Input
                 value={formData.consignee.pincode}
@@ -576,7 +594,7 @@ const DeliveryChallanForm = () => {
                         />
                       </td>
                       <td className="px-4 py-2 text-right font-medium text-secondary">
-                        {curAmt()}{(item.quantity * item.rate).toLocaleString()}
+                        {price(item.quantity * item.rate)}
                       </td>
                       <td className="px-4 py-2 text-center">
                         <Button
@@ -598,7 +616,7 @@ const DeliveryChallanForm = () => {
                       Total Value:
                     </td>
                     <td className="px-4 py-3 text-right font-bold text-primary text-lg">
-                      {curAmt()}{calculateTotal().toLocaleString()}
+                      {price(calculateTotal())}
                     </td>
                     <td></td>
                   </tr>
@@ -690,6 +708,7 @@ const DeliveryChallanForm = () => {
                 placeholder="Lorry Receipt Number"
               />
             </div>
+            {isIndia() && (
             <div>
               <label className="block text-sm font-medium text-secondary-700 mb-1">
                 E-Way Bill Number
@@ -701,6 +720,7 @@ const DeliveryChallanForm = () => {
                 }
               />
             </div>
+            )}
           </div>
         </Card>
 

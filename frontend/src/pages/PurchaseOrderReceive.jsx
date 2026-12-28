@@ -132,7 +132,7 @@ const PurchaseOrderReceive = () => {
 
   if (!purchaseOrder) return null;
 
-  const totalReceiving = receivedItems.reduce((sum, item) => sum + (item.quantity || 0), 0);
+  const totalReceiving = receivedItems.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -272,7 +272,8 @@ const PurchaseOrderReceive = () => {
                           <input
                             type="number"
                             value={item.quantity}
-                            onChange={(e) => updateReceivedItem(index, 'quantity', parseInt(e.target.value) || 0)}
+                            onChange={(e) => updateReceivedItem(index, 'quantity', e.target.value === '' ? '' : Number(e.target.value))}
+                            aria-label={`Quantity received of ${item.productName}`}
                             className="input text-center"
                             min="0"
                             max={item.pendingQuantity}

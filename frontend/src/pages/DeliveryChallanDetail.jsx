@@ -22,7 +22,7 @@ import { deliveryChallansAPI } from '../services/api';
 import { ScrollX, Button, Card, Badge, LoadingSpinner, Input, Select, Textarea } from '../components/ui';
 import toast from 'react-hot-toast';
 
-import { currencyCode, loc, taxIdLabel } from '../utils/country';
+import { isIndia, loc, price, taxIdLabel } from '../utils/country';
 const challanTypeLabels = {
   demo: 'Demo',
   approval: 'Approval Basis',
@@ -89,7 +89,7 @@ const DeliveryChallanDetail = () => {
             .reduce((sum, r) => sum + r.quantityReturned, 0);
           return {
             product: item.product?._id || item.product,
-            productName: item.productName,
+            productName: item.productName || item.product?.name,
             issued: item.quantity,
             alreadyReturned: returned,
             quantityReturned: 0,
@@ -139,7 +139,7 @@ const DeliveryChallanDetail = () => {
       .filter((item) => item.quantityReturned > 0)
       .map((item) => ({
         product: item.product,
-        quantityReturned: parseInt(item.quantityReturned),
+        quantityReturned: Number(item.quantityReturned),
         condition: item.condition,
         notes: item.notes,
       }));
@@ -193,13 +193,7 @@ const DeliveryChallanDetail = () => {
     });
   };
 
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat(loc(), {
-      style: 'currency',
-      currency: currencyCode(),
-      maximumFractionDigits: 0,
-    }).format(amount || 0);
-  };
+  const formatCurrency = price;
 
   const isReturnable = ['demo', 'approval', 'job_work', 'returnable'].includes(
     challan?.challanType
@@ -376,8 +370,8 @@ const DeliveryChallanDetail = () => {
                   {challan.items.map((item, index) => (
                     <tr key={index}>
                       <td className="px-4 py-3">
-                        <p className="font-medium text-secondary">{item.productName}</p>
-                        <p className="text-sm text-secondary-500">SKU: {item.sku}</p>
+                        <p className="font-medium text-secondary">{item.productName || item.product?.name}</p>
+                        <p className="text-sm text-secondary-500">SKU: {item.sku || item.product?.sku}</p>
                       </td>
                       <td className="px-4 py-3 text-center text-secondary">
                         {item.quantity}
@@ -654,6 +648,7 @@ const DeliveryChallanDetail = () => {
                   }
                 />
               </div>
+              {isIndia() && (
               <div>
                 <label className="block text-sm font-medium text-secondary-700 mb-1">
                   E-Way Bill Number
@@ -668,6 +663,7 @@ const DeliveryChallanDetail = () => {
                   }
                 />
               </div>
+              )}
             </div>
             <div className="flex justify-end gap-3 mt-6">
               <Button variant="outline" onClick={() => setShowDispatchModal(false)}>

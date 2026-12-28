@@ -16,7 +16,7 @@ import { demoIssuesAPI, customersAPI, productsAPI } from '../services/api';
 import toast from 'react-hot-toast';
 import { PageHeader, Card, Button, FormSection } from '../components/ui';
 
-import { cur } from '../utils/country';
+import { cur, postalLabel } from '../utils/country';
 const DemoIssueForm = () => {
   const { navigate } = useOrgSlug();
   const { id } = useParams();
@@ -348,7 +348,7 @@ const DemoIssueForm = () => {
               </div>
 
               <div>
-                <label className="label">Pincode</label>
+                <label className="label">{postalLabel()}</label>
                 <input
                   type="text"
                   name="hospital.pincode"

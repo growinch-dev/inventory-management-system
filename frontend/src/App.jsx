@@ -44,6 +44,7 @@ const SubOrganizations = lazy(() => import('./pages/SubOrganizations'));
 const Investments = lazy(() => import('./pages/Investments'));
 const Salaries = lazy(() => import('./pages/Salaries'));
 const PurchaseOrders = lazy(() => import('./pages/PurchaseOrders'));
+const PurchaseOrderDetail = lazy(() => import('./pages/PurchaseOrderDetail'));
 const PurchaseOrderForm = lazy(() => import('./pages/PurchaseOrderForm'));
 const PurchaseOrderReceive = lazy(() => import('./pages/PurchaseOrderReceive'));
 const Notifications = lazy(() => import('./pages/Notifications'));
@@ -247,7 +248,7 @@ function App() {
           {/* Purchase Orders */}
           <Route path="purchase-orders" element={<PurchaseOrders />} />
           <Route path="purchase-orders/new" element={<PurchaseOrderForm />} />
-          <Route path="purchase-orders/:id" element={<PurchaseOrderForm />} />
+          <Route path="purchase-orders/:id" element={<PurchaseOrderDetail />} />
           <Route path="purchase-orders/:id/edit" element={<PurchaseOrderForm />} />
           <Route path="purchase-orders/:id/receive" element={<PurchaseOrderReceive />} />
 

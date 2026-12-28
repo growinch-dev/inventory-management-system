@@ -1,4 +1,5 @@
 const mongoose = require('../db');
+const { settleStock } = require('../utils/stock');
 
 // Highest price / quantity accepted (the product form uses the same limit: frontend/src/constants)
 const MAX_AMOUNT = 1000000000;
@@ -187,6 +188,8 @@ productSchema.virtual('isLowStock').get(function() {
 // Make a SKU when none is given (before validation, so "SKU is required" never fires for a blank one).
 // Prefix from the product name (any language falls back to "PRD"), number unique within the organization.
 productSchema.pre('validate', async function() {
+  if (this.isModified('quantity')) settleStock(this);
+
   if (typeof this.sku === 'string') this.sku = this.sku.trim();
   if (this.sku) return;
   const prefix = (String(this.name || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3) || 'PRD').padEnd(3, 'X');

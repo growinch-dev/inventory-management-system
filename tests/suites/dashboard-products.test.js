@@ -154,6 +154,7 @@ const PW = 'Test@12345';
   const zero = (await find('Zero rated')).j.data[0];
   ok(zero.taxRate === 0 && zero.reorderLevel === 0, `0% tax and reorder level 0 are saved as 0 (${zero.taxRate}%, ${zero.reorderLevel})`);
   const dc = await call('POST', '/delivery-challans', t, { challanDate: new Date(), challanType: 'sample', consignee: { name: 'Shop', city: 'Dubai' }, items: [{ product: zero._id, quantity: 1, rate: 100 }] });
+  await call('PATCH', `/delivery-challans/${dc.j.data?._id}/dispatch`, t, {});
   const conv = await call('PATCH', `/delivery-challans/${dc.j.data?._id}/convert-to-invoice`, t, {});
   const zi = (await call('GET', '/invoices?limit=1', t)).j.data[0];
   ok(conv.s < 300 && zi?.grandTotal === 100, `a challan with a 0% product is invoiced without tax (HTTP ${dc.s}/${conv.s}, total ${zi?.grandTotal} ${conv.j.message || dc.j.message || ''})`);

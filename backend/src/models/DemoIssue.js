@@ -1,4 +1,5 @@
 const mongoose = require('../db');
+const nextNumber = require('../utils/nextNumber');
 
 const demoIssueSchema = new mongoose.Schema({
   // Multi-tenancy
@@ -235,7 +236,7 @@ demoIssueSchema.pre('validate', async function () {
         $lt: new Date(year, date.getMonth() + 1, 1)
       }
     });
-    this.issueNumber = `DEMO/${year}-${month}/${String(count + 1).padStart(4, '0')}`;
+    this.issueNumber = await nextNumber(this, 'issueNumber', `DEMO/${year}-${month}/`, count);
   }
 
   // Update item statuses

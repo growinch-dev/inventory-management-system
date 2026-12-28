@@ -21,8 +21,9 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { logoForPdf } from '../utils/logo';
 
-import { curAmt, curPdf, itemCodeLabel, loc, splitTax, taxIdLabel, taxName } from '../utils/country';
-import { ScrollX } from '../components/ui';
+import { country, curPdf, itemCodeLabel, loc, price, splitTax, taxIdLabel, taxName } from '../utils/country';
+import { paymentMethods } from '../constants';
+import { ConfirmDialog, ScrollX } from '../components/ui';
 const STATUS_CONFIG = {
   draft: { icon: Clock, color: 'text-gray-500', bg: 'bg-gray-100', label: 'Draft' },
   sent: { icon: Clock, color: 'text-blue-500', bg: 'bg-blue-100', label: 'Sent' },
@@ -32,6 +33,25 @@ const STATUS_CONFIG = {
   paid: { icon: CheckCircle, color: 'text-green-500', bg: 'bg-green-100', label: 'Paid' },
   overdue: { icon: AlertCircle, color: 'text-red-500', bg: 'bg-red-100', label: 'Overdue' },
   cancelled: { icon: XCircle, color: 'text-gray-500', bg: 'bg-gray-100', label: 'Cancelled' },
+};
+
+// amounts in the PDF, where only basic characters can be printed
+const pdfPrice = (amount) => {
+  const decimals = country().decimals ?? 2;
+  return `${curPdf()}${Number(amount || 0).toLocaleString(loc(), { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+};
+
+/** The lines above the grand total, the same on screen and in the PDF: [label, amount] */
+const totalLines = (invoice) => {
+  const { cgst, sgst, igst } = invoice.taxBreakdown || {};
+  return [
+    ['Subtotal', invoice.subtotal],
+    ...(invoice.discountAmount > 0 ? [['Discount', -invoice.discountAmount]] : []),
+    ...(!splitTax() || igst?.amount > 0
+      ? [[splitTax() ? 'IGST' : taxName(), igst?.amount || invoice.totalTax]]
+      : [['CGST', cgst?.amount], ['SGST', sgst?.amount]]),
+    ...(invoice.shippingCharges > 0 ? [['Shipping', invoice.shippingCharges]] : []),
+  ];
 };
 
 const InvoiceDetail = () => {
@@ -56,6 +76,9 @@ const InvoiceDetail = () => {
   const [invoice, setInvoice] = useState(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
+  const [amountPaid, setAmountPaid] = useState(0);
+  const [asking, setAsking] = useState(null); // the open question: 'dispatch' | 'pay' | 'cancel'
+  const [payment, setPayment] = useState({ method: 'cash', reference: '' });
 
   useEffect(() => {
     fetchInvoice();
@@ -66,6 +89,7 @@ const InvoiceDetail = () => {
       setLoading(true);
       const response = await invoicesAPI.getOne(id);
       setInvoice(response.data.data);
+      setAmountPaid(response.data.amountPaid || 0);
     } catch (error) {
       toast.error('Failed to load invoice');
       navigate('invoices');
@@ -84,21 +108,39 @@ const InvoiceDetail = () => {
       toast.error(error.response?.data?.message || 'Could not update the invoice');
     } finally {
       setUpdating(false);
+      setAsking(null);
     }
   };
 
-  const handleStatusUpdate = async (status) => {
-    try {
-      setUpdating(true);
-      await invoicesAPI.updateStatus(id, { status });
-      toast.success(`Invoice marked as ${status}`);
-      fetchInvoice();
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to update status');
-    } finally {
-      setUpdating(false);
-    }
+  const questions = {
+    dispatch: {
+      title: 'Dispatch this invoice?',
+      text: 'The goods are taken out of stock.',
+      confirmText: 'Dispatch',
+      run: () => runAction(() => invoicesAPI.dispatch(id, {}), 'Invoice dispatched - stock taken out'),
+    },
+    pay: {
+      title: 'Mark as Paid',
+      text: invoice && ['confirmed', 'overdue'].includes(invoice.status) && !invoice.stockDeducted
+        ? 'The payment is recorded and the goods are taken out of stock.'
+        : 'The payment is recorded.',
+      confirmText: 'Mark as Paid',
+      run: () => runAction(
+        () => invoicesAPI.updateStatus(id, { status: 'paid', paymentMethod: payment.method, paymentReference: payment.reference.trim() }),
+        'Invoice marked as paid'
+      ),
+    },
+    cancel: {
+      title: 'Cancel this invoice?',
+      text: invoice && ['dispatched', 'delivered'].includes(invoice.status)
+        ? 'The goods go back into stock. A cancelled invoice cannot be opened again.'
+        : 'A cancelled invoice cannot be opened again.',
+      confirmText: 'Cancel Invoice',
+      confirmVariant: 'danger',
+      run: () => runAction(() => invoicesAPI.cancel(id), 'Invoice cancelled'),
+    },
   };
+  const question = questions[asking];
 
   const generatePDF = async () => {
     const doc = new jsPDF();
@@ -157,9 +199,9 @@ const InvoiceDetail = () => {
       item.productName || item.name || '',
       item.hsnCode || item.hsn || '-',
       item.quantity,
-      `${curAmt()}${(item.rate || item.unitPrice || 0).toLocaleString(loc())}`,
+      pdfPrice(item.rate || item.unitPrice),
       `${item.taxRate || 0}%`,
-      `${curAmt()}${(item.totalAmount || item.total || 0).toLocaleString(loc())}`,
+      pdfPrice(item.totalAmount || item.total),
     ]);
 
     autoTable(doc, {
@@ -191,25 +233,14 @@ const InvoiceDetail = () => {
 
     // Totals
     const totalsX = 130;
-    const igstAmount = invoice.taxBreakdown?.igst?.amount || 0;
-    const cgstAmount = invoice.taxBreakdown?.cgst?.amount || 0;
-    const sgstAmount = invoice.taxBreakdown?.sgst?.amount || 0;
-
+    const lines = totalLines(invoice);
     doc.setFontSize(10);
-    doc.text('Subtotal:', totalsX, finalY);
-    doc.text(`${curPdf()}${(invoice.subtotal || 0).toLocaleString(loc())}`, 180, finalY, { align: 'right' });
+    lines.forEach(([label, amount], i) => {
+      doc.text(`${label}:`, totalsX, finalY + i * 6);
+      doc.text(`${amount < 0 ? '-' : ''}${pdfPrice(Math.abs(amount || 0))}`, 190, finalY + i * 6, { align: 'right' });
+    });
 
-    if (!splitTax() || igstAmount > 0) {
-      doc.text(`${splitTax() ? 'IGST' : taxName()}:`, totalsX, finalY + 6);
-      doc.text(`${curPdf()}${igstAmount.toLocaleString(loc())}`, 180, finalY + 6, { align: 'right' });
-    } else {
-      doc.text('CGST:', totalsX, finalY + 6);
-      doc.text(`${curPdf()}${cgstAmount.toLocaleString(loc())}`, 180, finalY + 6, { align: 'right' });
-      doc.text('SGST:', totalsX, finalY + 12);
-      doc.text(`${curPdf()}${sgstAmount.toLocaleString(loc())}`, 180, finalY + 12, { align: 'right' });
-    }
-
-    const grandTotalY = igstAmount > 0 ? finalY + 14 : finalY + 20;
+    const grandTotalY = finalY + lines.length * 6 + 2;
     doc.setDrawColor(200);
     doc.line(totalsX, grandTotalY, 190, grandTotalY);
 
@@ -217,7 +248,7 @@ const InvoiceDetail = () => {
     doc.setFont(undefined, 'bold');
     doc.text('Grand Total:', totalsX, grandTotalY + 7);
     doc.setTextColor(5, 150, 105);
-    doc.text(`${curPdf()}${invoice.grandTotal.toLocaleString(loc())}`, 180, grandTotalY + 7, { align: 'right' });
+    doc.text(`${pdfPrice(invoice.grandTotal)}`, 190, grandTotalY + 7, { align: 'right' });
 
     // Amount in words
     if (invoice.amountInWords) {
@@ -332,7 +363,7 @@ const InvoiceDetail = () => {
             </button>
           )}
           {invoice.status === 'confirmed' && (
-            <button onClick={() => runAction(() => invoicesAPI.dispatch(id, {}), 'Invoice dispatched - stock taken out')} disabled={updating} className="btn-secondary">
+            <button onClick={() => setAsking('dispatch')} disabled={updating} className="btn-secondary">
               <Truck size={18} className="mr-2" />
               Dispatch
             </button>
@@ -344,9 +375,15 @@ const InvoiceDetail = () => {
             </button>
           )}
           {['confirmed', 'dispatched', 'delivered', 'overdue'].includes(invoice.status) && (
-            <button onClick={() => handleStatusUpdate('paid')} disabled={updating} className="btn-primary">
+            <button onClick={() => setAsking('pay')} disabled={updating} className="btn-primary">
               {updating ? <Loader2 className="animate-spin mr-2" size={18} /> : <CheckCircle size={18} className="mr-2" />}
               Mark as Paid
+            </button>
+          )}
+          {!['paid', 'cancelled'].includes(invoice.status) && (
+            <button onClick={() => setAsking('cancel')} disabled={updating} className="btn-secondary text-danger">
+              <XCircle size={18} className="mr-2" />
+              Cancel Invoice
             </button>
           )}
         </div>
@@ -422,9 +459,9 @@ const InvoiceDetail = () => {
                   <td className="px-4 py-3 font-medium text-secondary">{item.productName || item.name || ''}</td>
                   <td className="px-4 py-3 text-gray-600">{item.hsnCode || item.hsn || '-'}</td>
                   <td className="px-4 py-3 text-center text-gray-600">{item.quantity}</td>
-                  <td className="px-4 py-3 text-right text-gray-600">{curAmt()}{(item.rate || item.unitPrice || 0).toLocaleString(loc())}</td>
+                  <td className="px-4 py-3 text-right text-gray-600">{price(item.rate || item.unitPrice)}</td>
                   <td className="px-4 py-3 text-center text-gray-600">{item.taxRate || 0}%</td>
-                  <td className="px-4 py-3 text-right font-semibold">{curAmt()}{(item.totalAmount || item.total || 0).toLocaleString(loc())}</td>
+                  <td className="px-4 py-3 text-right font-semibold">{price(item.totalAmount || item.total)}</td>
                 </tr>
               ))}
             </tbody>
@@ -434,30 +471,15 @@ const InvoiceDetail = () => {
         {/* Totals */}
         <div className="flex justify-end mb-8">
           <div className="w-full sm:w-80">
-            <div className="flex justify-between py-2">
-              <span className="text-gray-600">Subtotal</span>
-              <span className="font-medium">{curAmt()}{(invoice.subtotal || 0).toLocaleString(loc())}</span>
-            </div>
-            {!splitTax() || (invoice.taxBreakdown?.igst?.amount || 0) > 0 ? (
-              <div className="flex justify-between py-2">
-                <span className="text-gray-600">{splitTax() ? 'IGST' : taxName()}</span>
-                <span className="font-medium">{curAmt()}{(invoice.taxBreakdown?.igst?.amount || invoice.totalTax || 0).toLocaleString(loc())}</span>
+            {totalLines(invoice).map(([label, amount]) => (
+              <div key={label} className="flex justify-between py-2">
+                <span className="text-gray-600">{label}</span>
+                <span className="font-medium">{amount < 0 ? '-' : ''}{price(Math.abs(amount || 0))}</span>
               </div>
-            ) : (
-              <>
-                <div className="flex justify-between py-2">
-                  <span className="text-gray-600">CGST</span>
-                  <span className="font-medium">{curAmt()}{(invoice.taxBreakdown?.cgst?.amount || 0).toLocaleString(loc())}</span>
-                </div>
-                <div className="flex justify-between py-2">
-                  <span className="text-gray-600">SGST</span>
-                  <span className="font-medium">{curAmt()}{(invoice.taxBreakdown?.sgst?.amount || 0).toLocaleString(loc())}</span>
-                </div>
-              </>
-            )}
+            ))}
             <div className="flex justify-between py-3 border-t-2 border-gray-200 mt-2">
               <span className="text-lg font-bold text-secondary">Grand Total</span>
-              <span className="text-xl font-bold text-primary">{curAmt()}{(invoice.grandTotal || 0).toLocaleString(loc())}</span>
+              <span className="text-xl font-bold text-primary">{price(invoice.grandTotal)}</span>
             </div>
             {invoice.amountInWords && (
               <p className="text-sm text-gray-500 mt-2">
@@ -506,6 +528,32 @@ const InvoiceDetail = () => {
           <p className="text-gray-600">{invoice.notes}</p>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(question)}
+        onClose={() => setAsking(null)}
+        onConfirm={() => question.run()}
+        title={question?.title}
+        confirmText={question?.confirmText}
+        confirmVariant={question?.confirmVariant || 'primary'}
+      >
+        {asking === 'pay' && (
+          <div className="space-y-4 mb-4">
+            <p className="text-2xl font-bold text-primary">{price(invoice.grandTotal - amountPaid)}</p>
+            <div>
+              <label htmlFor="payment-method" className="label">Payment Method</label>
+              <select id="payment-method" className="select w-full" value={payment.method} onChange={(e) => setPayment({ ...payment, method: e.target.value })}>
+                {paymentMethods().filter((m) => m.value !== 'credit').map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="payment-reference" className="label">Reference</label>
+              <input id="payment-reference" className="input w-full" value={payment.reference} onChange={(e) => setPayment({ ...payment, reference: e.target.value })} />
+            </div>
+          </div>
+        )}
+        <p className="text-secondary-600">{question?.text}</p>
+      </ConfirmDialog>
     </div>
   );
 };

@@ -24,7 +24,11 @@ import { Button, Input, Card, Badge, LoadingSpinner, Select } from '../component
 import BarcodeScanner from '../components/BarcodeScanner';
 import toast from 'react-hot-toast';
 
-import { cur, curAmt, money, defaultTaxRate, loc, taxName } from '../utils/country';
+import { cur, money, defaultTaxRate, isIndia, loc, price, taxName } from '../utils/country';
+import { documentTotals, isWholeQuantity, WHOLE_QUANTITY } from '../utils/amounts';
+
+const WALK_IN = { name: 'Walk-in Customer', phone: '' };
+
 const POS = () => {
   const { navigate } = useOrgSlug();
   const searchInputRef = useRef(null);
@@ -56,10 +60,7 @@ const POS = () => {
   const [discountValue, setDiscountValue] = useState(0);
 
   // Walk-in customer
-  const [walkInCustomer, setWalkInCustomer] = useState({
-    name: 'Walk-in Customer',
-    phone: '',
-  });
+  const [walkInCustomer, setWalkInCustomer] = useState(WALK_IN);
 
   useEffect(() => {
     fetchProducts();
@@ -76,6 +77,8 @@ const POS = () => {
     let lastKeyTime = Date.now();
 
     const handleKeyPress = (e) => {
+      // the barcode box handles its own Enter; without this every scan there counts twice
+      if (e.target === barcodeInputRef.current) return;
       const currentTime = Date.now();
 
       // If there's a long gap, reset buffer (scanner inputs are fast)
@@ -139,7 +142,7 @@ const POS = () => {
         }
         return prev.map((item) =>
           item.product._id === product._id
-            ? { ...item, quantity: item.quantity + 1 }
+            ? { ...item, quantity: Number(item.quantity) + 1 }
             : item
         );
       }
@@ -174,7 +177,7 @@ const POS = () => {
       toast.error(`Only ${item.product.quantity} in stock`);
       return;
     }
-    updateCartItem(productId, 'quantity', (item?.quantity || 0) + 1);
+    updateCartItem(productId, 'quantity', (Number(item?.quantity) || 0) + 1);
   };
 
   const decrementQuantity = (productId) => {
@@ -186,25 +189,9 @@ const POS = () => {
     }
   };
 
-  // Calculate totals
-  const subtotal = cart.reduce(
-    (sum, item) => sum + item.quantity * item.rate,
-    0
-  );
-
-  // same rules as the server: discount first, then GST on the discounted value
-  const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+  // same calculation as the server: discount first, then tax on the discounted value
   const dv = Math.max(0, Number(discountValue) || 0);
-  const discountAmount = r2(Math.min(subtotal, discountType === 'percentage' ? (subtotal * Math.min(dv, 100)) / 100 : dv));
-  const taxableAmount = subtotal - discountAmount;
-  const discountFactor = subtotal > 0 ? taxableAmount / subtotal : 0;
-
-  const totalTax = cart.reduce((sum, item) => {
-    const itemTaxable = r2(item.quantity * item.rate * discountFactor);
-    return sum + r2((itemTaxable * (Number(item.taxRate) || 0)) / 100);
-  }, 0);
-
-  const grandTotal = r2(taxableAmount + totalTax);
+  const { subtotal, discountAmount, totalTax, grandTotal } = documentTotals(cart, { discountType, discountValue: dv });
 
   const changeAmount = parseFloat(amountReceived || 0) - grandTotal;
 
@@ -219,6 +206,16 @@ const POS = () => {
       customer.name.toLowerCase().includes(customerSearch.toLowerCase()) ||
       customer.phone?.includes(customerSearch)
   );
+
+  const openPayment = (method) => {
+    if (!cart.every((item) => isWholeQuantity(item.quantity))) {
+      toast.error(WHOLE_QUANTITY);
+      return;
+    }
+    setPaymentMethod(method);
+    setAmountReceived(grandTotal.toString());
+    setShowPaymentModal(true);
+  };
 
   const handleCheckout = async () => {
     if (cart.length === 0) {
@@ -247,7 +244,7 @@ const POS = () => {
         shippingAddress: selectedCustomer?.shippingAddress || {},
         items: cart.map((item) => ({
           product: item.product._id,
-          quantity: item.quantity,
+          quantity: Number(item.quantity),
           rate: item.rate,
           taxRate: item.taxRate,
           description: item.product.description,
@@ -261,13 +258,16 @@ const POS = () => {
 
       const { data: sale } = await invoicesAPI.posSale(saleData);
       const invoice = sale.data;
-      toast.success(`Sale completed: ${invoice.invoiceNumber}${sale.change > 0 ? ` · change ${curAmt()}${sale.change.toFixed(2)}` : ''}`);
+      toast.success(`Sale completed: ${invoice.invoiceNumber}${sale.change > 0 ? ` · change ${price(sale.change)}` : ''}`);
       fetchProducts(); // fresh stock numbers
 
       // Clear cart and reset
       setCart([]);
       setSelectedCustomer(null);
+      setWalkInCustomer(WALK_IN);
+      setDiscountType('percentage');
       setDiscountValue(0);
+      setPaymentMethod('cash');
       setAmountReceived('');
       setPaymentReference('');
       setShowPaymentModal(false);
@@ -435,7 +435,15 @@ const POS = () => {
                         type="number"
                         min="0"
                         value={item.rate}
-                        onChange={(e) => updateCartItem(item.product._id, 'rate', parseFloat(e.target.value) || 0)}
+                        onChange={(e) => {
+                          const rate = parseFloat(e.target.value) || 0;
+                          if (rate < 0) {
+                            toast.error('Price cannot be negative', { id: 'pos-price' });
+                            return;
+                          }
+                          updateCartItem(item.product._id, 'rate', rate);
+                        }}
+                        aria-label={`Price of ${item.product.name}`}
                         className="w-24 rounded-md border border-secondary-200 bg-white px-2 py-1.5 text-right text-sm text-secondary focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
                       />
                     </label>
@@ -455,8 +463,9 @@ const POS = () => {
                         min="1"
                         value={item.quantity}
                         onChange={(e) => {
-                          const qty = parseInt(e.target.value) || 1;
-                          if (qty > item.product.quantity) {
+                          const qty = e.target.value; // checked at payment, so 2.5 is not changed to 2 unnoticed
+                          if (Number(qty) < 0) return;
+                          if (Number(qty) > item.product.quantity) {
                             toast.error(`Only ${item.product.quantity} in stock`);
                             return;
                           }
@@ -478,7 +487,7 @@ const POS = () => {
                     {/* Line total */}
                     <div className="ml-auto text-right">
                       <p className="font-semibold text-secondary">
-                        {curAmt()}{(item.quantity * item.rate).toLocaleString(loc(), { maximumFractionDigits: 2 })}
+                        {price(item.quantity * item.rate)}
                       </p>
                       <p className="text-xs text-secondary-500">+ {taxName()} {item.product.taxRate ?? defaultTaxRate()}%</p>
                     </div>
@@ -499,7 +508,7 @@ const POS = () => {
               </Button>
               <div className="text-right">
                 <p className="text-sm text-secondary-500">
-                  {cart.length} items, {cart.reduce((s, i) => s + i.quantity, 0)} units
+                  {cart.length} items, {cart.reduce((s, i) => s + (Number(i.quantity) || 0), 0)} units
                 </p>
               </div>
             </div>
@@ -575,80 +584,62 @@ const POS = () => {
           </div>
         </div>
 
-        {/* Totals Section */}
-        <div className="p-4 space-y-3">
-          <div className="flex justify-between text-secondary-600">
-            <span>Subtotal</span>
-            <span>{curAmt()}{subtotal.toLocaleString(loc(), { maximumFractionDigits: 2 })}</span>
-          </div>
-          {discountAmount > 0 && (
-            <div className="flex justify-between text-success">
-              <span>Discount</span>
-              <span>-{curAmt()}{discountAmount.toLocaleString(loc(), { maximumFractionDigits: 2 })}</span>
-            </div>
-          )}
-          <div className="flex justify-between text-secondary-600">
-            <span>Tax ({taxName()})</span>
-            <span>{curAmt()}{totalTax.toLocaleString(loc(), { maximumFractionDigits: 2 })}</span>
-          </div>
-        </div>
-
         </div>
 
         {/* Total + payment buttons: always visible at the bottom of the panel */}
         <div className="flex-shrink-0 px-4 pt-3 pb-4 border-t border-secondary-200 bg-white space-y-3">
+          {/* Totals Section */}
+          <div className="space-y-1 text-sm">
+            <div className="flex justify-between text-secondary-600">
+              <span>Subtotal</span>
+              <span>{price(subtotal)}</span>
+            </div>
+            {discountAmount > 0 && (
+              <div className="flex justify-between text-success">
+                <span>Discount</span>
+                <span>-{price(discountAmount)}</span>
+              </div>
+            )}
+            <div className="flex justify-between text-secondary-600">
+              <span>Tax ({taxName()})</span>
+              <span>{price(totalTax)}</span>
+            </div>
+          </div>
           <div className="flex items-baseline justify-between font-bold text-secondary">
             <span className="text-lg">Total</span>
-            <span className="text-2xl text-primary">{curAmt()}{grandTotal.toLocaleString(loc(), { maximumFractionDigits: 2 })}</span>
+            <span className="text-2xl text-primary">{price(grandTotal)}</span>
           </div>
           <Button
             className="w-full h-12 text-base"
-            onClick={() => {
-              if (cart.length === 0) {
-                toast.error('Cart is empty');
-                return;
-              }
-              setAmountReceived(grandTotal.toString());
-              setShowPaymentModal(true);
-            }}
+            onClick={() => openPayment(paymentMethod)}
             disabled={cart.length === 0}
           >
             <CreditCard size={24} className="mr-2" />
-            Pay {curAmt()}{grandTotal.toLocaleString(loc(), { maximumFractionDigits: 2 })}
+            Pay {price(grandTotal)}
           </Button>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className={`grid grid-cols-1 ${isIndia() ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-2`}>
             <Button
               variant="outline"
-              onClick={() => {
-                setPaymentMethod('cash');
-                setAmountReceived(grandTotal.toString());
-                setShowPaymentModal(true);
-              }}
+              onClick={() => openPayment('cash')}
               disabled={cart.length === 0}
             >
               <Banknote size={18} className="mr-1" />
               Cash
             </Button>
+            {isIndia() && (
             <Button
               variant="outline"
-              onClick={() => {
-                setPaymentMethod('upi');
-                setAmountReceived(grandTotal.toString());
-                setShowPaymentModal(true);
-              }}
+              onClick={() => openPayment('upi')}
               disabled={cart.length === 0}
             >
               <Smartphone size={18} className="mr-1" />
               UPI
             </Button>
+            )}
             <Button
               variant="outline"
-              onClick={() => {
-                setPaymentMethod('bank_transfer');
-                setAmountReceived(grandTotal.toString());
-                setShowPaymentModal(true);
-              }}
+              onClick={() => openPayment('bank_transfer')}
               disabled={cart.length === 0}
             >
               <CreditCard size={18} className="mr-1" />
@@ -737,15 +728,15 @@ const POS = () => {
             <div className="text-center mb-6">
               <p className="text-sm text-secondary-500">Total Amount</p>
               <p className="text-4xl font-bold text-primary">
-                {curAmt()}{grandTotal.toLocaleString()}
+                {price(grandTotal)}
               </p>
             </div>
 
             {/* Payment Method Selection */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6">
+            <div className={`grid grid-cols-2 ${isIndia() ? 'sm:grid-cols-4' : 'sm:grid-cols-3'} gap-2 mb-6`}>
               {[
                 { value: 'cash', icon: Banknote, label: 'Cash' },
-                { value: 'upi', icon: Smartphone, label: 'UPI' },
+                ...(isIndia() ? [{ value: 'upi', icon: Smartphone, label: 'UPI' }] : []),
                 { value: 'bank_transfer', icon: CreditCard, label: 'Card' },
                 { value: 'cheque', icon: Receipt, label: 'Cheque' },
               ].map((method) => (
@@ -779,7 +770,7 @@ const POS = () => {
                 {changeAmount > 0 && (
                   <div className="mt-2 p-3 bg-success-light rounded-lg">
                     <p className="text-sm text-success">
-                      Change: <span className="font-bold">{curAmt()}{changeAmount.toFixed(2)}</span>
+                      Change: <span className="font-bold">{price(changeAmount)}</span>
                     </p>
                   </div>
                 )}
@@ -832,29 +823,7 @@ const POS = () => {
         </div>
       )}
 
-      {/* Barcode Scanner Modal */}
-      {showScanner && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true">
-          <Card className="w-full max-w-lg p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-secondary">
-                Scan Barcode
-              </h3>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowScanner(false)}
-              >
-                <X size={20} />
-              </Button>
-            </div>
-            <BarcodeScanner
-              onScan={handleCameraScan}
-              onError={(error) => toast.error(error)}
-            />
-          </Card>
-        </div>
-      )}
+      <BarcodeScanner isOpen={showScanner} onClose={() => setShowScanner(false)} onScan={handleCameraScan} />
     </div>
   );
 };

@@ -19,7 +19,9 @@ import { ScrollX, PageHeader, Card, Button, FormSection } from '../components/ui
 import { useLanguage } from '../context/LanguageContext';
 import BarcodeScanner from '../components/BarcodeScanner';
 
-import { cur, curAmt, money, defaultTaxRate, loc } from '../utils/country';
+import { cur, money, defaultTaxRate, price } from '../utils/country';
+import { discountError, documentTotals, isWholeQuantity, WHOLE_QUANTITY } from '../utils/amounts';
+import { today } from '../utils/dates';
 const PurchaseOrderForm = () => {
   const { t } = useLanguage();
   const { navigate } = useOrgSlug();
@@ -28,7 +30,8 @@ const PurchaseOrderForm = () => {
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [customers, setCustomers] = useState([]);
+  const [vendors, setVendors] = useState([]);
+  const [orderVendor, setOrderVendor] = useState(null);
   const [products, setProducts] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
   const [productSearch, setProductSearch] = useState('');
@@ -38,7 +41,7 @@ const PurchaseOrderForm = () => {
 
   const [formData, setFormData] = useState({
     customer: '',
-    poDate: new Date().toISOString().split('T')[0],
+    poDate: today(),
     expectedDeliveryDate: '',
     deliveryWarehouse: '',
     discountType: 'percentage',
@@ -50,7 +53,7 @@ const PurchaseOrderForm = () => {
   });
 
   useEffect(() => {
-    fetchCustomers();
+    fetchVendors();
     fetchProducts();
     fetchWarehouses();
     if (isEditing) {
@@ -58,12 +61,12 @@ const PurchaseOrderForm = () => {
     }
   }, [id]);
 
-  const fetchCustomers = async () => {
+  const fetchVendors = async () => {
     try {
-      const response = await customersAPI.getAll({ limit: 100, isActive: true });
-      setCustomers(response.data.data);
+      const response = await customersAPI.getAll({ limit: 1000, isVendor: 'true' });
+      setVendors(response.data.data);
     } catch (error) {
-      toast.error('Failed to load customers');
+      toast.error('Failed to load vendors');
     }
   };
 
@@ -80,10 +83,10 @@ const PurchaseOrderForm = () => {
     try {
       const response = await warehousesAPI.getList();
       setWarehouses(response.data.data);
-      // Set default warehouse
+      // A new order starts with the default warehouse; a saved one keeps its own
       const defaultWarehouse = response.data.data.find((w) => w.isDefault);
-      if (defaultWarehouse && !formData.deliveryWarehouse) {
-        setFormData((prev) => ({ ...prev, deliveryWarehouse: defaultWarehouse._id }));
+      if (defaultWarehouse && !isEditing) {
+        setFormData((prev) => ({ ...prev, deliveryWarehouse: prev.deliveryWarehouse || defaultWarehouse._id }));
       }
     } catch (error) {
       console.error('Failed to load warehouses');
@@ -95,6 +98,12 @@ const PurchaseOrderForm = () => {
       setLoading(true);
       const response = await purchaseOrdersAPI.getOne(id);
       const po = response.data.data;
+      if (po.status !== 'draft') {
+        toast.error('Only draft orders can be edited');
+        navigate(`purchase-orders/${id}`, { replace: true });
+        return;
+      }
+      setOrderVendor(po.customer);
       setFormData({
         customer: po.customer?._id || po.customer,
         poDate: po.poDate ? new Date(po.poDate).toISOString().split('T')[0] : '',
@@ -146,7 +155,7 @@ const PurchaseOrderForm = () => {
     const existingIndex = formData.items.findIndex((item) => item.product === product._id);
     if (existingIndex >= 0) {
       const newItems = [...formData.items];
-      newItems[existingIndex].quantity += 1;
+      newItems[existingIndex].quantity = Number(newItems[existingIndex].quantity) + 1;
       setFormData({ ...formData, items: newItems });
     } else {
       setFormData({
@@ -227,34 +236,31 @@ const PurchaseOrderForm = () => {
     });
   };
 
-  const calculateTotals = () => {
-    const subtotal = formData.items.reduce(
-      (sum, item) => sum + item.quantity * item.rate,
-      0
-    );
-    const totalTax = formData.items.reduce(
-      (sum, item) => sum + (item.quantity * item.rate * item.taxRate) / 100,
-      0
-    );
-    const discountAmount =
-      formData.discountType === 'percentage'
-        ? (subtotal * formData.discountValue) / 100
-        : formData.discountValue;
-    const grandTotal = subtotal - discountAmount + totalTax + (formData.shippingCharges || 0);
-
-    return { subtotal, totalTax, discountAmount, grandTotal };
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!formData.customer) {
-      toast.error('Please select a customer');
+      toast.error('Please select a vendor');
       return;
     }
 
     if (formData.items.length === 0) {
       toast.error('Please add at least one item');
+      return;
+    }
+
+    if (!formData.items.every((item) => isWholeQuantity(item.quantity))) {
+      toast.error(WHOLE_QUANTITY);
+      return;
+    }
+
+    if (formData.expectedDeliveryDate && formData.expectedDeliveryDate < formData.poDate) {
+      toast.error('Expected delivery cannot be before the order date');
+      return;
+    }
+
+    if (discountProblem) {
+      toast.error(discountProblem);
       return;
     }
 
@@ -275,7 +281,10 @@ const PurchaseOrderForm = () => {
     }
   };
 
-  const totals = calculateTotals();
+  const totals = documentTotals(formData.items, formData);
+  const discountProblem = discountError(formData, totals.subtotal);
+  // an older order may be from a contact that is not marked as a vendor
+  const vendorOptions = !orderVendor || vendors.some((v) => v._id === orderVendor._id) ? vendors : [orderVendor, ...vendors];
 
   if (loading) {
     return (
@@ -313,7 +322,7 @@ const PurchaseOrderForm = () => {
                     required
                   >
                     <option value="">Select vendor</option>
-                    {customers.map((s) => (
+                    {vendorOptions.map((s) => (
                       <option key={s._id} value={s._id}>
                         {s.name}
                       </option>
@@ -337,6 +346,7 @@ const PurchaseOrderForm = () => {
                   <input
                     type="date"
                     value={formData.expectedDeliveryDate}
+                    min={formData.poDate}
                     onChange={(e) => setFormData({ ...formData, expectedDeliveryDate: e.target.value })}
                     className="input w-full"
                   />
@@ -441,7 +451,8 @@ const PurchaseOrderForm = () => {
                             <input
                               type="number"
                               value={item.quantity}
-                              onChange={(e) => updateItem(index, 'quantity', parseInt(e.target.value) || 0)}
+                              onChange={(e) => updateItem(index, 'quantity', e.target.value)}
+                              aria-label={`Quantity of ${item.productName}`}
                               className="w-full px-2 py-1.5 text-sm border border-secondary-200 rounded focus:ring-1 focus:ring-primary focus:border-primary outline-none"
                               min="1"
                             />
@@ -464,6 +475,7 @@ const PurchaseOrderForm = () => {
                               className="w-full px-2 py-1.5 text-sm border border-secondary-200 rounded focus:ring-1 focus:ring-primary focus:border-primary outline-none"
                               min="0"
                               max="100"
+                              step="0.01"
                             />
                           </td>
                           <td className="px-4 py-3">
@@ -485,7 +497,7 @@ const PurchaseOrderForm = () => {
                           </td>
                           <td className="px-4 py-3 text-right">
                             <span className="font-semibold text-secondary text-sm tabular-nums">
-                              {curAmt()}{(item.quantity * item.rate * (1 + item.taxRate / 100)).toLocaleString(loc(), { minimumFractionDigits: 2 })}
+                              {price(item.quantity * item.rate)}
                             </span>
                           </td>
                           <td className="px-4 py-3 text-center">
@@ -525,7 +537,11 @@ const PurchaseOrderForm = () => {
                           onChange={(e) => setFormData({ ...formData, discountValue: parseFloat(e.target.value) || 0 })}
                           className="w-20 px-2 py-1.5 text-sm border border-secondary-200 rounded bg-white focus:ring-1 focus:ring-primary focus:border-primary outline-none text-right"
                           min="0"
+                          max={formData.discountType === 'percentage' ? 100 : undefined}
+                          step="0.01"
                           placeholder="0"
+                          aria-label={t('invoices.discount')}
+                          aria-invalid={Boolean(discountProblem)}
                         />
                       </div>
                       <div className="flex items-center gap-2">
@@ -538,29 +554,32 @@ const PurchaseOrderForm = () => {
                             onChange={(e) => setFormData({ ...formData, shippingCharges: parseFloat(e.target.value) || 0 })}
                             className="w-24 px-2 py-1.5 text-sm border border-secondary-200 rounded bg-white focus:ring-1 focus:ring-primary focus:border-primary outline-none text-right"
                             min="0"
+                            step="0.01"
                             placeholder="0"
                           />
                         </div>
                       </div>
                     </div>
 
+                    {discountProblem && <p className="text-sm text-danger" role="alert">{discountProblem}</p>}
+
                     {/* Summary */}
                     <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
                       <div className="flex justify-between gap-2">
                         <span className="text-secondary-600">{t('invoices.subtotal')}:</span>
-                        <span className="font-medium tabular-nums">{curAmt()}{totals.subtotal.toLocaleString(loc(), { minimumFractionDigits: 2 })}</span>
+                        <span className="font-medium tabular-nums">{price(totals.subtotal)}</span>
                       </div>
                       <div className="flex justify-between gap-2">
                         <span className="text-secondary-600">{t('invoices.discount')}:</span>
-                        <span className="font-medium tabular-nums text-danger">-{curAmt()}{totals.discountAmount.toLocaleString(loc(), { minimumFractionDigits: 2 })}</span>
+                        <span className="font-medium tabular-nums text-danger">-{price(totals.discountAmount)}</span>
                       </div>
                       <div className="flex justify-between gap-2">
                         <span className="text-secondary-600">Tax:</span>
-                        <span className="font-medium tabular-nums">{curAmt()}{totals.totalTax.toLocaleString(loc(), { minimumFractionDigits: 2 })}</span>
+                        <span className="font-medium tabular-nums">{price(totals.totalTax)}</span>
                       </div>
                       <div className="flex justify-between gap-2 pl-4 border-l-2 border-primary">
                         <span className="font-bold text-secondary">{t('invoices.grandTotal')}:</span>
-                        <span className="font-bold text-primary text-lg tabular-nums">{curAmt()}{totals.grandTotal.toLocaleString(loc(), { minimumFractionDigits: 2 })}</span>
+                        <span className="font-bold text-primary text-lg tabular-nums">{price(totals.grandTotal)}</span>
                       </div>
                     </div>
                   </div>
