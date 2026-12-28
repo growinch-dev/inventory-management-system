@@ -43,14 +43,14 @@ const customerSchema = new mongoose.Schema({
     city: String,
     state: String,
     pincode: String,
-    country: { type: String, default: 'India' },
+    country: String,
   },
   shippingAddress: {
     street: String,
     city: String,
     state: String,
     pincode: String,
-    country: { type: String, default: 'India' },
+    country: String,
   },
   creditLimit: {
     type: Number,

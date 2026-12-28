@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { customersAPI } from '../services/api';
 import toast from 'react-hot-toast';
-import { validateCustomerForm } from '../utils/validation';
+import { cleanPincode, pincodeMaxLength, taxIdMaxLength, validateCustomerForm } from '../utils/validation';
 import useModal from '../hooks/useModal';
 import {
   PageHeader,
@@ -107,6 +107,7 @@ const Customers = () => {
       const params = {
         page: pagination.page,
         limit: 20,
+        isVendor: 'false', // vendors have their own page
         ...(search && { search }),
       };
       const response = await customersAPI.getAll(params);
@@ -475,7 +476,7 @@ const Customers = () => {
                     onChange={(e) => handleFieldChange('gstNumber', e.target.value.toUpperCase())}
                     className={`input font-mono ${validationErrors.gstNumber ? 'input-error' : ''}`}
                     placeholder="Tax registration number"
-                    maxLength={15}
+                    maxLength={taxIdMaxLength()}
                     aria-invalid={!!validationErrors.gstNumber}
                   />
                   {validationErrors.gstNumber && (
@@ -525,10 +526,10 @@ const Customers = () => {
                     id="pincode"
                     type="text"
                     value={formData.pincode}
-                    onChange={(e) => handleFieldChange('pincode', e.target.value.replace(/\D/g, ''))}
+                    onChange={(e) => handleFieldChange('pincode', cleanPincode(e.target.value))}
                     className={`input ${validationErrors.pincode ? 'input-error' : ''}`}
                     placeholder="Pincode"
-                    maxLength={6}
+                    maxLength={pincodeMaxLength()}
                     inputMode="numeric"
                     aria-invalid={!!validationErrors.pincode}
                   />

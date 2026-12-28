@@ -4,6 +4,7 @@ const StockMovement = require('../models/StockMovement');
 const Invoice = require('../models/Invoice');
 const DemoIssue = require('../models/DemoIssue');
 const { containsText } = require('../utils/search');
+const { endOfRange } = require('../utils/dates');
 
 // @desc    Get all delivery challans
 // @route   GET /api/delivery-challans
@@ -31,7 +32,7 @@ exports.getDeliveryChallans = async (req, res, next) => {
     if (startDate || endDate) {
       query.challanDate = {};
       if (startDate) query.challanDate.$gte = new Date(startDate);
-      if (endDate) query.challanDate.$lte = new Date(endDate);
+      if (endDate) query.challanDate.$lte = endOfRange(endDate);
     }
 
     if (search) {

@@ -19,12 +19,13 @@ import {
 import { customersAPI } from '../services/api';
 import toast from 'react-hot-toast';
 import useModal from '../hooks/useModal';
-import { validateCustomerForm } from '../utils/validation';
+import { pincodeMaxLength, taxIdMaxLength, validateCustomerForm } from '../utils/validation';
 import {
   PageHeader,
   Card,
   Button,
   Modal,
+  ConfirmDialog,
   Input,
   Textarea,
   LoadingSpinner,
@@ -44,6 +45,8 @@ const Vendors = () => {
   const [showModal, setShowModal] = useState(false);
   const [editingVendor, setEditingVendor] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [duplicate, setDuplicate] = useState(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -131,6 +134,7 @@ const Vendors = () => {
         notes: '',
       });
     }
+    setErrors({});
     setShowModal(true);
     setActiveMenu(null);
   };
@@ -141,7 +145,7 @@ const Vendors = () => {
   };
 
   // Modal behavior (Escape key, backdrop click)
-  const { handleBackdropClick } = useModal(showModal, closeModal);
+  const { handleBackdropClick } = useModal(showModal && !duplicate, closeModal);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -149,11 +153,38 @@ const Vendors = () => {
     // Validate form
     const validation = validateCustomerForm(formData);
     if (!validation.isValid) {
-      const firstError = Object.values(validation.errors)[0];
-      toast.error(firstError);
+      const [field, message] = Object.entries(validation.errors)[0];
+      setErrors(validation.errors);
+      toast.error(message);
+      document.getElementById(field)?.focus();
       return;
     }
+    setErrors({});
 
+    if (!editingVendor) {
+      setSaving(true);
+      const existing = await findDuplicate();
+      setSaving(false);
+      if (existing) { setDuplicate(existing); return; }
+    }
+    await saveVendor();
+  };
+
+  /** A vendor with the same name and the same phone, email or tax number (or none of them) */
+  const findDuplicate = async () => {
+    const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+    try {
+      const { data } = await customersAPI.getAll({ isVendor: 'true', search: formData.name.trim(), limit: 100 });
+      return data.data.find((v) => same(v.name, formData.name) && (
+        ['phone', 'email', 'gstNumber'].some((f) => formData[f] && same(v[f], formData[f]))
+        || ['phone', 'email', 'gstNumber'].every((f) => same(v[f], formData[f]))
+      )) || null;
+    } catch {
+      return null; // the check is a help only: saving still works without it
+    }
+  };
+
+  const saveVendor = async () => {
     try {
       setSaving(true);
       if (editingVendor) {
@@ -228,7 +259,7 @@ const Vendors = () => {
         </Card>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
             {vendors.map((vendor, index) => (
               <Card
                 key={vendor._id}
@@ -242,7 +273,7 @@ const Vendors = () => {
                       <Building2 className="text-primary" size={20} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-semibold text-secondary truncate max-w-full" title={vendor.name}>{vendor.name}</h3>
+                      <h3 className="font-semibold text-secondary line-clamp-2 break-words" title={vendor.name}>{vendor.name}</h3>
                       {vendor.gstNumber && (
                         <p className="text-xs text-secondary-500 font-mono truncate" title={`${taxName()}: ${vendor.gstNumber}`}>{taxName()}: {vendor.gstNumber}</p>
                       )}
@@ -410,7 +441,9 @@ const Vendors = () => {
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     className="input"
                     placeholder="vendor@example.com"
+                    aria-invalid={Boolean(errors.email)}
                   />
+                  {errors.email && <p className="mt-1 text-sm text-danger" role="alert">{errors.email}</p>}
                 </div>
 
                 <div>
@@ -422,7 +455,9 @@ const Vendors = () => {
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     className="input"
                     placeholder="Phone"
+                    aria-invalid={Boolean(errors.phone)}
                   />
+                  {errors.phone && <p className="mt-1 text-sm text-danger" role="alert">{errors.phone}</p>}
                 </div>
 
                 <div className="md:col-span-2">
@@ -434,8 +469,10 @@ const Vendors = () => {
                     onChange={(e) => setFormData({ ...formData, gstNumber: e.target.value.toUpperCase() })}
                     className="input font-mono"
                     placeholder="Tax registration number"
-                    maxLength={15}
+                    maxLength={taxIdMaxLength()}
+                    aria-invalid={Boolean(errors.gstNumber)}
                   />
+                  {errors.gstNumber && <p className="mt-1 text-sm text-danger" role="alert">{errors.gstNumber}</p>}
                 </div>
 
                 <div className="md:col-span-2">
@@ -483,8 +520,10 @@ const Vendors = () => {
                     onChange={(e) => setFormData({ ...formData, pincode: e.target.value })}
                     className="input"
                     placeholder="Pincode"
-                    maxLength={6}
+                    maxLength={pincodeMaxLength()}
+                    aria-invalid={Boolean(errors.pincode)}
                   />
+                  {errors.pincode && <p className="mt-1 text-sm text-danger" role="alert">{errors.pincode}</p>}
                 </div>
 
                 <div className="md:col-span-2">
@@ -512,6 +551,19 @@ const Vendors = () => {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={Boolean(duplicate)}
+        onClose={() => setDuplicate(null)}
+        onConfirm={async () => { setDuplicate(null); await saveVendor(); }}
+        title="Vendor already exists"
+        confirmText="Save anyway"
+        confirmVariant="primary"
+      >
+        <p className="text-sm text-secondary-600">There is already a vendor with these details:</p>
+        <p className="mt-3 font-medium text-secondary break-words">{duplicate?.name}</p>
+        <p className="text-sm text-secondary-500">{[duplicate?.phone, duplicate?.email].filter(Boolean).join(' • ')}</p>
+      </ConfirmDialog>
     </div>
   );
 };

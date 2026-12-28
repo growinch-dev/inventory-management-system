@@ -69,7 +69,9 @@ const Categories = () => {
       }
     }
 
-    if (!formData.value.trim()) {
+    if (editingCategory) {
+      // the key cannot be changed here, and older ones may not follow the rule below
+    } else if (!formData.value.trim()) {
       newErrors.value = 'Value is required';
     } else if (!/^[a-z0-9_]+$/.test(formData.value)) {
       newErrors.value = 'Only lowercase letters, numbers, and underscores allowed';

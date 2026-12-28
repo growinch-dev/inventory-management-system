@@ -8,6 +8,8 @@ const Batch = require('../models/Batch');
 const Customer = require('../models/Customer');
 const Supplier = require('../models/Supplier');
 const Expense = require('../models/Expense');
+const Warehouse = require('../models/Warehouse');
+const { splitStock } = require('../utils/stock');
 const SalaryPayment = require('../models/SalaryPayment');
 
 // Helper to parse date range
@@ -613,35 +615,24 @@ exports.getInventoryReport = async (req, res, next) => {
       { $sort: { totalValue: -1 } },
     ]);
 
-    // By warehouse
-    const byWarehouse = await Product.aggregate([
-      { $match: { tenant: req.user.tenant, isActive: true } },
-      {
-        $group: {
-          _id: '$location.warehouse',
-          count: { $sum: 1 },
-          totalQuantity: { $sum: '$quantity' },
-          totalValue: { $sum: { $multiply: ['$quantity', '$unitPrice'] } },
-        },
-      },
-      {
-        $lookup: {
-          from: 'warehouses',
-          localField: '_id',
-          foreignField: '_id',
-          as: 'warehouse',
-        },
-      },
-      {
-        $project: {
-          name: { $arrayElemAt: ['$warehouse.name', 0] },
-          count: 1,
-          totalQuantity: 1,
-          totalValue: 1,
-        },
-      },
-      { $sort: { totalValue: -1 } },
-    ]);
+    // By warehouse: a product's stock can be spread over several
+    const warehouseNames = new Map((await Warehouse.find({ tenant: req.user.tenant }).select('name').lean()).map((w) => [String(w._id), w.name]));
+    const places = new Map();
+    const addToPlace = (name, quantity, unitPrice) => {
+      const place = places.get(name) || { _id: name, name, count: 0, totalQuantity: 0, totalValue: 0 };
+      place.count += 1;
+      place.totalQuantity += quantity;
+      place.totalValue += quantity * (unitPrice || 0);
+      places.set(name, place);
+    };
+    const located = await Product.find({ tenant: req.user.tenant, isActive: true })
+      .select('quantity unitPrice warehouseRef warehouseStock location').lean();
+    for (const p of located) {
+      const { home, others } = splitStock(p);
+      if (home > 0 || !others.length) addToPlace(warehouseNames.get(String(p.warehouseRef || '')) || p.location?.warehouse || 'Main', home, p.unitPrice);
+      others.forEach((o) => addToPlace(warehouseNames.get(o.warehouse) || 'Main', o.quantity, p.unitPrice));
+    }
+    const byWarehouse = [...places.values()].sort((a, b) => b.totalValue - a.totalValue);
 
     // Low stock items
     const lowStockItems = await Product.find({

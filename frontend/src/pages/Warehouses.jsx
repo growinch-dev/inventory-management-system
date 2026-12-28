@@ -29,8 +29,11 @@ import {
   ActionMenu,
   LoadingSpinner,
   EmptyState,
+  Modal,
 } from '../components/ui';
 import { useLanguage } from '../context/LanguageContext';
+import { country, loc, price } from '../utils/country';
+import { pincodeMaxLength, validateWarehouseForm } from '../utils/validation';
 
 const warehouseTypes = [
   { value: 'main', label: 'Main Warehouse', color: 'primary' },
@@ -63,6 +66,8 @@ const Warehouses = () => {
   const [showModal, setShowModal] = useState(false);
   const [editingWarehouse, setEditingWarehouse] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [details, setDetails] = useState(null); // warehouse shown in "View Details"
   const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'table'
 
   const [formData, setFormData] = useState({
@@ -73,7 +78,7 @@ const Warehouses = () => {
     city: '',
     state: '',
     pincode: '',
-    country: 'India',
+    country: country().name,
     contactName: '',
     contactPhone: '',
     contactEmail: '',
@@ -130,7 +135,7 @@ const Warehouses = () => {
         city: warehouse.address?.city || '',
         state: warehouse.address?.state || '',
         pincode: warehouse.address?.pincode || '',
-        country: warehouse.address?.country || 'India',
+        country: warehouse.address?.country || country().name,
         contactName: warehouse.contactPerson?.name || '',
         contactPhone: warehouse.contactPerson?.phone || '',
         contactEmail: warehouse.contactPerson?.email || '',
@@ -153,7 +158,7 @@ const Warehouses = () => {
         city: '',
         state: '',
         pincode: '',
-        country: 'India',
+        country: country().name,
         contactName: '',
         contactPhone: '',
         contactEmail: '',
@@ -167,7 +172,19 @@ const Warehouses = () => {
         notes: '',
       });
     }
+    setErrors({});
     setShowModal(true);
+  };
+
+  const viewDetails = async (warehouse) => {
+    setDetails(warehouse);
+    try {
+      const response = await warehousesAPI.getOne(warehouse._id);
+      setDetails((current) => (current?._id === warehouse._id ? response.data.data : current));
+    } catch (error) {
+      setDetails(null);
+      toast.error('Failed to load warehouse details');
+    }
   };
 
   const closeModal = () => {
@@ -177,6 +194,15 @@ const Warehouses = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const validation = validateWarehouseForm(formData);
+    setErrors(validation.errors);
+    if (!validation.isValid) {
+      const [field, message] = Object.entries(validation.errors)[0];
+      toast.error(message);
+      document.getElementById(field)?.focus();
+      return;
+    }
 
     const payload = {
       code: formData.code.toUpperCase(),
@@ -239,7 +265,7 @@ const Warehouses = () => {
   const getTypeConfig = (type) => warehouseTypes.find(t => t.value === type) || warehouseTypes[1];
 
   const getActionItems = (warehouse) => [
-    { label: 'View Details', icon: BarChart3, onClick: () => openModal(warehouse) },
+    { label: 'View Details', icon: BarChart3, onClick: () => viewDetails(warehouse) },
     { label: 'Edit', icon: Edit, onClick: () => openModal(warehouse) },
     { divider: true },
     { label: 'Delete', icon: Trash2, onClick: () => handleDelete(warehouse._id), variant: 'danger', disabled: warehouse.isDefault },
@@ -272,7 +298,7 @@ const Warehouses = () => {
                   {warehouse.isActive ? t('common.active') : t('common.inactive')}
                 </Badge>
               </div>
-              <h3 className="font-semibold text-secondary truncate">{warehouse.name}</h3>
+              <h3 className="font-semibold text-secondary line-clamp-2 break-words" title={warehouse.name}>{warehouse.name}</h3>
               <p className="text-sm text-secondary-500 capitalize">{typeConfig.label}</p>
             </div>
           </div>
@@ -303,7 +329,7 @@ const Warehouses = () => {
           <div className="mt-4 pt-4 border-t border-secondary-100 flex items-center justify-between">
             <button
               type="button"
-              onClick={() => openModal(warehouse)}
+              onClick={() => viewDetails(warehouse)}
               className="text-sm font-medium text-primary hover:text-primary-dark transition-colors"
             >
               View Details →
@@ -362,12 +388,16 @@ const Warehouses = () => {
           <div className="flex border border-secondary-200 rounded-lg overflow-hidden">
             <button
               onClick={() => setViewMode('grid')}
+              aria-label="Grid view"
+              aria-pressed={viewMode === 'grid'}
               className={`px-3 py-2 ${viewMode === 'grid' ? 'bg-primary text-white' : 'bg-white text-secondary-600 hover:bg-secondary-50'} transition-colors`}
             >
               <Package size={18} />
             </button>
             <button
               onClick={() => setViewMode('table')}
+              aria-label="List view"
+              aria-pressed={viewMode === 'table'}
               className={`px-3 py-2 ${viewMode === 'table' ? 'bg-primary text-white' : 'bg-white text-secondary-600 hover:bg-secondary-50'} transition-colors`}
             >
               <BarChart3 size={18} />
@@ -391,7 +421,7 @@ const Warehouses = () => {
           />
         </Card>
       ) : viewMode === 'grid' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-6">
           {warehouses.map((warehouse, index) => (
             <div key={warehouse._id} style={{ animationDelay: `${index * 50}ms` }} className="animate-fade-in">
               <WarehouseCard warehouse={warehouse} />
@@ -428,7 +458,7 @@ const Warehouses = () => {
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <button type="button" onClick={() => openModal(warehouse)} className="font-medium text-secondary hover:text-primary transition-colors text-left">
+                            <button type="button" onClick={() => viewDetails(warehouse)} className="font-medium text-secondary hover:text-primary transition-colors text-left">
                               {warehouse.name}
                             </button>
                             {warehouse.isDefault && (
@@ -455,10 +485,10 @@ const Warehouses = () => {
                       )}
                     </Table.Cell>
                     <Table.Cell>
-                      {warehouse.contactPerson?.name ? (
+                      {warehouse.contactPerson?.name || warehouse.contactPerson?.phone || warehouse.contactPerson?.email ? (
                         <div className="space-y-0.5">
-                          <p className="text-sm font-medium text-secondary">{warehouse.contactPerson.name}</p>
-                          <p className="text-xs text-secondary-500">{warehouse.contactPerson.phone}</p>
+                          {warehouse.contactPerson.name && <p className="text-sm font-medium text-secondary">{warehouse.contactPerson.name}</p>}
+                          <p className="text-xs text-secondary-500">{warehouse.contactPerson.phone || warehouse.contactPerson.email}</p>
                         </div>
                       ) : (
                         <span className="text-secondary-400">-</span>
@@ -491,6 +521,69 @@ const Warehouses = () => {
           />
         </Card>
       )}
+
+      {/* Details */}
+      <Modal
+        isOpen={Boolean(details)}
+        onClose={() => setDetails(null)}
+        title={<span translate="no">{details?.name}</span>}
+        size="lg"
+        footer={(
+          <>
+            <Button variant="secondary" onClick={() => setDetails(null)}>Close</Button>
+            <Button icon={Edit} onClick={() => { const warehouse = details; setDetails(null); openModal(warehouse); }}>Edit</Button>
+          </>
+        )}
+      >
+        {details && (
+          <div className="space-y-5">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+              {[
+                ['Warehouse Code', details.code],
+                ['Type', getTypeConfig(details.type).label],
+                ['Status', details.isActive ? 'Active' : 'Inactive'],
+                ['Max Capacity (Items)', details.capacity?.maxItems?.toLocaleString(loc())],
+                ['Address', [details.address?.street, details.address?.city, details.address?.state, details.address?.pincode, details.address?.country].filter(Boolean).join(', ')],
+                ['Contact Person', [details.contactPerson?.name, details.contactPerson?.phone, details.contactPerson?.email].filter(Boolean).join(', ')],
+                ['Weekday hours', [details.operatingHours?.weekdays?.open, details.operatingHours?.weekdays?.close].filter(Boolean).join(' – ')],
+                ['Weekend hours', [details.operatingHours?.weekends?.open, details.operatingHours?.weekends?.close].filter(Boolean).join(' – ')],
+                ['Notes', details.notes],
+              ].map(([label, value]) => (
+                <div key={label} className="min-w-0">
+                  <dt className="text-secondary-500">{label}</dt>
+                  <dd className="mt-0.5 font-medium text-secondary break-words">{value || '-'}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <div>
+              <h3 className="mb-2 font-semibold text-secondary">Stock in this warehouse</h3>
+              {!details.products ? (
+                <LoadingSpinner.Container className="h-24" />
+              ) : details.products.length === 0 ? (
+                <p className="text-sm text-secondary-500">No stock in this warehouse.</p>
+              ) : (
+                <>
+                  <p className="mb-2 text-sm text-secondary-500">
+                    <span>Stock value</span>: <bdi>{price(details.stats.stockValue)}</bdi>
+                  </p>
+                  <ul className="max-h-64 divide-y divide-secondary-100 overflow-y-auto rounded-lg border border-secondary-100">
+                    {details.products.map((p) => (
+                      <li key={p._id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                        <span className="min-w-0 break-words" translate="no">{p.name} <code className="text-xs text-secondary-500">{p.sku}</code></span>
+                        <span className="font-semibold tabular-nums">{p.quantity.toLocaleString(loc())}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {details.stats.productCount > details.products.length && (
+                    <p className="mt-2 text-xs text-secondary-500"><bdi>{details.products.length} / {details.stats.productCount}</bdi></p>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        )}
+      </Modal>
 
       {/* Add/Edit Modal */}
       {showModal && (
@@ -641,8 +734,10 @@ const Warehouses = () => {
                       onChange={(e) => setFormData({ ...formData, pincode: e.target.value })}
                       className="input"
                       placeholder="Pincode"
-                      maxLength={6}
+                      maxLength={pincodeMaxLength()}
+                      aria-invalid={Boolean(errors.pincode)}
                     />
+                    {errors.pincode && <p className="mt-1 text-sm text-danger" role="alert">{errors.pincode}</p>}
                   </div>
 
                   <div>
@@ -683,7 +778,9 @@ const Warehouses = () => {
                       onChange={(e) => setFormData({ ...formData, contactPhone: e.target.value })}
                       className="input"
                       placeholder="Phone"
+                      aria-invalid={Boolean(errors.contactPhone)}
                     />
+                    {errors.contactPhone && <p className="mt-1 text-sm text-danger" role="alert">{errors.contactPhone}</p>}
                   </div>
 
                   <div>
@@ -695,14 +792,16 @@ const Warehouses = () => {
                       onChange={(e) => setFormData({ ...formData, contactEmail: e.target.value })}
                       className="input"
                       placeholder="warehouse@example.com"
+                      aria-invalid={Boolean(errors.contactEmail)}
                     />
+                    {errors.contactEmail && <p className="mt-1 text-sm text-danger" role="alert">{errors.contactEmail}</p>}
                   </div>
                 </div>
               </FormSection>
 
               {/* Operating Hours */}
               <FormSection icon={Clock} title="Operating Hours">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                   <div>
                     <label htmlFor="weekdayOpen" className="label">Weekday Open</label>
                     <input
@@ -722,7 +821,9 @@ const Warehouses = () => {
                       value={formData.weekdayClose}
                       onChange={(e) => setFormData({ ...formData, weekdayClose: e.target.value })}
                       className="input"
+                      aria-invalid={Boolean(errors.weekdayClose)}
                     />
+                    {errors.weekdayClose && <p className="mt-1 text-sm text-danger" role="alert">{errors.weekdayClose}</p>}
                   </div>
 
                   <div>
@@ -744,7 +845,9 @@ const Warehouses = () => {
                       value={formData.weekendClose}
                       onChange={(e) => setFormData({ ...formData, weekendClose: e.target.value })}
                       className="input"
+                      aria-invalid={Boolean(errors.weekendClose)}
                     />
+                    {errors.weekendClose && <p className="mt-1 text-sm text-danger" role="alert">{errors.weekendClose}</p>}
                   </div>
                 </div>
               </FormSection>

@@ -12,6 +12,8 @@
  *  2. Categories: products whose category value no longer exists. Moved only when --category says where.
  *  3. Prices / quantities above the limit: listed only. The right figure is not known, so correct it in the
  *     app (price: Edit Product, quantity: stock adjustment). These products cannot be sold until then.
+ *  4. Transfers that are pending or cancelled although stock was taken out (failed shipments of old versions):
+ *     listed only. Put the quantity back with a stock adjustment after counting.
  *
  * Uses DATABASE_URL (backend/.env or the environment). Prints the database first; take a backup before --apply.
  */
@@ -21,6 +23,8 @@ const db = require('../db');
 const Product = require('../models/Product');
 const Category = require('../models/Category');
 const Tenant = require('../models/Tenant');
+const Transfer = require('../models/Transfer');
+const StockMovement = require('../models/StockMovement');
 
 const args = process.argv.slice(2);
 const option = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : null);
@@ -70,6 +74,14 @@ const LIMIT = 1000000000;
     for (const p of products) {
       const bad = ['unitPrice', 'costPrice', 'quantity', 'reorderLevel'].filter((f) => p[f] > LIMIT);
       if (bad.length) lines.push(`above the limit: ${p.sku} ${p.name}: ${bad.map((f) => `${f} ${p[f]}`).join(', ')}`);
+    }
+
+    for (const tr of await Transfer.find({ tenant: t._id, status: { $in: ['pending', 'cancelled'] } }).lean()) {
+      const taken = await StockMovement.find({ tenant: t._id, referenceId: tr._id, type: 'transfer' }).lean();
+      for (const m of taken) {
+        const p = products.find((x) => String(x._id) === String(m.product));
+        lines.push(`transfer ${tr.transferNumber} (${tr.status}) took ${m.quantity} of ${p?.sku || m.product} out of ${tr.fromWarehouseName} and never gave it back`);
+      }
     }
 
     if (lines.length) console.log(`\n${t.name} (${t.slug})\n  - ${lines.join('\n  - ')}`);

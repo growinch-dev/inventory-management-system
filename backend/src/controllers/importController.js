@@ -227,7 +227,7 @@ const MODULES = {
       const data = {
         name: required(row, 'name', 'Name'),
         type: pick(row.type, opts([['main', 'Main'], ['distribution', 'Distribution'], ['regional', 'Regional'], ['returns', 'Returns'], ['quarantine', 'Quarantine']]), 'Type', 'distribution'),
-        address: { street: str(row.address) || undefined, city: required(row, 'city', 'City'), state: required(row, 'state', 'State'), pincode: str(row.pincode) || undefined, country: 'India' },
+        address: { street: str(row.address) || undefined, city: required(row, 'city', 'City'), state: required(row, 'state', 'State'), pincode: str(row.pincode) || undefined, country: (await require('../services/countryService').countryForTenant(ctx.tenant)).name },
         contactPerson: { name: str(row.contactName) || undefined, phone: str(row.contactPhone) || undefined },
         capacity: { maxItems: num(row.capacity, 'Capacity') ?? 10000 },
       };

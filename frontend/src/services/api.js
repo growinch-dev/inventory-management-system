@@ -267,6 +267,8 @@ export const transfersAPI = {
   receive: (id, data) => api.put(`/transfers/${id}/receive`, data),
   cancel: (id) => api.put(`/transfers/${id}/cancel`),
   getStats: () => api.get('/transfers/stats'),
+  /** Products that can leave a warehouse, with the stock there */
+  getProducts: (warehouse) => api.get('/transfers/products', { params: { warehouse } }),
 };
 
 // Stock Movements API

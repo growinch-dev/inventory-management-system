@@ -5,6 +5,7 @@ const { containsText } = require('../utils/search');
 
 /** The chosen warehouse (warehouseRef) also sets location.warehouse, the name transfers and lists use. */
 async function syncWarehouse(body, tenant) {
+  if (body) delete body.warehouseStock; // changed by transfers only
   if (!body || !Object.prototype.hasOwnProperty.call(body, 'warehouseRef')) return;
   if (!body.warehouseRef) { body.warehouseRef = null; return; }
   const w = await Warehouse.findOne({ _id: body.warehouseRef, tenant }).select('name');

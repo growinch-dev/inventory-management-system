@@ -263,7 +263,7 @@ const BarcodeScanner = ({ onScan, onClose, isOpen }) => {
   if (!isOpen) return null;
 
   const modalContent = (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-tooltip p-4">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-secondary-100">
@@ -278,6 +278,7 @@ const BarcodeScanner = ({ onScan, onClose, isOpen }) => {
           </div>
           <button
             onClick={handleClose}
+            aria-label="Close"
             className="p-2 text-secondary-400 hover:text-secondary-600 hover:bg-secondary-100 rounded-lg transition-colors"
           >
             <X size={20} />

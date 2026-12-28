@@ -1,6 +1,7 @@
 const StockMovement = require('../models/StockMovement');
 const Product = require('../models/Product');
 const { containsText } = require('../utils/search');
+const { endOfRange } = require('../utils/dates');
 
 // @desc    Get all stock movements
 // @route   GET /api/movements
@@ -31,7 +32,7 @@ exports.getMovements = async (req, res) => {
     if (startDate || endDate) {
       query.createdAt = {};
       if (startDate) query.createdAt.$gte = new Date(startDate);
-      if (endDate) query.createdAt.$lte = new Date(endDate);
+      if (endDate) query.createdAt.$lte = endOfRange(endDate);
     }
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
@@ -249,7 +250,7 @@ exports.exportMovements = async (req, res) => {
     if (startDate || endDate) {
       query.createdAt = {};
       if (startDate) query.createdAt.$gte = new Date(startDate);
-      if (endDate) query.createdAt.$lte = new Date(endDate);
+      if (endDate) query.createdAt.$lte = endOfRange(endDate);
     }
 
     const movements = await StockMovement.find(query)

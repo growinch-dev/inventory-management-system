@@ -8,6 +8,7 @@ const {
   receiveTransfer,
   cancelTransfer,
   getTransferStats,
+  getTransferProducts,
 } = require('../controllers/transferController');
 const { protect, authorize } = require('../middleware/auth');
 
@@ -19,6 +20,7 @@ router.use((req, res, next) => (req.method === 'GET' ? next() : requireModule('w
 
 // Stats route (before :id)
 router.get('/stats', getTransferStats);
+router.get('/products', getTransferProducts);
 
 // Standard CRUD routes
 router.route('/')

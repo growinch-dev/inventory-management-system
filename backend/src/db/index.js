@@ -14,6 +14,7 @@
  */
 const { Pool, types } = require('pg');
 const crypto = require('crypto');
+const { AsyncLocalStorage } = require('async_hooks');
 const {
   Schema, Types: SchemaTypes, DocArray, ValidationError, castDocument, castNode, storeValue,
   validateDocument, nodeAt, isPOJO, isDocLike,
@@ -60,10 +61,17 @@ function mapPgError(err) {
   return err;
 }
 
+// Everything inside db.withTransaction() uses the same connection, also find() and save()
+const transactions = new AsyncLocalStorage();
+const activeClient = () => {
+  const tx = transactions.getStore();
+  return tx && !tx.done ? tx.client : null;
+};
+
 async function sql(text, params = [], client = null) {
   if (state.debug) console.log('[sql]', text.replace(/\s+/g, ' ').slice(0, 400), JSON.stringify(params).slice(0, 300));
   try {
-    return await (client || state.pool).query(text, params);
+    return await (client || activeClient() || state.pool).query(text, params);
   } catch (err) {
     if (state.debug) console.error('[sql error]', err.message, '\n', text);
     throw mapPgError(err);
@@ -71,16 +79,22 @@ async function sql(text, params = [], client = null) {
 }
 
 async function withTransaction(fn) {
+  const outer = activeClient();
+  if (outer) return fn(outer); // part of the transaction that is already open
   const client = await state.pool.connect();
+  const tx = { client, done: false };
   try {
     await client.query('BEGIN');
-    const out = await fn(client);
-    await client.query('COMMIT');
+    const out = await transactions.run(tx, () => fn(client));
+    // after a failed statement PostgreSQL answers COMMIT with a rollback
+    const end = await client.query('COMMIT');
+    if (end.command === 'ROLLBACK') throw new Error('Transaction rolled back');
     return out;
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});
     throw e;
   } finally {
+    tx.done = true;
     client.release();
   }
 }
@@ -674,6 +688,8 @@ class Query {
   select(p) { this._proj = mergeProjections(this._proj, parseProjection(p)); return this; }
   populate(...args) { this._populate.push(...normalizePopulate(args)); return this; }
   lean(v = true) { this._lean = !!v; return this; }
+  /** Inside db.withTransaction(): others wait until it ends before they can change this document. */
+  forUpdate() { this._lock = true; return this; }
   where(field, value) { if (typeof field === 'object') Object.assign(this.filter, field); else this.filter[field] = value; return this; }
   setOptions(o = {}) { Object.assign(this.options, o); if (o.sort) this._sort = o.sort; if (o.limit) this._limit = o.limit; if (o.skip) this._skip = o.skip; if (o.lean) this._lean = true; return this; }
   session() { return this; }
@@ -725,7 +741,7 @@ class Query {
         break;
       case 'findOne': {
         if (this.extra.nullResult) { out = null; break; }
-        out = (await this._finish(await this._rows(1)))[0] || null;
+        out = (await this._finish(await this._rows(1, this._lock && !!activeClient())))[0] || null;
         break;
       }
       case 'count': {

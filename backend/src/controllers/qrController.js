@@ -2,6 +2,7 @@ const QRScan = require('../models/QRScan');
 const Product = require('../models/Product');
 const StockMovement = require('../models/StockMovement');
 const { generateQRCode, generateProductQRData } = require('../utils/qrGenerator');
+const { endOfRange } = require('../utils/dates');
 
 // @desc    Record QR scan
 // @route   POST /api/qr/scan
@@ -97,7 +98,7 @@ exports.getScanHistory = async (req, res, next) => {
     if (startDate || endDate) {
       query.createdAt = {};
       if (startDate) query.createdAt.$gte = new Date(startDate);
-      if (endDate) query.createdAt.$lte = new Date(endDate);
+      if (endDate) query.createdAt.$lte = endOfRange(endDate);
     }
 
     const total = await QRScan.countDocuments(query);

@@ -9,6 +9,7 @@ import Select from '../components/ui/Select';
 import Textarea from '../components/ui/Textarea';
 
 import { curAmt, loc } from '../utils/country';
+import { escapeHtml } from '../utils/html';
 import CurrencyIcon from '../components/CurrencyIcon';
 import { ScrollX } from '../components/ui';
 const Receipts = () => {
@@ -172,7 +173,7 @@ const Receipts = () => {
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Receipt - ${receipt.receiptNumber}</title>
+          <title>Receipt - ${escapeHtml(receipt.receiptNumber)}</title>
           <style>
             body {
               font-family: Arial, sans-serif;
@@ -294,7 +295,7 @@ const Receipts = () => {
           <div class="receipt-info">
             <div class="info-block">
               <div class="info-label">Receipt No.</div>
-              <div class="info-value">${receipt.receiptNumber}</div>
+              <div class="info-value">${escapeHtml(receipt.receiptNumber)}</div>
             </div>
             <div class="info-block" style="text-align: right;">
               <div class="info-label">Date</div>
@@ -309,26 +310,26 @@ const Receipts = () => {
           <div class="receipt-details">
             <div class="detail-row">
               <span class="detail-label">Received From:</span>
-              <span class="detail-value">${receipt.customer}</span>
+              <span class="detail-value">${escapeHtml(receipt.customer)}</span>
             </div>
             <div class="detail-row">
               <span class="detail-label">Invoice Number:</span>
-              <span class="detail-value">${receipt.invoiceNumber}</span>
+              <span class="detail-value">${escapeHtml(receipt.invoiceNumber)}</span>
             </div>
             <div class="detail-row">
               <span class="detail-label">Payment Mode:</span>
-              <span class="detail-value">${getPaymentModeLabel(receipt.paymentMode)}</span>
+              <span class="detail-value">${escapeHtml(getPaymentModeLabel(receipt.paymentMode))}</span>
             </div>
             ${receipt.transactionId ? `
             <div class="detail-row">
               <span class="detail-label">Transaction ID:</span>
-              <span class="detail-value">${receipt.transactionId}</span>
+              <span class="detail-value">${escapeHtml(receipt.transactionId)}</span>
             </div>
             ` : ''}
             <div class="detail-row">
               <span class="detail-label">Status:</span>
               <span class="detail-value" style="color: #059669; font-weight: 600;">
-                ${receipt.status.charAt(0).toUpperCase() + receipt.status.slice(1)}
+                ${escapeHtml(receipt.status.charAt(0).toUpperCase() + receipt.status.slice(1))}
               </span>
             </div>
           </div>
@@ -336,14 +337,14 @@ const Receipts = () => {
           <div class="amount-section">
             <div class="total-amount">
               <span>Amount Received:</span>
-              <span>${curAmt()}${receipt.amount.toLocaleString(loc())}</span>
+              <span>${escapeHtml(curAmt())}${receipt.amount.toLocaleString(loc())}</span>
             </div>
           </div>
 
           ${receipt.notes ? `
           <div style="margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px;">
             <div style="font-weight: 600; color: #666; margin-bottom: 8px;">Notes:</div>
-            <div style="color: #333;">${receipt.notes}</div>
+            <div style="color: #333;">${escapeHtml(receipt.notes)}</div>
           </div>
           ` : ''}
 

@@ -72,6 +72,10 @@ exports.createCategory = async (req, res) => {
       });
     }
 
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ success: false, message: Object.values(error.errors).map((e) => e.message).join('; ') });
+    }
+
     res.status(500).json({
       success: false,
       message: 'Error creating category',
@@ -95,9 +99,15 @@ exports.updateCategory = async (req, res) => {
       });
     }
 
+    // Keys made before the format rule may have spaces, hyphens or other letters. Products are linked
+    // by the key, so it stays as it is; only a changed key has to follow the rule.
+    const changes = { ...req.body };
+    delete changes.tenant;
+    if (changes.value !== undefined && String(changes.value).trim().toLowerCase() === category.value) delete changes.value;
+
     const updatedCategory = await Category.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      changes,
       {
         new: true,
         runValidators: true,
@@ -124,6 +134,10 @@ exports.updateCategory = async (req, res) => {
         success: false,
         message: 'Category with this value already exists',
       });
+    }
+
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ success: false, message: Object.values(error.errors).map((e) => e.message).join('; ') });
     }
 
     res.status(500).json({

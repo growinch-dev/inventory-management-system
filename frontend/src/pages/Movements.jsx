@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Search,
@@ -31,10 +31,12 @@ import { ScrollX,
   StatCard,
 } from '../components/ui';
 import { useLanguage } from '../context/LanguageContext';
+import { useOrgSlug } from '../hooks/useOrgSlug';
 
 import { loc } from '../utils/country';
 const Movements = () => {
   const { t } = useLanguage();
+  const { orgUrl } = useOrgSlug();
   const [movements, setMovements] = useState([]);
   const [stats, setStats] = useState(null);
   const [warehouses, setWarehouses] = useState([]);
@@ -61,34 +63,45 @@ const Movements = () => {
     { value: 'initial', label: t('movements.reason.initial') },
   ];
 
-  const [filters, setFilters] = useState({
-    search: '',
-    type: '',
-    reason: '',
-    warehouse: '',
-    startDate: '',
-    endDate: '',
+  const noFilters = { type: '', reason: '', warehouse: '', startDate: '', endDate: '' };
+  const [filters, setFilters] = useState(noFilters);
+  const hasFilters = Object.values(filters).some(Boolean);
+  const dateError = filters.startDate && filters.endDate && filters.startDate > filters.endDate
+    ? 'The start date must be on or before the end date'
+    : '';
+
+  // Filters work as soon as they change, so the table and the export always match them
+  const changeFilters = (changes) => {
+    setFilters((current) => ({ ...current, ...changes }));
+    setPagination((current) => ({ ...current, page: 1 }));
+  };
+
+  // Whole days in the user's own time zone
+  const filterParams = () => ({
+    ...(filters.type && { type: filters.type }),
+    ...(filters.reason && { reason: filters.reason }),
+    ...(filters.warehouse && { warehouse: filters.warehouse }),
+    ...(filters.startDate && { startDate: new Date(`${filters.startDate}T00:00:00`).toISOString() }),
+    ...(filters.endDate && { endDate: new Date(`${filters.endDate}T23:59:59.999`).toISOString() }),
   });
 
+  const requestRef = useRef(0);
+
   useEffect(() => {
-    fetchMovements();
     fetchWarehouses();
     fetchStats();
-  }, [pagination.page]);
+  }, []);
+
+  useEffect(() => {
+    if (!dateError) fetchMovements();
+  }, [pagination.page, filters]);
 
   const fetchMovements = async () => {
+    const request = ++requestRef.current; // only the newest answer counts
     try {
       setLoading(true);
-      const params = {
-        page: pagination.page,
-        limit: 50,
-        ...(filters.type && { type: filters.type }),
-        ...(filters.reason && { reason: filters.reason }),
-        ...(filters.warehouse && { warehouse: filters.warehouse }),
-        ...(filters.startDate && { startDate: filters.startDate }),
-        ...(filters.endDate && { endDate: filters.endDate }),
-      };
-      const response = await movementsAPI.getAll(params);
+      const response = await movementsAPI.getAll({ page: pagination.page, limit: 50, ...filterParams() });
+      if (request !== requestRef.current) return;
       setMovements(response.data.data);
       setPagination({
         page: response.data.pagination.page,
@@ -96,9 +109,9 @@ const Movements = () => {
         total: response.data.pagination.total,
       });
     } catch (error) {
-      toast.error('Failed to load movements');
+      if (request === requestRef.current) toast.error('Failed to load movements');
     } finally {
-      setLoading(false);
+      if (request === requestRef.current) setLoading(false);
     }
   };
 
@@ -120,23 +133,10 @@ const Movements = () => {
     }
   };
 
-  const handleFilter = () => {
-    setPagination({ ...pagination, page: 1 });
-    fetchMovements();
-  };
-
   const handleExport = async () => {
     try {
       setExporting(true);
-      const params = {
-        format: 'csv',
-        ...(filters.type && { type: filters.type }),
-        ...(filters.reason && { reason: filters.reason }),
-        ...(filters.warehouse && { warehouse: filters.warehouse }),
-        ...(filters.startDate && { startDate: filters.startDate }),
-        ...(filters.endDate && { endDate: filters.endDate }),
-      };
-      const response = await movementsAPI.export(params);
+      const response = await movementsAPI.export({ format: 'csv', ...filterParams() });
 
       // Create blob and download
       const blob = new Blob([response.data], { type: 'text/csv' });
@@ -155,19 +155,6 @@ const Movements = () => {
     } finally {
       setExporting(false);
     }
-  };
-
-  const clearFilters = () => {
-    setFilters({
-      search: '',
-      type: '',
-      reason: '',
-      warehouse: '',
-      startDate: '',
-      endDate: '',
-    });
-    setPagination({ ...pagination, page: 1 });
-    setTimeout(fetchMovements, 0);
   };
 
   const getTypeConfig = (type) => movementTypes.find(t => t.value === type) || movementTypes[0];
@@ -191,6 +178,7 @@ const Movements = () => {
               icon={Download}
               onClick={handleExport}
               loading={exporting}
+              disabled={Boolean(dateError)}
             >
               {t('movements.exportCsv')}
             </Button>
@@ -198,8 +186,10 @@ const Movements = () => {
         }
       />
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Stats Cards: always all movements of the last 30 days, whatever the filters */}
+      <section aria-label="Last 30 days, all movements">
+      <p className="mb-2 text-sm text-secondary-500">Last 30 days, all movements</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {movementTypes.map(type => {
           const stat = getStatByType(type.value);
           return (
@@ -214,6 +204,7 @@ const Movements = () => {
           );
         })}
       </div>
+      </section>
 
       {/* Filters */}
       <Card padding="md">
@@ -222,7 +213,8 @@ const Movements = () => {
             <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 flex-1">
               <select
                 value={filters.type}
-                onChange={(e) => setFilters({ ...filters, type: e.target.value })}
+                onChange={(e) => changeFilters({ type: e.target.value })}
+                aria-label="Movement type"
                 className="select w-full sm:w-auto sm:min-w-[140px]"
               >
                 <option value="">All Types</option>
@@ -233,7 +225,8 @@ const Movements = () => {
 
               <select
                 value={filters.reason}
-                onChange={(e) => setFilters({ ...filters, reason: e.target.value })}
+                onChange={(e) => changeFilters({ reason: e.target.value })}
+                aria-label="Reason"
                 className="select w-full sm:w-auto sm:min-w-[140px]"
               >
                 <option value="">All Reasons</option>
@@ -244,7 +237,8 @@ const Movements = () => {
 
               <select
                 value={filters.warehouse}
-                onChange={(e) => setFilters({ ...filters, warehouse: e.target.value })}
+                onChange={(e) => changeFilters({ warehouse: e.target.value })}
+                aria-label="Warehouse"
                 className="select w-full sm:w-auto sm:min-w-[160px]"
               >
                 <option value="">All Warehouses</option>
@@ -254,45 +248,47 @@ const Movements = () => {
               </select>
             </div>
 
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowFilters(!showFilters)}
-              icon={Filter}
-            >
-              {showFilters ? 'Less Filters' : 'More Filters'}
-            </Button>
+            <div className="flex gap-2">
+              {hasFilters && (
+                <Button variant="ghost" size="sm" onClick={() => changeFilters(noFilters)}>
+                  Clear
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowFilters(!showFilters)}
+                icon={Filter}
+                aria-expanded={showFilters}
+              >
+                {showFilters ? 'Less Filters' : 'More Filters'}
+              </Button>
+            </div>
           </div>
 
           {showFilters && (
-            <div className="flex flex-wrap gap-4 pt-4 border-t border-secondary-100">
-              <div className="flex items-center gap-2">
-                <Calendar size={16} className="text-secondary-400" />
+            <div className="pt-4 border-t border-secondary-100">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                <Calendar size={16} className="hidden sm:block text-secondary-400" />
                 <input
                   type="date"
                   value={filters.startDate}
-                  onChange={(e) => setFilters({ ...filters, startDate: e.target.value })}
-                  className="input w-auto"
-                  placeholder="Start Date"
+                  onChange={(e) => changeFilters({ startDate: e.target.value })}
+                  className="input sm:w-auto"
+                  aria-label="Start Date"
+                  aria-invalid={Boolean(dateError)}
                 />
                 <span className="text-secondary-400">to</span>
                 <input
                   type="date"
                   value={filters.endDate}
-                  onChange={(e) => setFilters({ ...filters, endDate: e.target.value })}
-                  className="input w-auto"
-                  placeholder="End Date"
+                  onChange={(e) => changeFilters({ endDate: e.target.value })}
+                  className="input sm:w-auto"
+                  aria-label="End Date"
+                  aria-invalid={Boolean(dateError)}
                 />
               </div>
-
-              <div className="flex gap-2 ml-auto">
-                <Button variant="ghost" size="sm" onClick={clearFilters}>
-                  Clear
-                </Button>
-                <Button size="sm" onClick={handleFilter}>
-                  Apply Filters
-                </Button>
-              </div>
+              {dateError && <p className="mt-2 text-sm text-danger" role="alert">{dateError}</p>}
             </div>
           )}
         </div>
@@ -300,13 +296,15 @@ const Movements = () => {
 
       {/* Movements Table */}
       <Card padding="none" className="overflow-hidden">
-        {loading ? (
+        {dateError ? (
+          <EmptyState icon={Calendar} title="Check the dates" description={dateError} compact />
+        ) : loading ? (
           <LoadingSpinner.Container className="h-64" />
         ) : movements.length === 0 ? (
           <EmptyState
             icon={Activity}
             title="No movements found"
-            description={filters.type || filters.reason || filters.warehouse ? "Try different filters" : "Stock movements will appear here when inventory changes"}
+            description={hasFilters ? "Try different filters" : "Stock movements will appear here when inventory changes"}
             compact
           />
         ) : (
@@ -349,7 +347,7 @@ const Movements = () => {
                         <td className="px-4 py-3">
                           {movement.product ? (
                             <Link
-                              to={`/products/${movement.product._id}/edit`}
+                              to={orgUrl(`products/${movement.product._id}/edit`)}
                               className="hover:text-primary transition-colors"
                             >
                               <p className="font-medium text-secondary truncate max-w-[200px]">{movement.product.name}</p>
@@ -421,7 +419,7 @@ const Movements = () => {
               totalPages={pagination.totalPages}
               totalItems={pagination.total}
               pageSize={50}
-              onPageChange={(page) => setPagination({ ...pagination, page })}
+              onPageChange={(page) => setPagination((current) => ({ ...current, page }))}
             />
           </>
         )}

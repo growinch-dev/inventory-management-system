@@ -2,6 +2,7 @@ const Payment = require('../models/Payment');
 const Invoice = require('../models/Invoice');
 const Customer = require('../models/Customer');
 const { containsText } = require('../utils/search');
+const { endOfRange } = require('../utils/dates');
 
 // @desc    Get all payments
 // @route   GET /api/payments
@@ -33,7 +34,7 @@ exports.getPayments = async (req, res, next) => {
     if (startDate || endDate) {
       query.paymentDate = {};
       if (startDate) query.paymentDate.$gte = new Date(startDate);
-      if (endDate) query.paymentDate.$lte = new Date(endDate);
+      if (endDate) query.paymentDate.$lte = endOfRange(endDate);
     }
 
     if (search) {

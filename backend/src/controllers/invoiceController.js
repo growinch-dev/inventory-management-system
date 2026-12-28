@@ -5,6 +5,7 @@ const StockMovement = require('../models/StockMovement');
 const numberToWords = require('../utils/numberToWords');
 const { countryForTenant } = require('../services/countryService');
 const { containsText } = require('../utils/search');
+const { endOfRange } = require('../utils/dates');
 
 // @desc    Get all invoices
 // @route   GET /api/invoices
@@ -31,7 +32,7 @@ exports.getInvoices = async (req, res, next) => {
     if (startDate || endDate) {
       query.invoiceDate = {};
       if (startDate) query.invoiceDate.$gte = new Date(startDate);
-      if (endDate) query.invoiceDate.$lte = new Date(endDate);
+      if (endDate) query.invoiceDate.$lte = endOfRange(endDate);
     }
 
     if (search) {

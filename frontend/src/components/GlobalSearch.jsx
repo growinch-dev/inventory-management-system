@@ -17,7 +17,7 @@ const SOURCES = [
     item: (i) => ({ title: i.invoiceNumber, detail: i.customer?.name, side: price(i.grandTotal), to: `invoices/${i._id}` }),
   },
   {
-    path: 'customers', label: 'Customers', icon: Users, load: customersAPI.getAll,
+    path: 'customers', label: 'Customers', icon: Users, load: (params) => customersAPI.getAll({ ...params, isVendor: 'false' }),
     item: (c) => ({ title: c.name, detail: c.phone || c.email, to: `customers?search=${encodeURIComponent(c.name)}` }),
   },
 ];

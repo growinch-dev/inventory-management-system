@@ -1,6 +1,7 @@
 const Customer = require('../models/Customer');
 const Invoice = require('../models/Invoice');
 const { containsText } = require('../utils/search');
+const { countryForTenant } = require('../services/countryService');
 
 /** The Customer and Vendor forms send address / city / state / pincode flat; they are stored in billingAddress. */
 const ADDR = { address: 'street', street: 'street', city: 'city', state: 'state', pincode: 'pincode', country: 'country' };
@@ -118,6 +119,9 @@ exports.createCustomer = async (req, res, next) => {
     normalizeAddress(req.body);
     req.body.createdBy = req.user.id;
     req.body.tenant = req.user.tenant;
+    if (req.body.billingAddress && !req.body.billingAddress.country) {
+      req.body.billingAddress.country = (await countryForTenant(req.user.tenant)).name;
+    }
 
     const customer = await Customer.create(req.body);
 

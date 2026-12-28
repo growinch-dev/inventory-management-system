@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   QrCode,
@@ -31,7 +31,10 @@ import QRCode from 'qrcode';
 import jsPDF from 'jspdf';
 import { useLanguage } from '../context/LanguageContext';
 
-import { curAmt, loc } from '../utils/country';
+import { curPdf, country, loc, price } from '../utils/country';
+import { escapeHtml } from '../utils/html';
+import { A4_COLUMNS, A4_ROWS, layoutLabel, ptToMm } from '../utils/labelLayout';
+
 const LabelGenerator = () => {
   const { t } = useLanguage();
   const [searchParams] = useSearchParams();
@@ -46,7 +49,7 @@ const LabelGenerator = () => {
     { value: 'small', label: t('labels.small') + ' (38x25mm)', width: 38, height: 25 },
     { value: 'medium', label: t('labels.medium') + ' (50x30mm)', width: 50, height: 30 },
     { value: 'large', label: t('labels.large') + ' (100x50mm)', width: 100, height: 50 },
-    { value: 'a4_sheet', label: t('labels.a4Sheet') + ' (30 labels)', width: 70, height: 37 },
+    { value: 'a4_sheet', label: t('labels.a4Sheet') + ' (30 labels)', width: 70, height: 29.7, padX: 5, padY: 3 }, // most printers cannot print at the paper's edge
   ];
 
   // Code types
@@ -66,7 +69,6 @@ const LabelGenerator = () => {
 
   // Preview
   const [previewLabels, setPreviewLabels] = useState([]);
-  const printRef = useRef(null);
 
   // Load product from URL query parameter
   useEffect(() => {
@@ -102,12 +104,16 @@ const LabelGenerator = () => {
   }, [searchTerm]);
 
   useEffect(() => {
-    if (selectedProducts.length > 0) {
-      generatePreviews();
-    } else {
-      setPreviewLabels([]);
-    }
-  }, [selectedProducts, codeType, labelSize, showPrice, showSku, showName]);
+    let stale = false; // a newer choice replaces this one
+    (async () => {
+      setGenerating(true);
+      const labels = await generateLabels();
+      if (stale) return;
+      setPreviewLabels(labels);
+      setGenerating(false);
+    })();
+    return () => { stale = true; };
+  }, [selectedProducts, codeType]);
 
   const searchProducts = async () => {
     try {
@@ -141,52 +147,44 @@ const LabelGenerator = () => {
     ));
   };
 
-  const generatePreviews = async () => {
-    setGenerating(true);
+  const generateLabels = async () => {
     const labels = [];
-
     for (const product of selectedProducts) {
-      for (let i = 0; i < product.labelQty; i++) {
-        const label = {
-          product,
-          qrCode: null,
-          barcode: null,
-        };
-
-        // Generate QR Code
+      const label = { product, qrCode: null, barcode: null };
+      try {
         if (codeType === 'qrcode' || codeType === 'both') {
-          const qrData = JSON.stringify({
-            type: 'PRODUCT',
-            id: product._id,
-            sku: product.sku,
-          });
+          const qrData = JSON.stringify({ type: 'PRODUCT', id: product._id, sku: product.sku });
           label.qrCode = await QRCode.toDataURL(qrData, {
-            width: 150,
+            width: 300,
             margin: 1,
             color: { dark: '#000000', light: '#ffffff' },
           });
         }
-
-        // Generate Barcode
         if (codeType === 'barcode' || codeType === 'both') {
           const canvas = document.createElement('canvas');
-          JsBarcode(canvas, product.sku, {
-            format: 'CODE128',
-            width: 2,
-            height: 40,
-            displayValue: false,
-            margin: 0,
-          });
+          JsBarcode(canvas, product.sku, { format: 'CODE128', width: 2, height: 40, displayValue: false, margin: 0, marginLeft: 20, marginRight: 20 });
           label.barcode = canvas.toDataURL();
         }
-
-        labels.push(label);
+      } catch (error) {
+        console.error('Code generation failed:', error);
+        toast.error(`Cannot make a code for ${product.sku}`, { id: `label-code-${product._id}` });
+        continue; // never print a label without its code
       }
+      for (let i = 0; i < product.labelQty; i++) labels.push(label);
     }
-
-    setPreviewLabels(labels);
-    setGenerating(false);
+    return labels;
   };
+
+  const sizeConfig = LABEL_SIZES.find((s) => s.value === labelSize);
+  const isSheet = labelSize === 'a4_sheet';
+  const partsOf = (label) => layoutLabel(sizeConfig, {
+    name: showName, sku: showSku, price: showPrice, qr: Boolean(label.qrCode), barcode: Boolean(label.barcode),
+  });
+  const textOf = (label, kind) => ({
+    name: label.product.name,
+    sku: label.product.sku,
+    price: price(label.product.unitPrice),
+  }[kind]);
 
   const handlePrint = () => {
     if (previewLabels.length === 0) {
@@ -195,34 +193,24 @@ const LabelGenerator = () => {
     }
 
     const printWindow = window.open('', '_blank');
-    const sizeConfig = LABEL_SIZES.find(s => s.value === labelSize);
+    if (!printWindow) {
+      toast.error('Allow pop-ups for this site to print labels');
+      return;
+    }
 
-    const labelHtml = previewLabels.map((label) => `
-      <div class="label" style="
-        width: ${sizeConfig.width}mm;
-        height: ${sizeConfig.height}mm;
-        padding: 2mm;
-        border: 1px dashed #ccc;
-        display: inline-flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        page-break-inside: avoid;
-        margin: 1mm;
-        box-sizing: border-box;
-        font-family: 'Arial', sans-serif;
-      ">
-        ${showName ? `<div style="font-size: ${sizeConfig.width < 50 ? '6pt' : '8pt'}; font-weight: bold; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${label.product.name}</div>` : ''}
+    // Product names and SKUs are typed by users: always escaped, never HTML
+    const labelHtml = (label) => `<div class="label">${partsOf(label).map((part) => {
+      const box = `left:${part.x}mm;top:${part.y}mm;width:${part.w}mm;height:${part.h}mm;`;
+      if (part.kind === 'qr') return `<img src="${label.qrCode}" style="${box}">`;
+      if (part.kind === 'barcode') return `<img src="${label.barcode}" style="${box}">`;
+      return `<div class="${part.kind}" dir="auto" style="${box}font-size:${part.pt}pt;line-height:${part.h}mm;">${escapeHtml(textOf(label, part.kind))}</div>`;
+    }).join('')}</div>`;
 
-        <div style="display: flex; align-items: center; gap: 2mm; margin: 1mm 0;">
-          ${label.qrCode ? `<img src="${label.qrCode}" style="width: ${sizeConfig.width < 50 ? '12mm' : '18mm'}; height: ${sizeConfig.width < 50 ? '12mm' : '18mm'};" />` : ''}
-          ${label.barcode ? `<img src="${label.barcode}" style="width: ${sizeConfig.width < 50 ? '18mm' : '25mm'}; height: ${sizeConfig.width < 50 ? '8mm' : '12mm'};" />` : ''}
-        </div>
-
-        ${showSku ? `<div style="font-size: ${sizeConfig.width < 50 ? '5pt' : '7pt'}; font-family: monospace;">${label.product.sku}</div>` : ''}
-        ${showPrice ? `<div style="font-size: ${sizeConfig.width < 50 ? '6pt' : '8pt'}; font-weight: bold;">${curAmt()}${label.product.unitPrice?.toLocaleString(loc())}</div>` : ''}
-      </div>
-    `).join('');
+    const perPage = isSheet ? A4_COLUMNS * A4_ROWS : previewLabels.length;
+    const pages = [];
+    for (let i = 0; i < previewLabels.length; i += perPage) {
+      pages.push(`<div class="page">${previewLabels.slice(i, i + perPage).map(labelHtml).join('')}</div>`);
+    }
 
     printWindow.document.write(`
       <!DOCTYPE html>
@@ -230,26 +218,19 @@ const LabelGenerator = () => {
       <head>
         <title>Print Labels</title>
         <style>
-          @page {
-            size: ${labelSize === 'a4_sheet' ? 'A4' : 'auto'};
-            margin: 5mm;
-          }
-          body {
-            margin: 0;
-            padding: 5mm;
-            display: flex;
-            flex-wrap: wrap;
-            align-content: flex-start;
-          }
-          @media print {
-            body { margin: 0; padding: 0; }
-            .label { border: none !important; }
-          }
+          @page { size: ${isSheet ? 'A4 portrait' : 'auto'}; margin: ${isSheet ? '0' : '5mm'}; }
+          body { margin: 0; font-family: Arial, sans-serif; }
+          .page { display: flex; flex-wrap: wrap; align-content: flex-start; gap: ${isSheet ? '0' : '2mm'}; }
+          ${isSheet ? '.page { width: 210mm; height: 296.5mm; overflow: hidden; } .page + .page { break-before: page; }' : ''}
+          .label { position: relative; flex: none; box-sizing: border-box; width: ${sizeConfig.width}mm; height: ${sizeConfig.height}mm; outline: 1px dashed #ccc; outline-offset: -1px; overflow: hidden; break-inside: avoid; }
+          .label > * { position: absolute; }
+          .label > div { text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+          .name, .price { font-weight: bold; }
+          .sku { font-family: monospace; }
+          @media print { .label { outline: none; } }
         </style>
       </head>
-      <body>
-        ${labelHtml}
-      </body>
+      <body>${pages.join('')}</body>
       </html>
     `);
 
@@ -267,120 +248,53 @@ const LabelGenerator = () => {
     }
 
     try {
-      const sizeConfig = LABEL_SIZES.find(s => s.value === labelSize);
-
-      // Create PDF - A4 size
+      const { width, height } = sizeConfig;
       const pdf = new jsPDF('p', 'mm', 'a4');
       const pageWidth = pdf.internal.pageSize.getWidth();
       const pageHeight = pdf.internal.pageSize.getHeight();
 
-      // Label dimensions
-      const labelWidth = sizeConfig.width;
-      const labelHeight = sizeConfig.height;
-      const margin = 10;
-      const gap = 5;
+      const margin = isSheet ? 0 : 10;
+      const gap = isSheet ? 0 : 5;
+      const columns = isSheet ? A4_COLUMNS : Math.floor((pageWidth - 2 * margin + gap) / (width + gap));
+      const rows = isSheet ? A4_ROWS : Math.floor((pageHeight - 2 * margin + gap) / (height + gap));
+      const startX = (pageWidth - (columns * width + (columns - 1) * gap)) / 2;
+      const decimals = country().decimals ?? 2;
 
-      // Calculate labels per row and center them
-      const labelsPerRow = Math.floor((pageWidth - 2 * margin + gap) / (labelWidth + gap));
-      const labelsPerCol = Math.floor((pageHeight - 2 * margin + gap) / (labelHeight + gap));
-      const labelsPerPage = labelsPerRow * labelsPerCol;
+      // The end of a long name is left out, so it stays inside the label
+      const fit = (text, maxWidth) => {
+        if (pdf.getTextWidth(text) <= maxWidth) return text;
+        let short = text;
+        while (short && pdf.getTextWidth(`${short}...`) > maxWidth) short = short.slice(0, -1);
+        return `${short}...`;
+      };
 
-      // Calculate starting X to center labels horizontally
-      const totalRowWidth = labelsPerRow * labelWidth + (labelsPerRow - 1) * gap;
-      const startX = (pageWidth - totalRowWidth) / 2;
+      previewLabels.forEach((label, index) => {
+        const position = index % (columns * rows);
+        if (index > 0 && position === 0) pdf.addPage();
+        const x = startX + (position % columns) * (width + gap);
+        const y = margin + Math.floor(position / columns) * (height + gap);
 
-      let currentLabel = 0;
+        pdf.setDrawColor(200);
+        pdf.setLineWidth(0.1);
+        pdf.rect(x, y, width, height);
 
-      for (const label of previewLabels) {
-        // Check if we need a new page
-        if (currentLabel > 0 && currentLabel % labelsPerPage === 0) {
-          pdf.addPage();
+        for (const part of partsOf(label)) {
+          if (part.kind === 'qr' || part.kind === 'barcode') {
+            pdf.addImage(part.kind === 'qr' ? label.qrCode : label.barcode, 'PNG', x + part.x, y + part.y, part.w, part.h);
+            continue;
+          }
+          pdf.setFont(part.kind === 'sku' ? 'courier' : 'helvetica', part.kind === 'sku' ? 'normal' : 'bold');
+          pdf.setFontSize(part.pt);
+          const text = part.kind === 'price'
+            ? curPdf() + Number(label.product.unitPrice || 0).toLocaleString(loc(), { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+            : String(textOf(label, part.kind) || '');
+          pdf.text(fit(text, part.w), x + width / 2, y + part.y + part.h / 2, { align: 'center', baseline: 'middle' });
         }
+      });
 
-        const positionOnPage = currentLabel % labelsPerPage;
-        const row = Math.floor(positionOnPage / labelsPerRow);
-        const col = positionOnPage % labelsPerRow;
-
-        const x = startX + col * (labelWidth + gap);
-        const y = margin + row * (labelHeight + gap);
-
-        // Draw label border
-        pdf.setDrawColor(180);
-        pdf.setLineWidth(0.3);
-        pdf.rect(x, y, labelWidth, labelHeight);
-
-        // Calculate content heights to center vertically
-        const isBoth = codeType === 'both';
-        let contentHeight = 0;
-        const nameHeight = showName ? 4 : 0;
-        const qrSize = label.qrCode ? (isBoth ? 14 : 18) : 0;
-        const barcodeHeight = label.barcode ? (isBoth ? 8 : 12) : 0;
-        const skuHeight = showSku ? 3 : 0;
-        const priceHeight = showPrice ? 4 : 0;
-        const spacing = 2;
-
-        contentHeight = nameHeight + qrSize + barcodeHeight + skuHeight + priceHeight;
-        if (label.qrCode && label.barcode) contentHeight += spacing;
-        if (showName) contentHeight += spacing;
-        if (showSku) contentHeight += spacing;
-
-        // Start Y position to center content vertically
-        let yOffset = y + (labelHeight - contentHeight) / 2 + 3;
-
-        // Product name
-        if (showName) {
-          pdf.setFontSize(8);
-          pdf.setFont('helvetica', 'bold');
-          pdf.setTextColor(0, 0, 0);
-          const maxChars = Math.floor(labelWidth / 2);
-          const name = label.product.name.length > maxChars
-            ? label.product.name.substring(0, maxChars) + '...'
-            : label.product.name;
-          pdf.text(name, x + labelWidth / 2, yOffset, { align: 'center' });
-          yOffset += nameHeight + spacing;
-        }
-
-        // QR Code
-        if (label.qrCode) {
-          const size = isBoth ? 14 : 18;
-          pdf.addImage(label.qrCode, 'PNG', x + (labelWidth - size) / 2, yOffset, size, size);
-          yOffset += size + spacing;
-        }
-
-        // Barcode
-        if (label.barcode) {
-          const barcodeW = labelWidth * 0.7;
-          const barcodeH = isBoth ? 8 : 12;
-          pdf.addImage(label.barcode, 'PNG', x + (labelWidth - barcodeW) / 2, yOffset, barcodeW, barcodeH);
-          yOffset += barcodeH + spacing;
-        }
-
-        // SKU
-        if (showSku) {
-          pdf.setFontSize(7);
-          pdf.setFont('courier', 'normal');
-          pdf.setTextColor(80, 80, 80);
-          pdf.text(label.product.sku, x + labelWidth / 2, yOffset, { align: 'center' });
-          yOffset += skuHeight + spacing;
-        }
-
-        // Price
-        if (showPrice) {
-          pdf.setFontSize(9);
-          pdf.setFont('helvetica', 'bold');
-          pdf.setTextColor(0, 0, 0);
-          const price = `Rs. ${label.product.unitPrice?.toLocaleString(loc()) || 0}`;
-          pdf.text(price, x + labelWidth / 2, yOffset, { align: 'center' });
-        }
-
-        currentLabel++;
-      }
-
-      // Download the PDF
-      const productNames = selectedProducts.map(p => p.sku).join('_');
+      const productNames = selectedProducts.map(p => p.sku).join('_').slice(0, 80);
       pdf.save(`labels_${productNames}_${new Date().toISOString().split('T')[0]}.pdf`);
       toast.success('PDF downloaded successfully');
-
     } catch (error) {
       console.error('PDF generation failed:', error);
       toast.error('Failed to generate PDF');
@@ -401,7 +315,7 @@ const LabelGenerator = () => {
         title={t('labels.title')}
         subtitle={t('labels.subtitle')}
         actions={
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2 px-4 py-2.5 bg-blue-50 text-blue-700 rounded-lg font-medium text-sm">
               <CodeIcon size={16} />
               {getTotalLabels()} {t('labels.labelQty').toLowerCase()}
@@ -418,13 +332,14 @@ const LabelGenerator = () => {
       />
 
       {/* Top Row - Settings and Search */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Code Type */}
         <Card padding="md">
           <Select
             label={t('labels.codeType')}
             value={codeType}
             onChange={(e) => setCodeType(e.target.value)}
+            placeholder=""
             options={CODE_TYPES.map(c => ({ value: c.value, label: c.label }))}
           />
         </Card>
@@ -435,12 +350,13 @@ const LabelGenerator = () => {
             label="Label Size"
             value={labelSize}
             onChange={(e) => setLabelSize(e.target.value)}
+            placeholder=""
             options={LABEL_SIZES.map(s => ({ value: s.value, label: s.label }))}
           />
         </Card>
 
         {/* Include Options */}
-        <Card padding="md" className="lg:col-span-2">
+        <Card padding="md" className="md:col-span-2">
           <p className="text-sm font-medium text-secondary mb-3">Include on Label:</p>
           <div className="flex flex-wrap gap-4">
             <label className="flex items-center gap-2 cursor-pointer">
@@ -474,7 +390,7 @@ const LabelGenerator = () => {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Left Column - Product Selection */}
         <div className="space-y-6">
           {/* Search Products */}
@@ -489,6 +405,7 @@ const LabelGenerator = () => {
               <div className="relative">
                 <Input
                   placeholder="Search by name or SKU..."
+                  aria-label="Search products to add"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pr-10"
@@ -507,6 +424,7 @@ const LabelGenerator = () => {
                     <button
                       key={product._id}
                       onClick={() => addProduct(product)}
+                      aria-label={`Add ${product.name}`}
                       className="w-full flex items-center gap-3 p-3 hover:bg-secondary-50 transition-colors text-left"
                     >
                       <div className="w-10 h-10 bg-secondary-100 rounded-lg flex items-center justify-center flex-shrink-0">
@@ -558,10 +476,11 @@ const LabelGenerator = () => {
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold text-secondary truncate">{product.name}</p>
                           <p className="text-xs text-secondary-500 font-mono">{product.sku}</p>
-                          <p className="text-xs text-primary font-medium mt-0.5">{curAmt()}{product.unitPrice?.toLocaleString(loc())}</p>
+                          <p className="text-xs text-primary font-medium mt-0.5">{price(product.unitPrice)}</p>
                         </div>
                         <button
                           onClick={() => removeProduct(product._id)}
+                          aria-label={`Remove ${product.name}`}
                           className="w-7 h-7 rounded-lg bg-danger-light hover:bg-danger/20 text-danger flex items-center justify-center transition-colors"
                         >
                           <X size={14} />
@@ -573,6 +492,7 @@ const LabelGenerator = () => {
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => updateLabelQty(product._id, product.labelQty - 1)}
+                            aria-label="One label less"
                             className="w-7 h-7 rounded-lg bg-white border border-secondary-200 hover:bg-secondary-100 flex items-center justify-center transition-colors"
                           >
                             <Minus size={14} />
@@ -580,12 +500,14 @@ const LabelGenerator = () => {
                           <input
                             type="number"
                             value={product.labelQty}
+                            aria-label={`Number of labels for ${product.name}`}
                             onChange={(e) => updateLabelQty(product._id, parseInt(e.target.value) || 1)}
                             className="w-12 text-center text-sm py-1 px-2 border border-secondary-200 rounded-lg bg-white"
                             min="1"
                           />
                           <button
                             onClick={() => updateLabelQty(product._id, product.labelQty + 1)}
+                            aria-label="One label more"
                             className="w-7 h-7 rounded-lg bg-white border border-secondary-200 hover:bg-secondary-100 flex items-center justify-center transition-colors"
                           >
                             <Plus size={14} />
@@ -608,7 +530,7 @@ const LabelGenerator = () => {
         </div>
 
         {/* Right Column - Preview (larger) */}
-        <div className="lg:col-span-2">
+        <div className="min-w-0 xl:col-span-2">
           <Card className="h-full">
             <Card.Header>
               <Card.Title className="flex items-center gap-2">
@@ -624,49 +546,33 @@ const LabelGenerator = () => {
                 <LoadingSpinner.Container className="h-96" text="Generating labels..." />
               ) : previewLabels.length > 0 ? (
                 <div
-                  ref={printRef}
-                  className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 p-4 bg-secondary-50 rounded-xl min-h-96 max-h-[500px] overflow-y-auto"
+                  className="flex flex-wrap content-start justify-center sm:justify-start gap-4 p-4 bg-secondary-50 rounded-xl min-h-96 max-h-[500px] overflow-y-auto"
                 >
                   {previewLabels.map((label, index) => {
-                    const isBoth = codeType === 'both';
-
+                    // Same layout as on paper; cqw = 1% of the label's width
+                    const u = (mm) => `${(mm / sizeConfig.width) * 100}cqw`;
                     return (
                       <div
                         key={index}
-                        className="bg-white rounded-lg shadow-sm border border-secondary-200 p-4 flex flex-col items-center justify-center aspect-square"
+                        data-label={labelSize}
+                        className="relative flex-none max-w-full overflow-hidden bg-white shadow-sm outline outline-1 outline-secondary-200"
+                        style={{ width: `${sizeConfig.width * 4}px`, aspectRatio: `${sizeConfig.width} / ${sizeConfig.height}`, containerType: 'inline-size' }}
                       >
-                        {showName && (
-                          <p className="text-xs font-semibold text-center truncate w-full mb-2">
-                            {label.product.name}
-                          </p>
-                        )}
-
-                        {/* Codes container - vertical layout for both, centered for single */}
-                        <div className={`flex ${isBoth ? 'flex-col items-center gap-2' : 'items-center justify-center'} my-2`}>
-                          {label.qrCode && (
-                            <img
-                              src={label.qrCode}
-                              alt="QR Code"
-                              className={isBoth ? 'w-12 h-12' : 'w-16 h-16'}
-                            />
-                          )}
-                          {label.barcode && (
-                            <img
-                              src={label.barcode}
-                              alt="Barcode"
-                              className={isBoth ? 'h-8 max-w-full' : 'h-10 max-w-full'}
-                            />
-                          )}
-                        </div>
-
-                        {showSku && (
-                          <p className="text-[10px] font-mono text-secondary-600 mt-1">{label.product.sku}</p>
-                        )}
-                        {showPrice && (
-                          <p className="text-xs font-bold text-secondary">
-                            {curAmt()}{label.product.unitPrice?.toLocaleString(loc())}
-                          </p>
-                        )}
+                        {partsOf(label).map((part) => {
+                          const box = { position: 'absolute', left: u(part.x), top: u(part.y), width: u(part.w), height: u(part.h) };
+                          if (part.kind === 'qr') return <img key="qr" src={label.qrCode} alt="QR Code" style={box} />;
+                          if (part.kind === 'barcode') return <img key="barcode" src={label.barcode} alt="Barcode" style={box} />;
+                          return (
+                            <div
+                              key={part.kind}
+                              dir="auto"
+                              className={`truncate text-center text-black ${part.kind === 'sku' ? 'font-mono' : 'font-bold'}`}
+                              style={{ ...box, fontSize: u(ptToMm(part.pt)), lineHeight: u(part.h) }}
+                            >
+                              {textOf(label, part.kind)}
+                            </div>
+                          );
+                        })}
                       </div>
                     );
                   })}
@@ -682,11 +588,11 @@ const LabelGenerator = () => {
             </Card.Content>
 
             {previewLabels.length > 0 && (
-              <div className="p-4 border-t border-secondary-100 flex items-center justify-between">
+              <div className="p-4 border-t border-secondary-100 flex flex-wrap items-center justify-between gap-3">
                 <div className="text-sm text-secondary-500">
-                  {getTotalLabels()} labels • {LABEL_SIZES.find(s => s.value === labelSize)?.label}
+                  {getTotalLabels()} labels • {sizeConfig.label}
                 </div>
-                <div className="flex gap-3">
+                <div className="flex flex-wrap gap-3">
                   <Button
                     variant="secondary"
                     icon={Download}

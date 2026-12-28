@@ -4,6 +4,7 @@ const Customer = require('../models/Customer');
 const Batch = require('../models/Batch');
 const StockMovement = require('../models/StockMovement');
 const { containsText } = require('../utils/search');
+const { endOfRange } = require('../utils/dates');
 
 // @desc    Get all purchase orders
 // @route   GET /api/purchase-orders
@@ -39,7 +40,7 @@ exports.getPurchaseOrders = async (req, res, next) => {
     if (startDate || endDate) {
       query.poDate = {};
       if (startDate) query.poDate.$gte = new Date(startDate);
-      if (endDate) query.poDate.$lte = new Date(endDate);
+      if (endDate) query.poDate.$lte = endOfRange(endDate);
     }
 
     const total = await PurchaseOrder.countDocuments(query);
@@ -460,7 +461,7 @@ exports.getPurchaseOrderStats = async (req, res, next) => {
 
     const dateFilter = {};
     if (startDate) dateFilter.$gte = new Date(startDate);
-    if (endDate) dateFilter.$lte = new Date(endDate);
+    if (endDate) dateFilter.$lte = endOfRange(endDate);
 
     const matchStage = { tenant: req.user.tenant };
     if (Object.keys(dateFilter).length > 0) {

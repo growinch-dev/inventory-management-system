@@ -151,6 +151,11 @@ const productSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Warehouse',
   },
+  // The part of the quantity that transfers put in other warehouses (see utils/stock.js)
+  warehouseStock: [{
+    warehouse: { type: mongoose.Schema.Types.ObjectId, ref: 'Warehouse' },
+    quantity: { type: Number, default: 0 },
+  }],
   taxRate: {
     type: Number,
     default: 18, // GST percentage

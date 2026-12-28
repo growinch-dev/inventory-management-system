@@ -1,6 +1,16 @@
 const Warehouse = require('../models/Warehouse');
 const Product = require('../models/Product');
 const { containsText } = require('../utils/search');
+const { stockIn, inWarehouse } = require('../utils/stock');
+const { countryForTenant } = require('../services/countryService');
+
+/** Products with stock in this warehouse; quantity = the stock there (reorder levels are per product, not per place). */
+const productsIn = async (warehouse, tenant) => (await Product.find({ tenant, isActive: true, ...inWarehouse(warehouse) })
+  .select('name sku category unitPrice quantity reorderLevel expiryDate warehouseRef warehouseStock location').sort({ name: 1 }).lean())
+  .map(({ warehouseRef, warehouseStock, location, ...p }) => ({
+    ...p, total: p.quantity, quantity: stockIn({ ...p, warehouseRef, warehouseStock, location }, warehouse),
+  }))
+  .filter((p) => p.quantity > 0);
 
 // @desc    Get all warehouses
 // @route   GET /api/warehouses
@@ -72,27 +82,18 @@ exports.getWarehouse = async (req, res) => {
       });
     }
 
-    // Get product count in this warehouse
-    const productCount = await Product.countDocuments({
-      'location.warehouse': warehouse.name,
-      isActive: true,
-      tenant: req.user.tenant,
-    });
-
-    // Get total stock value
-    const stockValue = await Product.aggregate([
-      { $match: { 'location.warehouse': warehouse.name, isActive: true, tenant: req.user.tenant } },
-      { $group: { _id: null, total: { $sum: { $multiply: ['$unitPrice', '$quantity'] } } } },
-    ]);
+    const products = await productsIn(warehouse, req.user.tenant);
 
     res.json({
       success: true,
       data: {
         ...warehouse.toObject(),
         stats: {
-          productCount,
-          stockValue: stockValue[0]?.total || 0,
+          productCount: products.length,
+          totalQuantity: products.reduce((sum, p) => sum + p.quantity, 0),
+          stockValue: products.reduce((sum, p) => sum + p.quantity * (p.unitPrice || 0), 0),
         },
+        products: products.slice(0, 200).map(({ _id, name, sku, quantity }) => ({ _id, name, sku, quantity })),
       },
     });
   } catch (error) {
@@ -114,6 +115,9 @@ exports.createWarehouse = async (req, res) => {
       ...req.body,
       createdBy: req.user._id,
     };
+    if (!warehouseData.address?.country) {
+      warehouseData.address = { ...warehouseData.address, country: (await countryForTenant(req.user.tenant)).name };
+    }
 
     const warehouse = await Warehouse.create(warehouseData);
 
@@ -189,11 +193,10 @@ exports.deleteWarehouse = async (req, res) => {
       });
     }
 
-    // Check if warehouse has products
-    const productCount = await Product.countDocuments({
-      'location.warehouse': warehouse.name,
-      tenant: req.user.tenant,
-    });
+    // Check if warehouse has stock, or products that belong there
+    const productCount = (await Product.find({ tenant: req.user.tenant, isActive: true, ...inWarehouse(warehouse) })
+      .select('quantity warehouseRef warehouseStock location').lean())
+      .filter((p) => stockIn(p, warehouse) > 0 || String(p.warehouseRef || '') === String(warehouse._id)).length;
 
     if (productCount > 0) {
       return res.status(400).json({
@@ -231,44 +234,27 @@ exports.getWarehouseStats = async (req, res) => {
       });
     }
 
-    // Get category-wise stock
-    const categoryStock = await Product.aggregate([
-      { $match: { 'location.warehouse': warehouse.name, isActive: true, tenant: req.user.tenant } },
-      {
-        $group: {
-          _id: '$category',
-          totalQuantity: { $sum: '$quantity' },
-          totalValue: { $sum: { $multiply: ['$unitPrice', '$quantity'] } },
-          productCount: { $sum: 1 },
-        },
-      },
-      { $sort: { totalValue: -1 } },
-    ]);
+    const products = await productsIn(warehouse, req.user.tenant);
 
-    // Get low stock products
-    const lowStockProducts = await Product.find({
-      'location.warehouse': warehouse.name,
-      isActive: true,
-      $expr: { $lte: ['$quantity', '$reorderLevel'] },
-      tenant: req.user.tenant,
-    })
-      .select('name sku quantity reorderLevel')
-      .limit(10);
+    const categories = new Map();
+    for (const p of products) {
+      const c = categories.get(p.category) || { _id: p.category, totalQuantity: 0, totalValue: 0, productCount: 0 };
+      c.totalQuantity += p.quantity;
+      c.totalValue += p.quantity * (p.unitPrice || 0);
+      c.productCount += 1;
+      categories.set(p.category, c);
+    }
+    const categoryStock = [...categories.values()].sort((a, b) => b.totalValue - a.totalValue);
 
-    // Get expiring products (within 90 days)
-    const expiringProducts = await Product.find({
-      'location.warehouse': warehouse.name,
-      isActive: true,
-      expiryDate: {
-        $exists: true,
-        $lte: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
-        $gte: new Date(),
-      },
-      tenant: req.user.tenant,
-    })
-      .select('name sku expiryDate quantity')
-      .sort({ expiryDate: 1 })
-      .limit(10);
+    const lowStockProducts = products.filter((p) => p.total <= p.reorderLevel).slice(0, 10)
+      .map(({ _id, name, sku, quantity, reorderLevel }) => ({ _id, name, sku, quantity, reorderLevel }));
+
+    // Expiring within 90 days
+    const now = Date.now();
+    const expiringProducts = products
+      .filter((p) => p.expiryDate && new Date(p.expiryDate) >= now && new Date(p.expiryDate) <= now + 90 * 24 * 60 * 60 * 1000)
+      .sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate)).slice(0, 10)
+      .map(({ _id, name, sku, expiryDate, quantity }) => ({ _id, name, sku, expiryDate, quantity }));
 
     res.json({
       success: true,

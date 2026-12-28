@@ -34,6 +34,7 @@ const StatCard = ({
   suffix,
   className = '',
   loading = false,
+  compact = false, // several small cards in a row: no icon on phones, so the title fits
 }) => {
   const formatValue = (val) => {
     if (loading) return '—';
@@ -94,7 +95,7 @@ const StatCard = ({
         </div>
         {Icon && (
           <div
-            className={`w-11 h-11 ${bgColor} rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg transition-transform group-hover:scale-105`}
+            className={`w-11 h-11 ${bgColor} rounded-xl ${compact ? 'hidden sm:flex' : 'flex'} items-center justify-center flex-shrink-0 shadow-lg transition-transform group-hover:scale-105`}
           >
             <Icon className="w-6 h-6 text-white" />
           </div>

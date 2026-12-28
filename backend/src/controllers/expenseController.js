@@ -1,5 +1,6 @@
 const Expense = require('../models/Expense');
 const { containsText } = require('../utils/search');
+const { endOfRange } = require('../utils/dates');
 
 // Fields a client may set. Totals/number are computed by the model.
 const EDITABLE = [
@@ -25,7 +26,7 @@ exports.getExpenses = async (req, res, next) => {
     if (startDate || endDate) {
       query.expenseDate = {};
       if (startDate) query.expenseDate.$gte = new Date(startDate);
-      if (endDate) query.expenseDate.$lte = new Date(endDate);
+      if (endDate) query.expenseDate.$lte = endOfRange(endDate);
     }
 
     const startOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);

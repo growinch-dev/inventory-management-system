@@ -1,31 +1,39 @@
 /**
- * Validation utilities for Indian business forms
+ * Validation utilities for the forms. Phone, tax and postal numbers follow the organization's country.
  */
 import { MAX_AMOUNT } from '../constants';
+import { country, taxIdLabel } from './country';
 
-// Indian mobile number: 10 digits starting with 6-9, optionally with +91 or 0 prefix
-export const isValidIndianPhone = (phone) => {
+const inIndia = () => country().code === 'IN';
+
+// India: 10 digits starting with 6-9, optionally with +91, 91 or 0. Other countries, and numbers with
+// another country's +code: 7 to 15 digits.
+export const isValidPhone = (phone) => {
   if (!phone) return true; // Empty is OK (optional field)
-  const cleaned = phone.replace(/[\s\-\(\)]/g, '');
-  // Allow +91XXXXXXXXXX, 91XXXXXXXXXX, 0XXXXXXXXXX, or just XXXXXXXXXX
-  return /^(\+91|91|0)?[6-9]\d{9}$/.test(cleaned);
+  const cleaned = phone.replace(/[\s\-().]/g, '');
+  if (inIndia() && !/^\+(?!91)/.test(cleaned)) return /^(\+91|91|0)?[6-9]\d{9}$/.test(cleaned);
+  return /^\+?\d{7,15}$/.test(cleaned);
 };
 
-// GSTIN format: 15 characters - 2 digits (state) + 10 PAN + 1 entity + 1 Z + 1 checksum
-// Example: 07AABCM1234A1Z5
-export const isValidGSTIN = (gstin) => {
-  if (!gstin) return true; // Empty is OK (optional field)
-  const cleaned = gstin.toUpperCase().trim();
-  // Basic format check: 2 digits + 5 letters + 4 digits + 1 letter + 1 digit + Z + 1 alphanumeric
-  return /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[0-9A-Z]{1}Z[0-9A-Z]{1}$/.test(cleaned);
+// India: GSTIN, e.g. 07AABCM1234A1Z5. UAE: TRN of 15 digits. Elsewhere: 5 to 20 letters and digits.
+export const isValidTaxId = (taxId) => {
+  if (!taxId) return true;
+  const cleaned = taxId.toUpperCase().trim();
+  if (inIndia()) return /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[0-9A-Z]{1}Z[0-9A-Z]{1}$/.test(cleaned);
+  if (country().code === 'AE') return /^\d{15}$/.test(cleaned.replace(/[\s-]/g, ''));
+  return /^(?=.*\d)[A-Z0-9][A-Z0-9 ./-]{4,19}$/.test(cleaned);
 };
+export const taxIdMaxLength = () => (inIndia() ? 15 : 20);
 
-// Indian pincode: exactly 6 digits, first digit 1-9
+// India: 6 digits. Elsewhere: up to 10 letters and digits with at least one digit.
 export const isValidPincode = (pincode) => {
-  if (!pincode) return true; // Empty is OK (optional field)
+  if (!pincode) return true;
   const cleaned = pincode.trim();
-  return /^[1-9][0-9]{5}$/.test(cleaned);
+  return inIndia() ? /^[1-9][0-9]{5}$/.test(cleaned) : /^(?=.*\d)[A-Z0-9][A-Z0-9 -]{1,9}$/i.test(cleaned);
 };
+export const pincodeMaxLength = () => (inIndia() ? 6 : 10);
+/** Typing in a postal code box: digits only in India */
+export const cleanPincode = (value) => (inIndia() ? value.replace(/\D/g, '') : value);
 
 // Email validation
 export const isValidEmail = (email) => {
@@ -81,9 +89,16 @@ export const formatPhoneDisplay = (phone) => {
 
 // Validation error messages
 export const validationMessages = {
-  phone: 'Please enter a valid Indian mobile number (10 digits starting with 6-9)',
-  gstin: 'Please enter a valid 15-character GSTIN (e.g., 07AABCM1234A1Z5)',
-  pincode: 'Please enter a valid 6-digit pincode',
+  get phone() {
+    return inIndia() ? 'Please enter a valid Indian mobile number (10 digits starting with 6-9)' : 'Please enter a valid phone number';
+  },
+  get taxId() {
+    if (inIndia()) return 'Please enter a valid 15-character GSTIN (e.g., 07AABCM1234A1Z5)';
+    return country().code === 'AE' ? `Please enter a valid ${taxIdLabel()} (15 digits)` : `Please enter a valid ${taxIdLabel()}`;
+  },
+  get pincode() {
+    return inIndia() ? 'Please enter a valid 6-digit pincode' : 'Please enter a valid postal code';
+  },
   email: 'Please enter a valid email address',
   pan: 'Please enter a valid PAN (e.g., ABCDE1234F)',
   ifsc: 'Please enter a valid IFSC code (e.g., SBIN0001234)',
@@ -103,12 +118,12 @@ export const validateCustomerForm = (formData) => {
     errors.email = validationMessages.email;
   }
 
-  if (formData.phone && !isValidIndianPhone(formData.phone)) {
+  if (formData.phone && !isValidPhone(formData.phone)) {
     errors.phone = validationMessages.phone;
   }
 
-  if (formData.gstNumber && !isValidGSTIN(formData.gstNumber)) {
-    errors.gstNumber = validationMessages.gstin;
+  if (formData.gstNumber && !isValidTaxId(formData.gstNumber)) {
+    errors.gstNumber = validationMessages.taxId;
   }
 
   if (formData.pincode && !isValidPincode(formData.pincode)) {
@@ -116,7 +131,7 @@ export const validateCustomerForm = (formData) => {
   }
 
   // Validate referral phone if provided
-  if (formData.referral?.phone && !isValidIndianPhone(formData.referral.phone)) {
+  if (formData.referral?.phone && !isValidPhone(formData.referral.phone)) {
     errors.referralPhone = validationMessages.phone;
   }
 
@@ -124,6 +139,20 @@ export const validateCustomerForm = (formData) => {
     isValid: Object.keys(errors).length === 0,
     errors,
   };
+};
+
+/** Validate warehouse form data */
+export const validateWarehouseForm = (formData) => {
+  const errors = {};
+  if (!isValidPhone(formData.contactPhone)) errors.contactPhone = validationMessages.phone;
+  if (!isValidEmail(formData.contactEmail)) errors.contactEmail = validationMessages.email;
+  if (!isValidPincode(formData.pincode)) errors.pincode = validationMessages.pincode;
+  for (const [open, close] of [['weekdayOpen', 'weekdayClose'], ['weekendOpen', 'weekendClose']]) {
+    if (formData[open] && formData[close] && formData[close] <= formData[open]) {
+      errors[close] = 'Closing time must be after opening time';
+    }
+  }
+  return { isValid: Object.keys(errors).length === 0, errors };
 };
 
 /**
